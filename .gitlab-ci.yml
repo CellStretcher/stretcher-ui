@@ -1,0 +1,19 @@
+stages:
+  - lint
+
+lint: # The lint stage checks for code quality issues in the codebase using roslynator.
+  image: mcr.microsoft.com/dotnet/sdk:9.0
+  stage: lint
+  script:
+    - dotnet tool restore
+    - dotnet build
+    - dotnet tool run roslynator analyze -o ./roslynator.xml --severity-level hidden || true
+    - dotnet tool run cq transform "**/*.sarif.json" "**/roslynator.xml" gl-code-quality-report.json
+  artifacts:
+    paths:
+      - roslynator.xml
+      - gl-code-quality-report.json
+    expose_as: 'code_quality_reports'
+    reports:
+      codequality: gl-code-quality-report.json
+  allow_failure: false # If the lint stage fails, the pipeline will fail. With that a merge request cannot be merged until everything succeeds.

@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "dotnet-reportgenerator-globaltool": {
+      "version": "4.7.0",
+      "commands": [
+        "reportgenerator"
+      ],
+      "rollForward": false
+    },
+    "roslynator.dotnet.cli": {
+      "version": "0.10.0",
+      "commands": [
+        "roslynator"
+      ],
+      "rollForward": false
+    },
+    "codequalitytogitlab": {
+      "version": "1.0.0",
+      "commands": [
+        "cq"
+      ],
+      "rollForward": true
+    }
+  }
+}
