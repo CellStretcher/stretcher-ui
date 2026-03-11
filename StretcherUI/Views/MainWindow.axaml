@@ -5,8 +5,8 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:components="clr-namespace:StretcherUI.Views.Components"
-        mc:Ignorable="d" d:DesignWidth="1024" d:DesignHeight="600"
-        Width="1024" Height="600"
+        mc:Ignorable="d" d:DesignWidth="1240" d:DesignHeight="824"
+        Width="1240" Height="824"
         x:Class="StretcherUI.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="StretcherUI">
@@ -19,6 +19,8 @@
 
     <Grid Background="{DynamicResource PrimaryBackground}" RowDefinitions="Auto,*,Auto">
         <components:NavbarView Grid.Row="0"/>
+        <TextBlock Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center">This is the main content</TextBlock>
+        <components:FooterView Grid.Row="2"/>
     </Grid>
 
 </Window>
