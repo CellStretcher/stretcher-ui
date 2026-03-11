@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="StretcherUI.Views.Components.NavbarView">
+    <Grid ColumnDefinitions="Auto,*">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="0" HorizontalAlignment="Left">
+            <Button Name="HomeTabButton"
+                    Classes="NavTab active"
+                    Content="Home"/>
+            <Button Name="EditorTabButton"
+                    Classes="NavTab after-active"
+                    Content="Editor"/>
+            <Button Name="SettingsTabButton"
+                    Classes="NavTab"
+                    Content="Settings"/>
+        </StackPanel>
+
+        <Border Grid.Column="1" Classes="NavbarBaseline" VerticalAlignment="Bottom"/>
+    </Grid>
+</UserControl>
