@@ -87,10 +87,12 @@ public class MainWindowViewModel : ViewModelBase
     /// <param name="index">Zero-based tab index to activate.</param>
     private void SelectTab(int index)
     {
-        if (index < 0 || index >= _tabs.Count) return;
-
-        if (_activeTabIndex == index) return;
-
+        if (index < 0 || index >= _tabs.Count)
+            return;
+        
+        if (_activeTabIndex == index)
+            return;
+        
         _activeTabIndex = index;
         CurrentViewModel = _tabContents[_activeTabIndex];
         UpdateTabVisualStates();
@@ -102,10 +104,12 @@ public class MainWindowViewModel : ViewModelBase
     private void UpdateTabVisualStates()
     {
         for (var i = 0; i < _tabs.Count; i++)
+        {
             _tabs[i].SetVisualState(
                 i == _activeTabIndex,
                 i == _activeTabIndex - 1,
                 i == _activeTabIndex + 1);
+        }
 
         IsLastTabActive = _tabs.Count > 0 && _activeTabIndex == _tabs.Count - 1;
     }
