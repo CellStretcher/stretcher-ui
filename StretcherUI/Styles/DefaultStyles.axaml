@@ -1,0 +1,91 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Design.PreviewWith>
+        <Border Padding="20">
+            <!-- Add Controls for Previewer Here -->
+        </Border>
+    </Design.PreviewWith>
+
+    <!-- Add Styles Here -->
+    <Style Selector="Window">
+        <Setter Property="FontFamily" Value="{DynamicResource Manrope}"></Setter>
+    </Style>
+
+    <Style Selector="Border.NavbarBaselineContainer">
+        <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+
+    <Style Selector="Border.NavbarBaselineContainer.last-tab-active">
+        <Setter Property="Background" Value="{DynamicResource PrimaryBackground}"/>
+        <Setter Property="BorderThickness" Value="1,0,0,1"/>
+        <Setter Property="CornerRadius" Value="0,0,0,8"/>
+    </Style>
+
+    <Style Selector="Button.NavTab">
+        <Style.Resources>
+            <SolidColorBrush x:Key="ButtonBackgroundPointerOver">Transparent</SolidColorBrush>
+            <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="Border"/>
+            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="PrimaryText"/>
+            <SolidColorBrush x:Key="ButtonBackgroundPressed">Transparent</SolidColorBrush>
+            <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="Border"/>
+            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="PrimaryText"/>
+        </Style.Resources>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
+        <Setter Property="BorderThickness" Value="0,1,1,1"/>
+        <Setter Property="Padding" Value="26,14"/>
+        <Setter Property="CornerRadius" Value="0"/>
+        <Setter Property="MinWidth" Value="170"/>
+        <Setter Property="FontSize" Value="18"/>
+        <Setter Property="FontWeight" Value="Normal"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="Panel.ZIndex" Value="2"/>
+    </Style>
+
+    <Style Selector="Button.NavTab:pointerover">
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+
+    <Style Selector="Button.NavTab:pressed">
+        <Setter Property="BorderThickness" Value="0,1,1,0"/>
+    </Style>
+
+    <Style Selector="Button.NavTab.active">
+        <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
+        <Setter Property="BorderThickness" Value="0,1,0,0"/>
+        <Setter Property="CornerRadius" Value="0"/>
+        <Setter Property="Margin" Value="0,0,0,0"/>
+        <Setter Property="Panel.ZIndex" Value="3"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+    </Style>
+    
+    <Style Selector="Button.NavTab.before-active">
+        <Setter Property="CornerRadius" Value="0,0,8,0"/>
+        <Setter Property="BorderThickness" Value="1,1,1,1"/>
+    </Style>
+
+    <Style Selector="Button.NavTab.after-active">
+        <Setter Property="CornerRadius" Value="0,0,0,8"/>
+        <Setter Property="BorderThickness" Value="1,1,1,1"/>
+    </Style>
+
+    <Style Selector="Button.NavTab.before-active:pressed">
+        <Setter Property="CornerRadius" Value="0,0,8,0"/>
+        <Setter Property="BorderThickness" Value="1,1,1,0"/>
+    </Style>
+
+    <Style Selector="Button.NavTab.after-active:pressed">
+        <Setter Property="CornerRadius" Value="0,0,0,8"/>
+        <Setter Property="BorderThickness" Value="1,1,1,0"/>
+    </Style>
+
+    <Style Selector="Border.FooterContainer">
+        <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
+        <Setter Property="BorderThickness" Value="0,1,0,0"/>
+    </Style>
+</Styles>

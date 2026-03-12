@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StretcherUI.ViewModels"
+             x:DataType="vm:MainWindowViewModel"
+             x:Class="StretcherUI.Views.Components.NavbarView">
+    <Grid ColumnDefinitions="Auto,*">
+        <ItemsControl Grid.Column="0" ItemsSource="{Binding Tabs}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="0" HorizontalAlignment="Left"/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:NavTabItemViewModel">
+                    <Button Classes="NavTab"
+                            Classes.active="{Binding IsActive}"
+                            Classes.before-active="{Binding IsBeforeActive}"
+                            Classes.after-active="{Binding IsAfterActive}"
+                            Command="{Binding SelectCommand}"
+                            Content="{Binding Title}"/>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Border Grid.Column="1"
+                Classes="NavbarBaselineContainer"
+                Classes.last-tab-active="{Binding IsLastTabActive}"/>
+    </Grid>
+</UserControl>

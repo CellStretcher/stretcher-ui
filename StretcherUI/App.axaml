@@ -11,5 +11,19 @@
   
     <Application.Styles>
         <FluentTheme />
+        <StyleInclude Source="Styles/DefaultStyles.axaml"></StyleInclude>
     </Application.Styles>
+             
+     <Application.Resources>
+         <SolidColorBrush x:Key="PrimaryBackground">#121212</SolidColorBrush>
+         <SolidColorBrush x:Key="PrimaryText">#E0E0E0</SolidColorBrush>
+         <SolidColorBrush x:Key="SecondaryText">#B0B0B0</SolidColorBrush>
+         <SolidColorBrush x:Key="Border">#444444</SolidColorBrush>
+         <SolidColorBrush x:Key="Accent">#888888</SolidColorBrush>
+         <SolidColorBrush x:Key="Destructive">#D90B0B</SolidColorBrush>
+         <SolidColorBrush x:Key="Success">#23A92C</SolidColorBrush>
+         <SolidColorBrush x:Key="Warning">#FF9215</SolidColorBrush>
+         
+         <FontFamily x:Key="Manrope">avares://StretcherUI/Assets/Fonts#Manrope</FontFamily>
+     </Application.Resources>
 </Application>

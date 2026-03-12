@@ -1,21 +1,29 @@
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Data.Core;
 using Avalonia.Data.Core.Plugins;
-using System.Linq;
 using Avalonia.Markup.Xaml;
 using StretcherUI.ViewModels;
 using StretcherUI.Views;
 
 namespace StretcherUI;
 
-public partial class App : Application
+/// <summary>
+///     Represents the Avalonia application root and framework initialization flow.
+/// </summary>
+public class App : Application
 {
+    /// <summary>
+    ///     Loads application-level XAML resources.
+    /// </summary>
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
     }
 
+    /// <summary>
+    ///     Completes framework startup and sets the main window for desktop lifetime.
+    /// </summary>
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -25,14 +33,17 @@ public partial class App : Application
             DisableAvaloniaDataAnnotationValidation();
             desktop.MainWindow = new MainWindow
             {
-                DataContext = new MainWindowViewModel(),
+                DataContext = new MainWindowViewModel()
             };
         }
 
         base.OnFrameworkInitializationCompleted();
     }
 
-    private void DisableAvaloniaDataAnnotationValidation()
+    /// <summary>
+    ///     Removes the default Avalonia data-annotation validator to avoid duplicate validation messages.
+    /// </summary>
+    private static void DisableAvaloniaDataAnnotationValidation()
     {
         // Get an array of plugins to remove
         var dataValidationPluginsToRemove =

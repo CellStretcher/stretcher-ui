@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="StretcherUI.Views.Components.FooterView">
+    <Border BorderBrush="#33FFFFFF" BorderThickness="0,1,0,0" Padding="8,4">
+        <Grid HorizontalAlignment="Stretch" VerticalAlignment="Center" ColumnDefinitions="*,Auto" Margin="15,15">
+            <TextBlock Grid.Column="0"
+                       x:Name="VersionText"
+                       VerticalAlignment="Center"
+                       Text="CellStretcher"
+                       FontSize="12"
+                       FontWeight="Thin"
+                       Foreground="{StaticResource SecondaryText}"/>
+
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="12"
+                        VerticalAlignment="Center">
+                <TextBlock VerticalAlignment="Center"
+                           Text="Disconnected"
+                           FontSize="12"
+                           FontWeight="Thin"
+                           Foreground="{StaticResource SecondaryText}"/>
+
+                <Border Width="12"
+                        Height="12"
+                        CornerRadius="6"
+                        Background="#FF2D2D"
+                        BoxShadow="0 0 12 3 #AAFF2D2D"
+                        VerticalAlignment="Center"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>
