@@ -43,7 +43,7 @@ public class App : Application
     /// <summary>
     ///     Removes the default Avalonia data-annotation validator to avoid duplicate validation messages.
     /// </summary>
-    private void DisableAvaloniaDataAnnotationValidation()
+    private static void DisableAvaloniaDataAnnotationValidation()
     {
         // Get an array of plugins to remove
         var dataValidationPluginsToRemove =
