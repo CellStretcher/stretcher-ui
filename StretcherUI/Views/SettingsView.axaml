@@ -1,9 +1,45 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="StretcherUI.Views.SettingsView">
-    <Grid>
-        <TextBlock HorizontalAlignment="Center"
-                   VerticalAlignment="Center"
-                   Text="This is the settings-view"/>
-    </Grid>
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:StretcherUI.ViewModels"
+             mc:Ignorable="d"
+             d:DesignWidth="1240"
+             d:DesignHeight="720"
+             x:Class="StretcherUI.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+        <Grid ColumnDefinitions="*,2,*">
+            
+            <Border Grid.Column="0" Padding="20 10">
+                <Grid>
+                    <TextBlock Classes="Header">General</TextBlock>
+                </Grid>
+            </Border>
+    
+            <Border Grid.Column="1"
+                    Background="{DynamicResource Border}"
+                    VerticalAlignment="Stretch" BorderThickness="1 0 0 0"/>
+    
+            <Border Grid.Column="2" Padding="20 10">
+                <StackPanel>
+                    <TextBlock Classes="Header">Shortcuts</TextBlock>
+                    <ItemsControl ItemsSource="{Binding Shortcuts}" Margin="0,16,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ShortcutItemViewModel">
+                                <StackPanel Margin="0,0,0,16">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Classes="ShortcutName"
+                                                   Text="{Binding Name}"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Classes="ShortcutDescription"
+                                                   Text="{Binding Description}"/>
+                                        <TextBox Grid.Row="0" Grid.RowSpan="2" Grid.Column="2" Classes="ShortcutKeyInput"
+                                                 Text="{Binding KeyName}"/>
+                                    </Grid>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </Grid>
 </UserControl>
