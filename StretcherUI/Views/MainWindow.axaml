@@ -19,7 +19,7 @@
 
     <Grid Background="{DynamicResource PrimaryBackground}" RowDefinitions="Auto,*,Auto">
         <components:NavbarView Grid.Row="0"/>
-        <TextBlock Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center">This is the main content</TextBlock>
+        <ContentControl Grid.Row="1" Content="{Binding CurrentViewModel}"/>
         <components:FooterView Grid.Row="2"/>
     </Grid>
 
