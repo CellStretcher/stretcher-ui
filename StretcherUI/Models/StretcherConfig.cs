@@ -11,7 +11,7 @@ public class StretcherConfig
     /// <summary>
     ///     Indicates whether stretching should always keep both sides balanced.
     /// </summary>
-    public bool AlwaysStretchBalanced { get; set; } = false;
+    public bool AlwaysStretchBalanced { get; set; }
 
     /// <summary>
     ///     Default step size used for movement and stretch operations.

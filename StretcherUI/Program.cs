@@ -1,5 +1,6 @@
 ﻿using Avalonia;
 using System;
+using System.Globalization;
 using System.IO;
 using Serilog;
 using Serilog.Events;
@@ -43,7 +44,7 @@ sealed class Program
             .MinimumLevel.Override("Avalonia", LogEventLevel.Warning)
             .Enrich.FromLogContext()
             .WriteTo.Console()
-            .WriteTo.File(logFilePath, rollingInterval: RollingInterval.Day, retainedFileCountLimit: 14, shared: true)
+            .WriteTo.File(logFilePath, rollingInterval: RollingInterval.Day, retainedFileCountLimit: 14, shared: true, formatProvider: CultureInfo.InvariantCulture)
             .CreateLogger();
     }
 
