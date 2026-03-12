@@ -25,11 +25,4 @@
         </PackageReference>
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.1"/>
     </ItemGroup>
-
-    <ItemGroup>
-      <Compile Update="Views\Components\NavbarView.axaml.cs">
-        <DependentUpon>NavbarView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-    </ItemGroup>
 </Project>
