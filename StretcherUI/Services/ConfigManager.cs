@@ -17,23 +17,23 @@ namespace StretcherUI.Services;
 public class ConfigManager
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="ConfigManager" /> class.
-    ///     Loads the configuration during initialization.
-    /// </summary>
-    public ConfigManager()
-    {
-        StretcherConfig = LoadConfig();
-    }
-
-    /// <summary>
     ///     The file path of the configuration file.
     /// </summary>
     private const string ConfigFilePath = "config/stretcher_ui_config.json";
 
     /// <summary>
+    ///     Initializes a new instance of the <see cref="ConfigManager" /> class.
+    ///     Loads the configuration during initialization.
+    /// </summary>
+    public ConfigManager()
+    {
+        Config = LoadConfig();
+    }
+
+    /// <summary>
     ///     The current Stretcher configuration.
     /// </summary>
-    public StretcherConfig StretcherConfig { get; private set; }
+    public Config Config { get; private set; }
 
     /// <summary>
     ///     Saves the provided configuration to the configuration file.
@@ -42,7 +42,7 @@ public class ConfigManager
     /// <param name="config">The configuration to save.</param>
     /// <exception cref="ArgumentException">Thrown if the configuration is invalid.</exception>
     /// <exception cref="Exception">Thrown if an error occurs during saving.</exception>
-    public void SaveConfig(StretcherConfig config)
+    public void SaveConfig(Config config)
     {
         EnsureConfigDirectoryExists();
 
@@ -68,7 +68,6 @@ public class ConfigManager
 
         try
         {
-            
             File.WriteAllText(ConfigFilePath, configJson);
         }
         catch (Exception e)
@@ -77,19 +76,19 @@ public class ConfigManager
             throw;
         }
 
-        StretcherConfig = config;
+        Config = config;
     }
 
     /// <summary>
     ///     Loads the configuration from the configuration file.
     ///     If the file does not exist or is invalid, loads the default configuration.
     /// </summary>
-    /// <returns>The loaded <see cref="Models.StretcherConfig"/>.</returns>
-    private static StretcherConfig LoadConfig()
+    /// <returns>The loaded <see cref="Config" />.</returns>
+    private static Config LoadConfig()
     {
         EnsureConfigDirectoryExists();
 
-        var defaultConfig = new StretcherConfig();
+        var defaultConfig = new Config();
         if (!File.Exists(ConfigFilePath))
         {
             Log.Warning("Stretcher config file not found at {Path}. Loading default configuration.", ConfigFilePath);
@@ -100,19 +99,21 @@ public class ConfigManager
         try
         {
             var configFile = File.ReadAllText(ConfigFilePath);
-            
+
             if (JObject.Parse(configFile).IsValid(JsonSchema.StretcherConfigSchema))
-                return JsonConvert.DeserializeObject<StretcherConfig>(
+                return JsonConvert.DeserializeObject<Config>(
                     configFile,
                     JsonConfig.SerializerSettings
                 ) ?? defaultConfig;
-            Log.Warning("Invalid stretcher config file found at {Path}. Loading default configuration.", ConfigFilePath);
+            Log.Warning("Invalid stretcher config file found at {Path}. Loading default configuration.",
+                ConfigFilePath);
 
             return defaultConfig;
         }
         catch (Exception e)
         {
-            Log.Error(e, "Error loading stretcher config file at {Path}. Loading default configuration.", ConfigFilePath);
+            Log.Error(e, "Error loading stretcher config file at {Path}. Loading default configuration.",
+                ConfigFilePath);
         }
 
         return defaultConfig;
@@ -124,9 +125,6 @@ public class ConfigManager
     private static void EnsureConfigDirectoryExists()
     {
         var configDirectory = Path.GetDirectoryName(ConfigFilePath);
-        if (!string.IsNullOrWhiteSpace(configDirectory))
-        {
-            Directory.CreateDirectory(configDirectory);
-        }
+        if (!string.IsNullOrWhiteSpace(configDirectory)) Directory.CreateDirectory(configDirectory);
     }
 }
