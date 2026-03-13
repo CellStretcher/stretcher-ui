@@ -8,18 +8,82 @@
              d:DesignHeight="720"
              x:Class="StretcherUI.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
-        <Grid ColumnDefinitions="*,2,*">
-            
-            <Border Grid.Column="0" Padding="20 10">
-                <Grid>
-                    <TextBlock Classes="Header">General</TextBlock>
-                </Grid>
+    <Grid>
+        <Grid Classes="SettingsMainContent"
+              Classes.binding-active="{Binding IsBindingInProgress}"
+              ColumnDefinitions="*,2,*">
+
+            <Border Grid.Column="0" Padding="20 10 5 10">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,0,15,0">
+                        <TextBlock Classes="Header" Margin="0,8,0,0">Stretcher</TextBlock>
+                        <ItemsControl ItemsSource="{Binding StretcherSafeSettings}" Margin="0,16,0,0">
+                            <ItemsControl.DataTemplates>
+                                <DataTemplate x:DataType="vm:ConfigItemViewModel">
+                                    <StackPanel Margin="0,0,0,16">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+                                            <TextBlock Grid.Row="0" Grid.Column="0" Classes="ShortcutName"
+                                                       Text="{Binding Name}" />
+                                            <TextBlock Grid.Row="1" Grid.Column="0" Classes="ShortcutDescription"
+                                                       Text="{Binding Description}" />
+                                            <TextBox Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
+                                                     Classes="ShortcutKeyInput"
+                                                     IsVisible="{Binding IsTextInput}"
+                                                     Text="{Binding ValueText}" />
+                                            <ToggleSwitch Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
+                                                          Classes="GeneralToggle"
+                                                          IsVisible="{Binding IsToggle}"
+                                                          VerticalAlignment="Center"
+                                                          OnContent=""
+                                                          OffContent=""
+                                                          IsChecked="{Binding ToggleValue}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.DataTemplates>
+                        </ItemsControl>
+
+                        <Grid Classes="DangerDivider" ColumnDefinitions="*,Auto,*" Margin="0,8,0,18">
+                            <Border Grid.Column="0" Classes="DangerDividerLine" Margin="0,0,12,0" />
+                            <Border Grid.Column="1" Classes="DangerBadge">
+                                <TextBlock Classes="DangerBadgeText" Text="DANGERZONE" />
+                            </Border>
+                            <Border Grid.Column="2" Classes="DangerDividerLine" Margin="12,0,0,0" />
+                        </Grid>
+
+                        <ItemsControl ItemsSource="{Binding StretcherDangerSettings}">
+                            <ItemsControl.DataTemplates>
+                                <DataTemplate x:DataType="vm:ConfigItemViewModel">
+                                    <StackPanel Margin="0,0,0,16">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+                                            <TextBlock Grid.Row="0" Grid.Column="0" Classes="ShortcutName"
+                                                       Text="{Binding Name}" />
+                                            <TextBlock Grid.Row="1" Grid.Column="0" Classes="ShortcutDescription"
+                                                       Text="{Binding Description}" />
+                                            <TextBox Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
+                                                     Classes="ShortcutKeyInput"
+                                                     IsVisible="{Binding IsTextInput}"
+                                                     Text="{Binding ValueText}" />
+                                            <ToggleSwitch Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
+                                                          Classes="GeneralToggle"
+                                                          IsVisible="{Binding IsToggle}"
+                                                          VerticalAlignment="Center"
+                                                          OnContent=""
+                                                          OffContent=""
+                                                          IsChecked="{Binding ToggleValue}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.DataTemplates>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
             </Border>
-    
+
             <Border Grid.Column="1"
                     Background="{DynamicResource Border}"
-                    VerticalAlignment="Stretch" BorderThickness="1 0 0 0"/>
-    
+                    VerticalAlignment="Stretch" BorderThickness="1 0 0 0" />
+
             <Border Grid.Column="2" Padding="20 10">
                 <StackPanel>
                     <TextBlock Classes="Header">Shortcuts</TextBlock>
@@ -29,11 +93,13 @@
                                 <StackPanel Margin="0,0,0,16">
                                     <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
                                         <TextBlock Grid.Row="0" Grid.Column="0" Classes="ShortcutName"
-                                                   Text="{Binding Name}"/>
+                                                   Text="{Binding Name}" />
                                         <TextBlock Grid.Row="1" Grid.Column="0" Classes="ShortcutDescription"
-                                                   Text="{Binding Description}"/>
-                                        <TextBox Grid.Row="0" Grid.RowSpan="2" Grid.Column="2" Classes="ShortcutKeyInput"
-                                                 Text="{Binding KeyName}"/>
+                                                   Text="{Binding Description}" />
+                                        <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
+                                                Classes="ShortcutKeyPicker"
+                                                Click="ShortcutBindButton_OnClick"
+                                                Content="{Binding KeyName}" />
                                     </Grid>
                                 </StackPanel>
                             </DataTemplate>
@@ -42,4 +108,20 @@
                 </StackPanel>
             </Border>
         </Grid>
+
+        <Border x:Name="BindingOverlay"
+                Classes="SettingsBindingOverlay"
+                IsVisible="{Binding IsBindingInProgress}"
+                Focusable="True"
+                KeyDown="BindingOverlay_OnKeyDown"
+                PointerPressed="BindingOverlay_OnPointerPressed">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Classes="SettingsBindingOverlayText"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Text="Press any Key" />
+                <TextBlock Foreground="{DynamicResource SecondaryText}">Press any key to select it for the shortcut (ESC to exit)</TextBlock>
+            </StackPanel>
+        </Border>
+    </Grid>
 </UserControl>

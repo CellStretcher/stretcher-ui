@@ -1,4 +1,8 @@
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using StretcherUI.ViewModels;
 
 namespace StretcherUI.Views;
 
@@ -13,5 +17,63 @@ public partial class SettingsView : UserControl
     public SettingsView()
     {
         InitializeComponent();
+    }
+
+    /// <summary>
+    ///     Starts keybind capture for the shortcut row whose picker button was clicked.
+    /// </summary>
+    /// <param name="sender">The picker button that triggered the event.</param>
+    /// <param name="e">Routed click event data.</param>
+    private void ShortcutBindButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SettingsViewModel settingsViewModel || sender is not Control
+            {
+                DataContext: ShortcutItemViewModel shortcut
+            })
+            return;
+
+        settingsViewModel.BeginShortcutBinding(shortcut);
+        FocusBindingOverlay();
+        e.Handled = true;
+    }
+
+    /// <summary>
+    ///     Handles key input while the binding overlay is active.
+    /// </summary>
+    /// <param name="sender">The overlay receiving keyboard input.</param>
+    /// <param name="e">Keyboard event data.</param>
+    private void BindingOverlay_OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not SettingsViewModel { IsBindingInProgress: true } settingsViewModel)
+            return;
+
+        if (e.Key == Key.Escape)
+        {
+            settingsViewModel.CancelShortcutBinding();
+            e.Handled = true;
+            return;
+        }
+
+        if (settingsViewModel.ApplyShortcutBinding(e.Key))
+            e.Handled = true;
+    }
+
+    /// <summary>
+    ///     Keeps keyboard focus on the overlay so the next key press can be captured.
+    /// </summary>
+    /// <param name="sender">The overlay handling the pointer event.</param>
+    /// <param name="e">Pointer event data.</param>
+    private void BindingOverlay_OnPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        FocusBindingOverlay();
+        e.Handled = true;
+    }
+
+    /// <summary>
+    ///     Schedules focus on the keybind overlay on the UI thread input priority.
+    /// </summary>
+    private void FocusBindingOverlay()
+    {
+        Dispatcher.UIThread.Post(() => BindingOverlay.Focus(), DispatcherPriority.Input);
     }
 }
