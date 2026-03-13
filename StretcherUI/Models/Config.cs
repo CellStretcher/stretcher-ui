@@ -3,10 +3,10 @@ using Avalonia.Input;
 namespace StretcherUI.Models;
 
 /// <summary>
-///     Represents the stretcher configuration, including behavior flags,
+///     Represents the configuration, including behavior flags,
 ///     default movement values, and keybindings.
 /// </summary>
-public class StretcherConfig
+public class Config
 {
     /// <summary>
     ///     Indicates whether stretching should always keep both sides balanced.
@@ -22,7 +22,7 @@ public class StretcherConfig
     ///     Default operation speed.
     /// </summary>
     public int DefaultSpeed { get; set; } = 50;
-
+    
     /// <summary>
     ///     Keybind used to move left.
     /// </summary>
