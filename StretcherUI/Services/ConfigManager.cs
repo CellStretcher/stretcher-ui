@@ -52,8 +52,8 @@ public class ConfigManager
         {
             if (!JObject.Parse(configJson).IsValid(JsonSchema.StretcherConfigSchema))
             {
-                Log.Warning("Tried to save invalid stretcher config file.");
-                throw new ArgumentException("Invalid stretcher config.");
+                Log.Warning("Tried to save invalid UI config file.");
+                throw new ArgumentException("Invalid UI config.");
             }
         }
         catch (ArgumentException)
@@ -62,7 +62,7 @@ public class ConfigManager
         }
         catch (Exception e)
         {
-            Log.Error(e, "Error validating stretcher config before saving.");
+            Log.Error(e, "Error validating UI config before saving.");
             throw;
         }
 
@@ -72,7 +72,7 @@ public class ConfigManager
         }
         catch (Exception e)
         {
-            Log.Error(e, "Error saving stretcher config file at {Path}.", ConfigFilePath);
+            Log.Error(e, "Error saving UI config file at {Path}.", ConfigFilePath);
             throw;
         }
 
@@ -91,7 +91,7 @@ public class ConfigManager
         var defaultConfig = new Config();
         if (!File.Exists(ConfigFilePath))
         {
-            Log.Warning("Stretcher config file not found at {Path}. Loading default configuration.", ConfigFilePath);
+            Log.Warning("UI config file not found at {Path}. Loading default configuration.", ConfigFilePath);
 
             return defaultConfig;
         }
@@ -105,14 +105,14 @@ public class ConfigManager
                     configFile,
                     JsonConfig.SerializerSettings
                 ) ?? defaultConfig;
-            Log.Warning("Invalid stretcher config file found at {Path}. Loading default configuration.",
+            Log.Warning("Invalid UI config file found at {Path}. Loading default configuration.",
                 ConfigFilePath);
 
             return defaultConfig;
         }
         catch (Exception e)
         {
-            Log.Error(e, "Error loading stretcher config file at {Path}. Loading default configuration.",
+            Log.Error(e, "Error loading UI config file at {Path}. Loading default configuration.",
                 ConfigFilePath);
         }
 
