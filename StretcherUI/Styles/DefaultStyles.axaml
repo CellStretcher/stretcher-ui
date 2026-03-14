@@ -64,6 +64,10 @@
         <Setter Property="FontWeight" Value="Bold" />
     </Style>
 
+    <Style Selector="Button.NavTab.active:pointerover">
+        <Setter Property="CornerRadius" Value="0,0,8,8" />
+    </Style>
+
     <Style Selector="Button.NavTab.before-active">
         <Setter Property="CornerRadius" Value="0,0,8,0" />
         <Setter Property="BorderThickness" Value="1,1,1,1" />
