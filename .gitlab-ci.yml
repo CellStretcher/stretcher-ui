@@ -1,5 +1,6 @@
 stages:
   - lint
+  - build
 
 default:
   before_script:
@@ -44,3 +45,91 @@ lint: # The lint stage checks for code quality issues in the codebase using rosl
     reports:
       codequality: gl-code-quality-report.json
   allow_failure: false # If the lint stage fails, the pipeline will fail. With that a merge request cannot be merged until everything succeeds.
+
+# Build script templates to avoid duplication across dev/main jobs
+.build-windows-script: &build-windows-script
+  - dotnet publish --configuration Release --output ./publish/windows --self-contained true -r win-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:OutputType=WinExe -p:DebugType=none
+  - python3 -c "import struct; f=open('./publish/windows/StretcherUI.exe','r+b'); f.seek(0x3c); pe=struct.unpack('<I',f.read(4))[0]; f.seek(pe+4+20+68); f.write(struct.pack('<H',2)); f.close()"
+  - dotnet publish --configuration Release --output ./publish/windows-console-tmp --self-contained true -r win-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:OutputType=Exe -p:DebugType=none
+  - cp ./publish/windows-console-tmp/StretcherUI.exe ./publish/windows/StretcherUI_console.exe
+  - rm -rf ./publish/windows-console-tmp
+
+.build-macos-script: &build-macos-script
+  - dotnet publish --configuration Release --output ./publish/macos-raw --self-contained true -r osx-x64
+  - mkdir -p ./publish/macos/StretcherUI.app/Contents/MacOS
+  - mkdir -p ./publish/macos/StretcherUI.app/Contents/Resources
+  - cp -r ./publish/macos-raw/. ./publish/macos/StretcherUI.app/Contents/MacOS/
+  - chmod +x ./publish/macos/StretcherUI.app/Contents/MacOS/StretcherUI
+  - |
+    cat > ./publish/macos/StretcherUI.app/Contents/Info.plist << 'EOF'
+    <?xml version="1.0" encoding="UTF-8"?>
+    <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+    <plist version="1.0">
+    <dict>
+      <key>CFBundleExecutable</key>
+      <string>StretcherUI</string>
+      <key>CFBundleIdentifier</key>
+      <string>com.stretcher.stretcherui</string>
+      <key>CFBundleName</key>
+      <string>StretcherUI</string>
+      <key>CFBundleVersion</key>
+      <string>1.0</string>
+      <key>CFBundlePackageType</key>
+      <string>APPL</string>
+      <key>NSHighResolutionCapable</key>
+      <true/>
+    </dict>
+    </plist>
+    EOF
+
+# Dev builds — prefixed with dev_, expire after 1 week
+build-windows-dev:
+  image: mcr.microsoft.com/dotnet/sdk:9.0
+  stage: build
+  script: *build-windows-script
+  artifacts:
+    name: dev_StretcherUI_windows
+    paths:
+      - publish/windows/
+    expire_in: 1 week
+  rules:
+    - if: $CI_COMMIT_BRANCH == "dev"
+
+build-macos-dev:
+  image: mcr.microsoft.com/dotnet/sdk:9.0
+  stage: build
+  script: *build-macos-script
+  artifacts:
+    name: dev_StretcherUI_macos
+    paths:
+      - publish/macos/
+    expire_in: 1 week
+  rules:
+    - if: $CI_COMMIT_BRANCH == "dev"
+
+
+# Main builds — kept forever
+build-windows-main:
+  image: mcr.microsoft.com/dotnet/sdk:9.0
+  stage: build
+  script: *build-windows-script
+  artifacts:
+    name: StretcherUI_windows
+    paths:
+      - publish/windows/
+    expire_in: never
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+
+build-macos-main:
+  image: mcr.microsoft.com/dotnet/sdk:9.0
+  stage: build
+  script: *build-macos-script
+  artifacts:
+    name: StretcherUI_macos
+    paths:
+      - publish/macos/
+    expire_in: never
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+
