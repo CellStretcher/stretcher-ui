@@ -3,10 +3,10 @@ using Avalonia.Input;
 namespace StretcherUI.Models;
 
 /// <summary>
-///     Represents the stretcher configuration, including behavior flags,
+///     Represents the configuration, including behavior flags,
 ///     default movement values, and keybindings.
 /// </summary>
-public class StretcherConfig
+public class Config
 {
     /// <summary>
     ///     Indicates whether stretching should always keep both sides balanced.
@@ -22,7 +22,7 @@ public class StretcherConfig
     ///     Default operation speed.
     /// </summary>
     public int DefaultSpeed { get; set; } = 50;
-
+    
     /// <summary>
     ///     Keybind used to move left.
     /// </summary>
@@ -49,9 +49,9 @@ public class StretcherConfig
     public Key KeybindStretch { get; set; } = Key.Q;
 
     /// <summary>
-    ///     Keybind used to start compression.
+    ///     Keybind used to start contraction.
     /// </summary>
-    public Key KeybindCompress { get; set; } = Key.E;
+    public Key KeybindContract { get; set; } = Key.E;
 
     /// <summary>
     ///     Keybind used to stop the current action.
