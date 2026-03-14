@@ -9,7 +9,7 @@ default:
       <configuration>
         <packageSources>
           <add key="nuget.org" value="https://api.nuget.org/v3/index.json" protocolVersion="3" />
-          <add key="GitLab" value="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/nuget/index.json" />
+          <add key="GitLab" value="${CI_API_V4_URL}/projects/12031/packages/nuget/index.json" />
         </packageSources>
         <packageSourceCredentials>
           <GitLab>
@@ -27,7 +27,6 @@ default:
         </packageSourceMapping>
       </configuration>
       EOF
-    - cat NuGet.config
 
 lint: # The lint stage checks for code quality issues in the codebase using roslynator.
   image: mcr.microsoft.com/dotnet/sdk:9.0
