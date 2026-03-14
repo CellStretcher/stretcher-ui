@@ -107,6 +107,32 @@
         <Setter Property="Margin" Value="0,1,0,0" />
     </Style>
 
+    <Style Selector="Grid.DangerDivider">
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Border.DangerDividerLine">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource Border}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Border.DangerBadge">
+        <Setter Property="Background" Value="#2CD90B0B" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Destructive}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Padding" Value="12,4" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.DangerBadgeText">
+        <Setter Property="Foreground" Value="{DynamicResource Destructive}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="LetterSpacing" Value="0.8" />
+    </Style>
+
     <Style Selector="Border.ShortcutDivider">
         <Setter Property="Height" Value="1" />
         <Setter Property="Background" Value="{DynamicResource Border}" />
@@ -171,5 +197,56 @@
 
     <Style Selector="ToggleSwitch.GeneralToggle:pointerover">
         <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="ScrollBar:vertical">
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="Transparent" Width="14" HorizontalAlignment="Right">
+                    <Track Name="PART_Track"
+                           IsDirectionReversed="True"
+                           Minimum="{TemplateBinding Minimum}"
+                           Maximum="{TemplateBinding Maximum}"
+                           Value="{TemplateBinding Value, Mode=TwoWay}"
+                           ViewportSize="{TemplateBinding ViewportSize}"
+                           Orientation="Vertical">
+                        <Track.DecreaseButton>
+                            <RepeatButton>
+                                <RepeatButton.Template>
+                                    <ControlTemplate>
+                                        <Border Background="Transparent" />
+                                    </ControlTemplate>
+                                </RepeatButton.Template>
+                            </RepeatButton>
+                        </Track.DecreaseButton>
+                        <Track.IncreaseButton>
+                            <RepeatButton>
+                                <RepeatButton.Template>
+                                    <ControlTemplate>
+                                        <Border Background="Transparent" />
+                                    </ControlTemplate>
+                                </RepeatButton.Template>
+                            </RepeatButton>
+                        </Track.IncreaseButton>
+                        <Thumb MinHeight="24">
+                            <Thumb.Template>
+                                <ControlTemplate>
+                                    <Border Name="ThumbVisual"
+                                            CornerRadius="3"
+                                            Background="{DynamicResource Accent}"
+                                            Margin="8,2,1,2"
+                                            Opacity="0.6" />
+                                </ControlTemplate>
+                            </Thumb.Template>
+                        </Thumb>
+                    </Track>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="ScrollBar:vertical:pointerover /template/ Thumb /template/ Border#ThumbVisual">
+        <Setter Property="Opacity" Value="1" />
     </Style>
 </Styles>
