@@ -25,7 +25,7 @@ public static class JsonSchema
             "keybindMoveForward",
             "keybindMoveBackward",
             "keybindStretch",
-            "keybindCompress",
+            "keybindContract",
             "keybindStop"
           ],
           "properties": {
@@ -55,7 +55,7 @@ public static class JsonSchema
             "keybindStretch": {
               "type": "integer"
             },
-            "keybindCompress": {
+            "keybindContract": {
               "type": "integer"
             },
             "keybindStop": {

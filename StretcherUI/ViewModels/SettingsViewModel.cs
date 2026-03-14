@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Linq;
 using Avalonia.Input;
+using CommunityToolkit.Mvvm.Input;
 using Stretcher.Models;
 using StretcherUI.Models;
 
@@ -13,9 +16,29 @@ namespace StretcherUI.ViewModels;
 public sealed class SettingsViewModel : ViewModelBase
 {
     /// <summary>
+    ///     Application-wide shared context used for saving config to disk.
+    /// </summary>
+    private readonly SharedContext _appContext;
+
+    /// <summary>
+    ///     Actions that reset each settings item to the current <c>_tmp*</c> values.
+    /// </summary>
+    private readonly List<Action> _resetActions = [];
+
+    /// <summary>
     ///     Holds the shortcut currently targeted by the keybind capture overlay.
     /// </summary>
     private ShortcutItemViewModel? _activeShortcut;
+
+    /// <summary>
+    ///     Backing field for <see cref="HasInvalidFields"/>.
+    /// </summary>
+    private bool _hasInvalidFields;
+
+    /// <summary>
+    ///     Tracks whether any field has been changed since the last save or restore.
+    /// </summary>
+    private bool _hasUnsavedChanges;
 
     /// <summary>
     ///     Tracks whether keybind capture mode is active.
@@ -23,161 +46,186 @@ public sealed class SettingsViewModel : ViewModelBase
     private bool _isBindingInProgress;
 
     /// <summary>
+    ///     Working copy of the UI config that accumulates unsaved edits.
+    /// </summary>
+    private Config _tmpConfig;
+
+    /// <summary>
+    ///     Working copy of the stretcher config that accumulates unsaved edits.
+    /// </summary>
+    private StretcherConfig _tmpStretcherConfig;
+
+    /// <summary>
     ///     Initializes settings collections and wires each item to its backing config value.
     /// </summary>
     public SettingsViewModel(SharedContext appContext)
     {
-        // TODO: Remove placeholder objects and replace with app-context
-        var config = new Config();
-        var stretcherConfig = new StretcherConfig();
+        _appContext = appContext;
+        _tmpConfig = CopyConfig(appContext.ConfigManager.Config);
+        _tmpStretcherConfig = CopyStretcherConfig(appContext.StretcherConfigManager.StretcherConfig);
 
         StretcherSafeSettings =
         [
-            new ConfigItemViewModel(
+            MakeToggle(
                 "Always Stretch Balanced",
                 "Keeps both sides balanced during stretching.",
-                config.AlwaysStretchBalanced,
-                value => config.AlwaysStretchBalanced = value),
-            new ConfigItemViewModel(
+                () => _tmpConfig.AlwaysStretchBalanced,
+                v => _tmpConfig.AlwaysStretchBalanced = v),
+            MakeToggle(
                 "Allow Asymmetric Completion",
                 "Allows left and right arm movements to finish at different times.",
-                stretcherConfig.AllowAsymmetricCompletion,
-                value => stretcherConfig.AllowAsymmetricCompletion = value),
-            new ConfigItemViewModel(
+                () => _tmpStretcherConfig.AllowAsymmetricCompletion,
+                v => _tmpStretcherConfig.AllowAsymmetricCompletion = v),
+            MakeToggle(
                 "Auto Correct Invalid Movements",
                 "Automatically corrects movements outside valid ranges.",
-                stretcherConfig.AutoCorrectInvalidMovements,
-                value => stretcherConfig.AutoCorrectInvalidMovements = value),
-            new ConfigItemViewModel(
+                () => _tmpStretcherConfig.AutoCorrectInvalidMovements,
+                v => _tmpStretcherConfig.AutoCorrectInvalidMovements = v),
+            MakeText(
                 "Default Step Size",
                 "Default movement and stretch step size.",
-                config.DefaultStepSize.ToString(CultureInfo.InvariantCulture),
-                value => TryApplyInt(value, parsed => parsed > 0, parsed => config.DefaultStepSize = parsed)),
-            new ConfigItemViewModel(
+                () => _tmpConfig.DefaultStepSize.ToString(CultureInfo.InvariantCulture),
+                value => TryApplyInt(value, parsed => parsed > 0, parsed => _tmpConfig.DefaultStepSize = parsed)),
+            MakeText(
                 "Default Speed",
                 "Default operation speed.",
-                config.DefaultSpeed.ToString(CultureInfo.InvariantCulture),
-                value => TryApplyInt(value, parsed => parsed >= 0, parsed => config.DefaultSpeed = parsed))
+                () => _tmpConfig.DefaultSpeed.ToString(CultureInfo.InvariantCulture),
+                value => TryApplyInt(value, parsed => parsed >= 0, parsed => _tmpConfig.DefaultSpeed = parsed))
         ];
-        
 
         StretcherDangerSettings =
         [
-            new ConfigItemViewModel(
+            MakeText(
                 "Left Arm X Max",
                 "Maximum X position limit for the left arm.",
-                stretcherConfig.LeftArmXMax.ToString(CultureInfo.InvariantCulture),
-                value => TryApplyInt(value, parsed => parsed >= 0, parsed => stretcherConfig.LeftArmXMax = parsed)),
-            new ConfigItemViewModel(
+                () => _tmpStretcherConfig.LeftArmXMax.ToString(CultureInfo.InvariantCulture),
+                value => TryApplyInt(value, parsed => parsed >= 0,
+                    parsed => _tmpStretcherConfig.LeftArmXMax = parsed)),
+            MakeText(
                 "Left Arm X Min",
                 "Minimum X position limit for the left arm.",
-                stretcherConfig.LeftArmXMin.ToString(CultureInfo.InvariantCulture),
-                value => TryApplyInt(value, parsed => parsed >= 0, parsed => stretcherConfig.LeftArmXMin = parsed)),
-            new ConfigItemViewModel(
+                () => _tmpStretcherConfig.LeftArmXMin.ToString(CultureInfo.InvariantCulture),
+                value => TryApplyInt(value, parsed => parsed >= 0,
+                    parsed => _tmpStretcherConfig.LeftArmXMin = parsed)),
+            MakeText(
                 "Right Arm X Max",
                 "Maximum X position limit for the right arm.",
-                stretcherConfig.RightArmXMax.ToString(CultureInfo.InvariantCulture),
-                value => TryApplyInt(value, parsed => parsed >= 0, parsed => stretcherConfig.RightArmXMax = parsed)),
-            new ConfigItemViewModel(
+                () => _tmpStretcherConfig.RightArmXMax.ToString(CultureInfo.InvariantCulture),
+                value => TryApplyInt(value, parsed => parsed >= 0,
+                    parsed => _tmpStretcherConfig.RightArmXMax = parsed)),
+            MakeText(
                 "Right Arm X Min",
                 "Minimum X position limit for the right arm.",
-                stretcherConfig.RightArmXMin.ToString(CultureInfo.InvariantCulture),
-                value => TryApplyInt(value, parsed => parsed >= 0, parsed => stretcherConfig.RightArmXMin = parsed)),
-            new ConfigItemViewModel(
+                () => _tmpStretcherConfig.RightArmXMin.ToString(CultureInfo.InvariantCulture),
+                value => TryApplyInt(value, parsed => parsed >= 0,
+                    parsed => _tmpStretcherConfig.RightArmXMin = parsed)),
+            MakeText(
                 "Y Max",
                 "Upper limit for the Y axis.",
-                stretcherConfig.YMax.ToString(CultureInfo.InvariantCulture),
-                value => TryApplyInt(value, parsed => parsed >= 0, parsed => stretcherConfig.YMax = parsed)),
-            new ConfigItemViewModel(
+                () => _tmpStretcherConfig.YMax.ToString(CultureInfo.InvariantCulture),
+                value => TryApplyInt(value, parsed => parsed >= 0,
+                    parsed => _tmpStretcherConfig.YMax = parsed)),
+            MakeText(
                 "Y Min",
                 "Lower limit for the Y axis.",
-                stretcherConfig.YMin.ToString(CultureInfo.InvariantCulture),
-                value => TryApplyInt(value, parsed => parsed >= 0, parsed => stretcherConfig.YMin = parsed)),
-            new ConfigItemViewModel(
+                () => _tmpStretcherConfig.YMin.ToString(CultureInfo.InvariantCulture),
+                value => TryApplyInt(value, parsed => parsed >= 0,
+                    parsed => _tmpStretcherConfig.YMin = parsed)),
+            MakeText(
                 "Min Distance Between Arm Mounts",
                 "Minimum allowed distance between both arm mounts in micrometers.",
-                stretcherConfig.MinDistanceBetweenArmMounts.ToString(CultureInfo.InvariantCulture),
+                () => _tmpStretcherConfig.MinDistanceBetweenArmMounts.ToString(CultureInfo.InvariantCulture),
                 value => TryApplyInt(value, parsed => parsed >= 0,
-                    parsed => stretcherConfig.MinDistanceBetweenArmMounts = parsed)),
-            new ConfigItemViewModel(
+                    parsed => _tmpStretcherConfig.MinDistanceBetweenArmMounts = parsed)),
+            MakeText(
                 "Micrometers Per Step",
                 "Number of micrometers per step.",
-                ToInvariantFloat(stretcherConfig.MicrometersPerStep),
+                () => ToInvariantFloat(_tmpStretcherConfig.MicrometersPerStep),
                 value => TryApplyFloat(value, parsed => parsed > 0,
-                    parsed => stretcherConfig.MicrometersPerStep = parsed)),
-            new ConfigItemViewModel(
+                    parsed => _tmpStretcherConfig.MicrometersPerStep = parsed)),
+            MakeText(
                 "Gap Between Arms Range",
                 "Distance between both arm ranges in micrometers.",
-                ToInvariantFloat(stretcherConfig.GapBetweenArmsRange),
+                () => ToInvariantFloat(_tmpStretcherConfig.GapBetweenArmsRange),
                 value => TryApplyFloat(value, parsed => parsed >= 0,
-                    parsed => stretcherConfig.GapBetweenArmsRange = parsed)),
-            new ConfigItemViewModel(
+                    parsed => _tmpStretcherConfig.GapBetweenArmsRange = parsed)),
+            MakeText(
                 "Gap Threshold",
                 "Threshold for the arm gap in micrometers.",
-                ToInvariantFloat(stretcherConfig.GapThreshold),
+                () => ToInvariantFloat(_tmpStretcherConfig.GapThreshold),
                 value => TryApplyFloat(value, parsed => parsed >= 0,
-                    parsed => stretcherConfig.GapThreshold = parsed)),
-            new ConfigItemViewModel(
+                    parsed => _tmpStretcherConfig.GapThreshold = parsed)),
+            MakeText(
                 "Left Membrane Bracket Size",
                 "Left membrane bracket size in micrometers.",
-                ToInvariantFloat(stretcherConfig.LeftMembraneBracketSize),
+                () => ToInvariantFloat(_tmpStretcherConfig.LeftMembraneBracketSize),
                 value => TryApplyFloat(value, parsed => parsed >= 0,
-                    parsed => stretcherConfig.LeftMembraneBracketSize = parsed)),
-            new ConfigItemViewModel(
+                    parsed => _tmpStretcherConfig.LeftMembraneBracketSize = parsed)),
+            MakeText(
                 "Right Membrane Bracket Size",
                 "Right membrane bracket size in micrometers.",
-                ToInvariantFloat(stretcherConfig.RightMembraneBracketSize),
+                () => ToInvariantFloat(_tmpStretcherConfig.RightMembraneBracketSize),
                 value => TryApplyFloat(value, parsed => parsed >= 0,
-                    parsed => stretcherConfig.RightMembraneBracketSize = parsed)),
-            new ConfigItemViewModel(
+                    parsed => _tmpStretcherConfig.RightMembraneBracketSize = parsed)),
+            MakeText(
                 "Firmware Linear Mode Speed Offset",
                 "Linear-mode speed offset used by firmware.",
-                stretcherConfig.FirmwareLinearModeSpeedOffset.ToString(CultureInfo.InvariantCulture),
+                () => _tmpStretcherConfig.FirmwareLinearModeSpeedOffset.ToString(CultureInfo.InvariantCulture),
                 value => TryApplyInt(value, parsed => parsed >= 0,
-                    parsed => stretcherConfig.FirmwareLinearModeSpeedOffset = parsed)),
-            new ConfigItemViewModel(
+                    parsed => _tmpStretcherConfig.FirmwareLinearModeSpeedOffset = parsed)),
+            MakeText(
                 "Firmware Sinusoidal Mode Speed Offset",
                 "Sinusoidal-mode max speed offset used by firmware.",
-                stretcherConfig.FirmwareSinusoidalModeSpeedOffset.ToString(CultureInfo.InvariantCulture),
+                () => _tmpStretcherConfig.FirmwareSinusoidalModeSpeedOffset.ToString(CultureInfo.InvariantCulture),
                 value => TryApplyInt(value, parsed => parsed >= 0,
-                    parsed => stretcherConfig.FirmwareSinusoidalModeSpeedOffset = parsed)),
-            new ConfigItemViewModel(
+                    parsed => _tmpStretcherConfig.FirmwareSinusoidalModeSpeedOffset = parsed)),
+            MakeText(
                 "Firmware Overflow Value",
                 "Critical firmware overflow value.",
-                stretcherConfig.FirmwareOverflowValue.ToString(CultureInfo.InvariantCulture),
+                () => _tmpStretcherConfig.FirmwareOverflowValue.ToString(CultureInfo.InvariantCulture),
                 value => TryApplyInt(value, parsed => parsed > 0,
-                    parsed => stretcherConfig.FirmwareOverflowValue = parsed)),
-            new ConfigItemViewModel(
+                    parsed => _tmpStretcherConfig.FirmwareOverflowValue = parsed)),
+            MakeText(
                 "Firmware Min Step Time",
                 "Minimum firmware time per movement step.",
-                ToInvariantFloat(stretcherConfig.FirmwareMinStepTime),
+                () => ToInvariantFloat(_tmpStretcherConfig.FirmwareMinStepTime),
                 value => TryApplyFloat(value, parsed => parsed > 0,
-                    parsed => stretcherConfig.FirmwareMinStepTime = parsed)),
-            new ConfigItemViewModel(
+                    parsed => _tmpStretcherConfig.FirmwareMinStepTime = parsed)),
+            MakeText(
                 "Firmware Time Base",
                 "Firmware motion profile time base constant.",
-                ToInvariantFloat(stretcherConfig.FirmwareTimeBase),
+                () => ToInvariantFloat(_tmpStretcherConfig.FirmwareTimeBase),
                 value => TryApplyFloat(value, parsed => parsed > 0,
-                    parsed => stretcherConfig.FirmwareTimeBase = parsed))
+                    parsed => _tmpStretcherConfig.FirmwareTimeBase = parsed))
         ];
 
         Shortcuts =
         [
-            new ShortcutItemViewModel("Move Left", "Moves the stretcher to the left.", config.KeybindMoveLeft,
-                value => config.KeybindMoveLeft = value),
-            new ShortcutItemViewModel("Move Right", "Moves the stretcher to the right.", config.KeybindMoveRight,
-                value => config.KeybindMoveRight = value),
-            new ShortcutItemViewModel("Move Forward", "Moves the stretcher forward.", config.KeybindMoveForward,
-                value => config.KeybindMoveForward = value),
-            new ShortcutItemViewModel("Move Backward", "Moves the stretcher backward.", config.KeybindMoveBackward,
-                value => config.KeybindMoveBackward = value),
-            new ShortcutItemViewModel("Stretch", "Starts the stretching process.", config.KeybindStretch,
-                value => config.KeybindStretch = value),
-            new ShortcutItemViewModel("Contract", "Starts the contraction process.", config.KeybindContract,
-                value => config.KeybindContract = value),
-            new ShortcutItemViewModel("Stop", "Stops the current action.", config.KeybindStop,
-                value => config.KeybindStop = value)
+            MakeShortcut("Move Left", "Moves the stretcher to the left.",
+                () => _tmpConfig.KeybindMoveLeft, v => _tmpConfig.KeybindMoveLeft = v),
+            MakeShortcut("Move Right", "Moves the stretcher to the right.",
+                () => _tmpConfig.KeybindMoveRight, v => _tmpConfig.KeybindMoveRight = v),
+            MakeShortcut("Move Forward", "Moves the stretcher forward.",
+                () => _tmpConfig.KeybindMoveForward, v => _tmpConfig.KeybindMoveForward = v),
+            MakeShortcut("Move Backward", "Moves the stretcher backward.",
+                () => _tmpConfig.KeybindMoveBackward, v => _tmpConfig.KeybindMoveBackward = v),
+            MakeShortcut("Stretch", "Starts the stretching process.",
+                () => _tmpConfig.KeybindStretch, v => _tmpConfig.KeybindStretch = v),
+            MakeShortcut("Contract", "Starts the contraction process.",
+                () => _tmpConfig.KeybindContract, v => _tmpConfig.KeybindContract = v),
+            MakeShortcut("Stop", "Stops the current action.",
+                () => _tmpConfig.KeybindStop, v => _tmpConfig.KeybindStop = v)
         ];
+
+        foreach (var item in StretcherSafeSettings.Concat(StretcherDangerSettings))
+            item.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ConfigItemViewModel.IsInvalid))
+                    UpdateHasInvalidFields();
+            };
+
+        SaveCommand = new RelayCommand(ExecuteSave, () => !HasInvalidFields && _hasUnsavedChanges);
+        RestoreCommand = new RelayCommand(ExecuteRestore);
     }
 
     /// <summary>
@@ -194,6 +242,25 @@ public sealed class SettingsViewModel : ViewModelBase
     ///     The configurable shortcut entries shown in the Shortcuts column.
     /// </summary>
     public ObservableCollection<ShortcutItemViewModel> Shortcuts { get; }
+
+    /// <summary>
+    ///     Indicates whether any settings field currently contains an invalid value.
+    /// </summary>
+    public bool HasInvalidFields
+    {
+        get => _hasInvalidFields;
+        private set => SetProperty(ref _hasInvalidFields, value);
+    }
+
+    /// <summary>
+    ///     Saves the working config copies to disk.
+    /// </summary>
+    public IRelayCommand SaveCommand { get; }
+
+    /// <summary>
+    ///     Resets all fields to the last saved values and clears any invalid state.
+    /// </summary>
+    public IRelayCommand RestoreCommand { get; }
 
     /// <summary>
     ///     Indicates whether the shortcut capture overlay is currently active.
@@ -251,13 +318,75 @@ public sealed class SettingsViewModel : ViewModelBase
         return true;
     }
 
+    private ConfigItemViewModel MakeText(string name, string description, Func<string> getValue,
+        Func<string, bool> tryApply)
+    {
+        var item = new ConfigItemViewModel(name, description, getValue(), s =>
+        {
+            if (!tryApply(s)) return false;
+            MarkDirty();
+            return true;
+        });
+        _resetActions.Add(() => item.Reset(getValue()));
+        return item;
+    }
+
+    private ConfigItemViewModel MakeToggle(string name, string description, Func<bool> getValue, Action<bool> apply)
+    {
+        var item = new ConfigItemViewModel(name, description, getValue(), v =>
+        {
+            apply(v);
+            MarkDirty();
+        });
+        _resetActions.Add(() => item.Reset(getValue()));
+        return item;
+    }
+
+    private ShortcutItemViewModel MakeShortcut(string name, string description, Func<Key> getKey, Action<Key> applyKey)
+    {
+        var item = new ShortcutItemViewModel(name, description, getKey(), v =>
+        {
+            applyKey(v);
+            MarkDirty();
+        });
+        _resetActions.Add(() => item.Reset(getKey()));
+        return item;
+    }
+
+    private void MarkDirty()
+    {
+        _hasUnsavedChanges = true;
+        SaveCommand.NotifyCanExecuteChanged();
+    }
+
+    private void UpdateHasInvalidFields()
+    {
+        HasInvalidFields = StretcherSafeSettings.Any(i => i.IsInvalid)
+                           || StretcherDangerSettings.Any(i => i.IsInvalid);
+        SaveCommand.NotifyCanExecuteChanged();
+    }
+
+    private void ExecuteSave()
+    {
+        _appContext.ConfigManager.SaveConfig(_tmpConfig);
+        _appContext.StretcherConfigManager.SaveConfig(_tmpStretcherConfig);
+        _hasUnsavedChanges = false;
+        SaveCommand.NotifyCanExecuteChanged();
+    }
+
+    private void ExecuteRestore()
+    {
+        _tmpConfig = CopyConfig(_appContext.ConfigManager.Config);
+        _tmpStretcherConfig = CopyStretcherConfig(_appContext.StretcherConfigManager.StretcherConfig);
+        foreach (var reset in _resetActions)
+            reset();
+        _hasUnsavedChanges = false;
+        SaveCommand.NotifyCanExecuteChanged();
+    }
+
     /// <summary>
     ///     Parses and applies an integer value if parsing and validation succeed.
     /// </summary>
-    /// <param name="value">Raw text input.</param>
-    /// <param name="validate">Validation predicate for parsed values.</param>
-    /// <param name="apply">Action that writes the validated value.</param>
-    /// <returns><c>true</c> when a valid value was applied; otherwise, <c>false</c>.</returns>
     private static bool TryApplyInt(string value, Predicate<int> validate, Action<int> apply)
     {
         if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed))
@@ -273,10 +402,6 @@ public sealed class SettingsViewModel : ViewModelBase
     /// <summary>
     ///     Parses and applies a floating-point value if parsing and validation succeed.
     /// </summary>
-    /// <param name="value">Raw text input.</param>
-    /// <param name="validate">Validation predicate for parsed values.</param>
-    /// <param name="apply">Action that writes the validated value.</param>
-    /// <returns><c>true</c> when a valid value was applied; otherwise, <c>false</c>.</returns>
     private static bool TryApplyFloat(string value, Predicate<float> validate, Action<float> apply)
     {
         var parsedWithInvariant =
@@ -297,10 +422,46 @@ public sealed class SettingsViewModel : ViewModelBase
     /// <summary>
     ///     Formats a floating-point value in invariant culture with compact precision.
     /// </summary>
-    /// <param name="value">Value to format.</param>
-    /// <returns>Invariant string representation used by the text inputs.</returns>
     private static string ToInvariantFloat(float value)
     {
         return value.ToString("0.#####", CultureInfo.InvariantCulture);
     }
+
+    private static Config CopyConfig(Config source) => new()
+    {
+        AlwaysStretchBalanced = source.AlwaysStretchBalanced,
+        DefaultStepSize = source.DefaultStepSize,
+        DefaultSpeed = source.DefaultSpeed,
+        KeybindMoveLeft = source.KeybindMoveLeft,
+        KeybindMoveRight = source.KeybindMoveRight,
+        KeybindMoveForward = source.KeybindMoveForward,
+        KeybindMoveBackward = source.KeybindMoveBackward,
+        KeybindStretch = source.KeybindStretch,
+        KeybindContract = source.KeybindContract,
+        KeybindStop = source.KeybindStop
+    };
+
+    private static StretcherConfig CopyStretcherConfig(StretcherConfig source) => new()
+    {
+        LeftArmXMax = source.LeftArmXMax,
+        LeftArmXMin = source.LeftArmXMin,
+        RightArmXMax = source.RightArmXMax,
+        RightArmXMin = source.RightArmXMin,
+        YMax = source.YMax,
+        YMin = source.YMin,
+        MinDistanceBetweenArmMounts = source.MinDistanceBetweenArmMounts,
+        MicrometersPerStep = source.MicrometersPerStep,
+        StepsPerMicrometer = source.StepsPerMicrometer,
+        GapBetweenArmsRange = source.GapBetweenArmsRange,
+        GapThreshold = source.GapThreshold,
+        LeftMembraneBracketSize = source.LeftMembraneBracketSize,
+        RightMembraneBracketSize = source.RightMembraneBracketSize,
+        AllowAsymmetricCompletion = source.AllowAsymmetricCompletion,
+        AutoCorrectInvalidMovements = source.AutoCorrectInvalidMovements,
+        FirmwareOverflowValue = source.FirmwareOverflowValue,
+        FirmwareMinStepTime = source.FirmwareMinStepTime,
+        FirmwareTimeBase = source.FirmwareTimeBase,
+        FirmwareLinearModeSpeedOffset = source.FirmwareLinearModeSpeedOffset,
+        FirmwareSinusoidalModeSpeedOffset = source.FirmwareSinusoidalModeSpeedOffset
+    };
 }

@@ -19,6 +19,11 @@ public sealed class ConfigItemViewModel : ObservableObject
     private readonly Func<string, bool>? _tryApplyTextValue;
 
     /// <summary>
+    ///     Backing field for <see cref="IsInvalid"/>.
+    /// </summary>
+    private bool _isInvalid;
+
+    /// <summary>
     ///     Backing field for <see cref="ToggleValue"/>.
     /// </summary>
     private bool _toggleValue;
@@ -86,8 +91,17 @@ public sealed class ConfigItemViewModel : ObservableObject
     public bool IsTextInput => !IsToggle;
 
     /// <summary>
-    ///     Text representation of the setting value. New values are only accepted
-    ///     when they can be parsed and applied to the backing config field.
+    ///     Indicates whether the current text value failed validation.
+    /// </summary>
+    public bool IsInvalid
+    {
+        get => _isInvalid;
+        private set => SetProperty(ref _isInvalid, value);
+    }
+
+    /// <summary>
+    ///     Text representation of the setting value. Invalid input is kept visible and
+    ///     <see cref="IsInvalid"/> is set to <c>true</c> rather than reverting the field.
     /// </summary>
     public string ValueText
     {
@@ -100,9 +114,8 @@ public sealed class ConfigItemViewModel : ObservableObject
             if (_valueText == value)
                 return;
 
-            if (_tryApplyTextValue is not null && _tryApplyTextValue(value) && SetProperty(ref _valueText, value))
-                return;
-
+            _valueText = value;
+            IsInvalid = _tryApplyTextValue is not null && !_tryApplyTextValue(value);
             OnPropertyChanged();
         }
     }
@@ -123,5 +136,26 @@ public sealed class ConfigItemViewModel : ObservableObject
 
             _applyToggleValue?.Invoke(value);
         }
+    }
+
+    /// <summary>
+    ///     Resets the displayed text value and clears any invalid state without invoking the apply delegate.
+    /// </summary>
+    /// <param name="value">The value to restore.</param>
+    public void Reset(string value)
+    {
+        _valueText = value;
+        IsInvalid = false;
+        OnPropertyChanged(nameof(ValueText));
+    }
+
+    /// <summary>
+    ///     Resets the toggle value without invoking the apply delegate.
+    /// </summary>
+    /// <param name="value">The value to restore.</param>
+    public void Reset(bool value)
+    {
+        _toggleValue = value;
+        OnPropertyChanged(nameof(ToggleValue));
     }
 }

@@ -158,6 +158,53 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
+    <Style Selector="TextBox.ShortcutKeyInput.invalid">
+        <Setter Property="BorderBrush" Value="{DynamicResource Destructive}" />
+    </Style>
+
+    <Style Selector="Button.NavbarActionButton">
+        <Style.Resources>
+            <SolidColorBrush x:Key="ButtonBackgroundPointerOver">#1FFFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonBackgroundPressed">#28FFFFFF</SolidColorBrush>
+            <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="Border" />
+            <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="Border" />
+            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="PrimaryText" />
+            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="PrimaryText" />
+        </Style.Resources>
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="14,6" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button.NavbarActionButton:pointerover">
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.NavbarActionButton:disabled">
+        <Setter Property="Opacity" Value="0.4" />
+    </Style>
+
+    <Style Selector="Button.NavbarActionButton.save">
+        <Style.Resources>
+            <SolidColorBrush x:Key="ButtonBackgroundPointerOver">#2DC437</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonBackgroundPressed">#1D8F25</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver">#2DC437</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonBorderBrushPressed">#1D8F25</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonForegroundPointerOver">#FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonForegroundPressed">#FFFFFF</SolidColorBrush>
+        </Style.Resources>
+        <Setter Property="Background" Value="{DynamicResource Success}" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Success}" />
+    </Style>
+
     <Style Selector="Button.ShortcutKeyPicker">
         <Style.Resources>
             <SolidColorBrush x:Key="ButtonBackgroundPointerOver">#1FFFFFFF</SolidColorBrush>

@@ -28,6 +28,7 @@
                                                        Text="{Binding Description}" />
                                             <TextBox Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
                                                      Classes="ShortcutKeyInput"
+                                                     Classes.invalid="{Binding IsInvalid}"
                                                      IsVisible="{Binding IsTextInput}"
                                                      Text="{Binding ValueText}" />
                                             <ToggleSwitch Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
@@ -62,6 +63,7 @@
                                                        Text="{Binding Description}" />
                                             <TextBox Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
                                                      Classes="ShortcutKeyInput"
+                                                     Classes.invalid="{Binding IsInvalid}"
                                                      IsVisible="{Binding IsTextInput}"
                                                      Text="{Binding ValueText}" />
                                             <ToggleSwitch Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
