@@ -20,19 +20,9 @@ public class MainWindowViewModel : ViewModelBase
     private readonly ObservableCollection<NavTabItemViewModel> _tabs;
 
     /// <summary>
-    ///     Reference to the settings view model for delegating navbar actions.
-    /// </summary>
-    private readonly SettingsViewModel _settingsViewModel;
-
-    /// <summary>
     ///     Stores the index of the currently selected tab.
     /// </summary>
     private int _activeTabIndex;
-
-    /// <summary>
-    ///     Backing field for the current content view model.
-    /// </summary>
-    private ViewModelBase _currentViewModel;
 
     /// <summary>
     ///     Backing field indicating whether the last tab is currently active.
@@ -49,13 +39,13 @@ public class MainWindowViewModel : ViewModelBase
     /// </summary>
     public MainWindowViewModel(SharedContext appContext)
     {
-        _settingsViewModel = new SettingsViewModel(appContext);
+        var settingsViewModel = new SettingsViewModel(appContext);
 
         _tabContents =
         [
             new HomeViewModel(appContext),
             new EditorViewModel(appContext),
-            _settingsViewModel
+            settingsViewModel
         ];
 
         _tabs =
@@ -67,16 +57,15 @@ public class MainWindowViewModel : ViewModelBase
 
         Tabs = new ReadOnlyObservableCollection<NavTabItemViewModel>(_tabs);
         SaveSettingsCommand = new RelayCommand(
-            () => _settingsViewModel.SaveCommand.Execute(null),
-            () => _settingsViewModel.SaveCommand.CanExecute(null));
+            () => settingsViewModel.SaveCommand.Execute(null),
+            () => settingsViewModel.SaveCommand.CanExecute(null));
         RestoreSettingsCommand = new RelayCommand(
-            () => _settingsViewModel.RestoreCommand.Execute(null));
+            () => settingsViewModel.RestoreCommand.Execute(null));
 
-        _settingsViewModel.SaveCommand.CanExecuteChanged += (_, _) =>
+        settingsViewModel.SaveCommand.CanExecuteChanged += (_, _) =>
             ((RelayCommand)SaveSettingsCommand).NotifyCanExecuteChanged();
 
         _activeTabIndex = 0;
-        _currentViewModel = _tabContents[_activeTabIndex];
         UpdateTabVisualStates();
     }
 
@@ -86,13 +75,54 @@ public class MainWindowViewModel : ViewModelBase
     public ReadOnlyObservableCollection<NavTabItemViewModel> Tabs { get; }
 
     /// <summary>
-    ///     The currently active content view model.
+    ///     The home tab view model, always instantiated for preloading.
     /// </summary>
-    public ViewModelBase CurrentViewModel
-    {
-        get => _currentViewModel;
-        private set => SetProperty(ref _currentViewModel, value);
-    }
+    public ViewModelBase HomeTabViewModel => _tabContents[0];
+
+    /// <summary>
+    ///     The editor tab view model, always instantiated for preloading.
+    /// </summary>
+    public ViewModelBase EditorTabViewModel => _tabContents[1];
+
+    /// <summary>
+    ///     The settings tab view model, always instantiated for preloading.
+    /// </summary>
+    public ViewModelBase SettingsTabViewModel => _tabContents[2];
+
+    /// <summary>
+    ///     The index of the currently active tab, used for visibility bindings.
+    /// </summary>
+    public int ActiveTabIndex => _activeTabIndex;
+
+    /// <summary>
+    ///     Whether the Home tab (index 0) is the active tab.
+    /// </summary>
+    public bool IsHomeTabActive => _activeTabIndex == 0;
+
+    /// <summary>
+    ///     Whether the Editor tab (index 1) is the active tab.
+    /// </summary>
+    public bool IsEditorTabActive => _activeTabIndex == 1;
+
+    /// <summary>
+    ///     Whether the Settings tab (index 2) is the active tab.
+    /// </summary>
+    public bool IsSettingsTabActive => _activeTabIndex == 2;
+
+    /// <summary>
+    ///     Opacity for the Home tab — 1.0 when active, 0.0 otherwise.
+    /// </summary>
+    public double HomeTabOpacity => _activeTabIndex == 0 ? 1.0 : 0.0;
+
+    /// <summary>
+    ///     Opacity for the Editor tab — 1.0 when active, 0.0 otherwise.
+    /// </summary>
+    public double EditorTabOpacity => _activeTabIndex == 1 ? 1.0 : 0.0;
+
+    /// <summary>
+    ///     Opacity for the Settings tab — 1.0 when active, 0.0 otherwise.
+    /// </summary>
+    public double SettingsTabOpacity => _activeTabIndex == 2 ? 1.0 : 0.0;
 
     /// <summary>
     ///     Indicates whether the active tab is the last tab in the list.
@@ -135,7 +165,6 @@ public class MainWindowViewModel : ViewModelBase
             return;
 
         _activeTabIndex = index;
-        CurrentViewModel = _tabContents[_activeTabIndex];
         UpdateTabVisualStates();
     }
 
@@ -154,5 +183,12 @@ public class MainWindowViewModel : ViewModelBase
 
         IsLastTabActive = _tabs.Count > 0 && _activeTabIndex == _tabs.Count - 1;
         ShowSettingsActions = _activeTabIndex == 2;
+        OnPropertyChanged(nameof(ActiveTabIndex));
+        OnPropertyChanged(nameof(IsHomeTabActive));
+        OnPropertyChanged(nameof(IsEditorTabActive));
+        OnPropertyChanged(nameof(IsSettingsTabActive));
+        OnPropertyChanged(nameof(HomeTabOpacity));
+        OnPropertyChanged(nameof(EditorTabOpacity));
+        OnPropertyChanged(nameof(SettingsTabOpacity));
     }
 }
