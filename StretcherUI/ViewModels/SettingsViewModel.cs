@@ -105,7 +105,7 @@ public sealed class SettingsViewModel : ViewModelBase
                 "Default Speed",
                 "Default operation speed in percentage.",
                 () => _tmpConfig.DefaultSpeed.ToString(CultureInfo.InvariantCulture),
-                value => TryApplyFloat(value, parsed => parsed >= 0, parsed => _tmpConfig.DefaultSpeed = parsed),
+                value => TryApplyFloat(value, parsed => parsed is >= 0 and <= 100, parsed => _tmpConfig.DefaultSpeed = parsed),
             "%"),
             MakeText(
                 "Default Speed",

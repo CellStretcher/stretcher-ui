@@ -38,7 +38,7 @@ public static class JsonSchema
               "minimum": 0
             },
             "defaultSpeed": {
-              "type": "integer",
+              "type": "number",
               "minimum": 0
             },
             "defaultSpeedMs": {
