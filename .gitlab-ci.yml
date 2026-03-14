@@ -49,9 +49,10 @@ lint: # The lint stage checks for code quality issues in the codebase using rosl
 # Build script templates to avoid duplication across dev/main jobs
 .build-windows-script: &build-windows-script
   - apt-get update -qq && apt-get install -y -qq python3
+  - rm -rf ./StretcherUI/bin
+  - dotnet publish --configuration Release --output ./publish/windows-console-tmp --self-contained true -r win-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:OutputType=Exe -p:AssemblyName=StretcherUI -p:DebugType=none
   - dotnet publish --configuration Release --output ./publish/windows --self-contained true -r win-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:OutputType=WinExe -p:AssemblyName=StretcherUI -p:DebugType=none
   - python3 -c "import struct; f=open('./publish/windows/StretcherUI.exe','r+b'); f.seek(0x3c); pe=struct.unpack('<I',f.read(4))[0]; f.seek(pe+4+20+68); f.write(struct.pack('<H',2)); f.close()"
-  - dotnet publish --configuration Release --output ./publish/windows-console-tmp --self-contained true -r win-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:OutputType=Exe -p:AssemblyName=StretcherUI -p:DebugType=none
   - cp ./publish/windows-console-tmp/StretcherUI.exe ./publish/windows/StretcherUI_console.exe
   - rm -rf ./publish/windows-console-tmp
 
