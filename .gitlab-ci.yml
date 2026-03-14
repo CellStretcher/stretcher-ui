@@ -27,7 +27,6 @@ default:
         </packageSourceMapping>
       </configuration>
       EOF
-    - cat NuGet.config
 
 lint: # The lint stage checks for code quality issues in the codebase using roslynator.
   image: mcr.microsoft.com/dotnet/sdk:9.0
