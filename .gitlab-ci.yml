@@ -3,11 +3,30 @@ stages:
 
 default:
   before_script:
-    - dotnet nuget add source "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/nuget/index.json"
-        --name GitLab
-        --username gitlab-ci-token
-        --password "${CI_JOB_TOKEN}"
-        --store-password-in-clear-text
+    - |
+      cat > NuGet.config <<EOF
+      <?xml version="1.0" encoding="utf-8"?>
+      <configuration>
+        <packageSources>
+          <add key="nuget.org" value="https://api.nuget.org/v3/index.json" protocolVersion="3" />
+          <add key="GitLab" value="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/nuget/index.json" />
+        </packageSources>
+        <packageSourceCredentials>
+          <GitLab>
+            <add key="Username" value="gitlab-ci-token" />
+            <add key="ClearTextPassword" value="${CI_JOB_TOKEN}" />
+          </GitLab>
+        </packageSourceCredentials>
+        <packageSourceMapping>
+          <packageSource key="GitLab">
+            <package pattern="Stretcher" />
+          </packageSource>
+          <packageSource key="nuget.org">
+            <package pattern="*" />
+          </packageSource>
+        </packageSourceMapping>
+      </configuration>
+      EOF
 
 lint: # The lint stage checks for code quality issues in the codebase using roslynator.
   image: mcr.microsoft.com/dotnet/sdk:9.0
