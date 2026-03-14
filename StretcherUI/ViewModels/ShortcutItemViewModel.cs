@@ -73,4 +73,15 @@ public sealed class ShortcutItemViewModel(string name, string description, Key k
         Key = key;
         return true;
     }
+
+    /// <summary>
+    ///     Resets the assigned key without invoking the apply delegate.
+    /// </summary>
+    /// <param name="key">The key to restore.</param>
+    public void Reset(Key key)
+    {
+        _key = key;
+        OnPropertyChanged(nameof(Key));
+        OnPropertyChanged(nameof(KeyName));
+    }
 }

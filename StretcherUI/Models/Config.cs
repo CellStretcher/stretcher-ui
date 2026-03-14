@@ -19,9 +19,14 @@ public class Config
     public int DefaultStepSize { get; set; } = 1000;
 
     /// <summary>
-    ///     Default operation speed.
+    ///     Default operation speed in percentage.
     /// </summary>
-    public int DefaultSpeed { get; set; } = 50;
+    public float DefaultSpeed { get; set; } = 50;
+    
+    /// <summary>
+    ///     Default operation speed in milliseconds.
+    /// </summary>
+    public int DefaultSpeedMs { get; set; } = 1000;
     
     /// <summary>
     ///     Keybind used to move left.
@@ -57,4 +62,9 @@ public class Config
     ///     Keybind used to stop the current action.
     /// </summary>
     public Key KeybindStop { get; set; } = Key.Space;
+
+    /// <summary>
+    ///     Returns a shallow copy of this instance.
+    /// </summary>
+    public Config Clone() => (Config)MemberwiseClone();
 }

@@ -20,12 +20,13 @@ public static class JsonSchema
             "alwaysStretchBalanced",
             "defaultStepSize",
             "defaultSpeed",
+            "defaultSpeedMs",
             "keybindMoveLeft",
             "keybindMoveRight",
             "keybindMoveForward",
             "keybindMoveBackward",
             "keybindStretch",
-            "keybindCompress",
+            "keybindContract",
             "keybindStop"
           ],
           "properties": {
@@ -37,6 +38,10 @@ public static class JsonSchema
               "minimum": 0
             },
             "defaultSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "defaultSpeedMs": {
               "type": "integer",
               "minimum": 0
             },
@@ -55,7 +60,7 @@ public static class JsonSchema
             "keybindStretch": {
               "type": "integer"
             },
-            "keybindCompress": {
+            "keybindContract": {
               "type": "integer"
             },
             "keybindStop": {

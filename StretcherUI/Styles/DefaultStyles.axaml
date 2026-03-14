@@ -43,7 +43,7 @@
         <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="Panel.ZIndex" Value="2" />
+        <Setter Property="ZIndex" Value="2" />
     </Style>
 
     <Style Selector="Button.NavTab:pointerover">
@@ -60,7 +60,7 @@
         <Setter Property="BorderThickness" Value="0,1,0,0" />
         <Setter Property="CornerRadius" Value="0" />
         <Setter Property="Margin" Value="0,0,0,0" />
-        <Setter Property="Panel.ZIndex" Value="3" />
+        <Setter Property="ZIndex" Value="3" />
         <Setter Property="FontWeight" Value="Bold" />
     </Style>
 
@@ -151,11 +151,90 @@
         </Setter>
     </Style>
 
+    <Style Selector="Grid.SettingsMainContent.danger-active">
+        <Setter Property="Opacity" Value="0.4" />
+        <Setter Property="Effect">
+            <BlurEffect Radius="15" />
+        </Setter>
+    </Style>
+
     <Style Selector="TextBox.ShortcutKeyInput">
         <Setter Property="Width" Value="90" />
         <Setter Property="TextAlignment" Value="Center" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBox.ShortcutKeyInput.invalid">
+        <Setter Property="BorderBrush" Value="{DynamicResource Destructive}" />
+    </Style>
+
+    <Style Selector="TextBox.ShortcutKeyInput.invalid /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource Destructive}" />
+    </Style>
+
+    <Style Selector="TextBlock.UnitLabel">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryText}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Margin" Value="0,0,4,0" />
+    </Style>
+
+    <Style Selector="Button.NavbarActionButton">
+        <Style.Resources>
+            <SolidColorBrush x:Key="ButtonBackgroundPointerOver">#1FFFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonBackgroundPressed">#28FFFFFF</SolidColorBrush>
+            <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="Border" />
+            <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="Border" />
+            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="PrimaryText" />
+            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="PrimaryText" />
+        </Style.Resources>
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="14,6" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button.NavbarActionButton:pointerover">
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.NavbarActionButton:disabled">
+        <Setter Property="Opacity" Value="0.4" />
+    </Style>
+
+    <Style Selector="Button.NavbarActionButton.save">
+        <Style.Resources>
+            <SolidColorBrush x:Key="ButtonBackgroundPointerOver">#2DC437</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonBackgroundPressed">#1D8F25</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver">#2DC437</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonBorderBrushPressed">#1D8F25</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonForegroundPointerOver">#FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonForegroundPressed">#FFFFFF</SolidColorBrush>
+        </Style.Resources>
+        <Setter Property="Background" Value="{DynamicResource Success}" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Success}" />
+    </Style>
+
+    <Style Selector="Button.NavbarActionButton.DangerConfirm">
+        <Style.Resources>
+            <SolidColorBrush x:Key="ButtonBackgroundPointerOver">#C0260E</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonBackgroundPressed">#8C1A08</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver">#C0260E</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonBorderBrushPressed">#8C1A08</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonForegroundPointerOver">#FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonForegroundPressed">#FFFFFF</SolidColorBrush>
+        </Style.Resources>
+        <Setter Property="Background" Value="{DynamicResource Destructive}" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Destructive}" />
     </Style>
 
     <Style Selector="Button.ShortcutKeyPicker">
