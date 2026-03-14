@@ -20,6 +20,7 @@ public static class JsonSchema
             "alwaysStretchBalanced",
             "defaultStepSize",
             "defaultSpeed",
+            "defaultSpeedMs",
             "keybindMoveLeft",
             "keybindMoveRight",
             "keybindMoveForward",
@@ -37,6 +38,10 @@ public static class JsonSchema
               "minimum": 0
             },
             "defaultSpeed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "defaultSpeedMs": {
               "type": "integer",
               "minimum": 0
             },

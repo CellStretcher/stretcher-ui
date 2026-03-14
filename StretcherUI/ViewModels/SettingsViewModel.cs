@@ -88,9 +88,16 @@ public sealed class SettingsViewModel : ViewModelBase
                 value => TryApplyInt(value, parsed => parsed > 0, parsed => _tmpConfig.DefaultStepSize = parsed)),
             MakeText(
                 "Default Speed",
-                "Default operation speed.",
+                "Default operation speed in percentage.",
                 () => _tmpConfig.DefaultSpeed.ToString(CultureInfo.InvariantCulture),
-                value => TryApplyInt(value, parsed => parsed >= 0, parsed => _tmpConfig.DefaultSpeed = parsed))
+                value => TryApplyFloat(value, parsed => parsed >= 0, parsed => _tmpConfig.DefaultSpeed = parsed),
+            "%"),
+            MakeText(
+                "Default Speed",
+                "Default operation speed in milliseconds.",
+                () => _tmpConfig.DefaultSpeedMs.ToString(CultureInfo.InvariantCulture),
+                value => TryApplyInt(value, parsed => parsed >= 0, parsed => _tmpConfig.DefaultSpeed = parsed),
+                "ms"),
         ];
 
         StretcherDangerSettings =
@@ -133,7 +140,7 @@ public sealed class SettingsViewModel : ViewModelBase
                     parsed => _tmpStretcherConfig.YMin = parsed)),
             MakeText(
                 "Min Distance Between Arm Mounts",
-                "Minimum allowed distance between both arm mounts in micrometers.",
+                "Minimum allowed distance between both arm mounts.",
                 () => _tmpStretcherConfig.MinDistanceBetweenArmMounts.ToString(CultureInfo.InvariantCulture),
                 value => TryApplyInt(value, parsed => parsed >= 0,
                     parsed => _tmpStretcherConfig.MinDistanceBetweenArmMounts = parsed)),
@@ -142,31 +149,36 @@ public sealed class SettingsViewModel : ViewModelBase
                 "Number of micrometers per step.",
                 () => ToInvariantFloat(_tmpStretcherConfig.MicrometersPerStep),
                 value => TryApplyFloat(value, parsed => parsed > 0,
-                    parsed => _tmpStretcherConfig.MicrometersPerStep = parsed)),
+                    parsed => _tmpStretcherConfig.MicrometersPerStep = parsed),
+                "µm"),
             MakeText(
                 "Gap Between Arms Range",
                 "Distance between both arm ranges in micrometers.",
                 () => ToInvariantFloat(_tmpStretcherConfig.GapBetweenArmsRange),
                 value => TryApplyFloat(value, parsed => parsed >= 0,
-                    parsed => _tmpStretcherConfig.GapBetweenArmsRange = parsed)),
+                    parsed => _tmpStretcherConfig.GapBetweenArmsRange = parsed),
+                "µm"),
             MakeText(
                 "Gap Threshold",
                 "Threshold for the arm gap in micrometers.",
                 () => ToInvariantFloat(_tmpStretcherConfig.GapThreshold),
                 value => TryApplyFloat(value, parsed => parsed >= 0,
-                    parsed => _tmpStretcherConfig.GapThreshold = parsed)),
+                    parsed => _tmpStretcherConfig.GapThreshold = parsed),
+                "µm"),
             MakeText(
                 "Left Membrane Bracket Size",
                 "Left membrane bracket size in micrometers.",
                 () => ToInvariantFloat(_tmpStretcherConfig.LeftMembraneBracketSize),
                 value => TryApplyFloat(value, parsed => parsed >= 0,
-                    parsed => _tmpStretcherConfig.LeftMembraneBracketSize = parsed)),
+                    parsed => _tmpStretcherConfig.LeftMembraneBracketSize = parsed),
+                "µm"),
             MakeText(
                 "Right Membrane Bracket Size",
                 "Right membrane bracket size in micrometers.",
                 () => ToInvariantFloat(_tmpStretcherConfig.RightMembraneBracketSize),
                 value => TryApplyFloat(value, parsed => parsed >= 0,
-                    parsed => _tmpStretcherConfig.RightMembraneBracketSize = parsed)),
+                    parsed => _tmpStretcherConfig.RightMembraneBracketSize = parsed),
+                "µm"),
             MakeText(
                 "Firmware Linear Mode Speed Offset",
                 "Linear-mode speed offset used by firmware.",
@@ -319,14 +331,14 @@ public sealed class SettingsViewModel : ViewModelBase
     }
 
     private ConfigItemViewModel MakeText(string name, string description, Func<string> getValue,
-        Func<string, bool> tryApply)
+        Func<string, bool> tryApply, string? unit = null)
     {
         var item = new ConfigItemViewModel(name, description, getValue(), s =>
         {
             if (!tryApply(s)) return false;
             MarkDirty();
             return true;
-        });
+        }, unit);
         _resetActions.Add(() => item.Reset(getValue()));
         return item;
     }
@@ -432,6 +444,7 @@ public sealed class SettingsViewModel : ViewModelBase
         AlwaysStretchBalanced = source.AlwaysStretchBalanced,
         DefaultStepSize = source.DefaultStepSize,
         DefaultSpeed = source.DefaultSpeed,
+        DefaultSpeedMs = source.DefaultSpeedMs,
         KeybindMoveLeft = source.KeybindMoveLeft,
         KeybindMoveRight = source.KeybindMoveRight,
         KeybindMoveForward = source.KeybindMoveForward,

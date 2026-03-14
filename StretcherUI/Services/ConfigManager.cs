@@ -77,6 +77,7 @@ public class ConfigManager
         }
 
         Config = config;
+        Log.Information("UI config successfully saved to {Path}.", ConfigFilePath);
     }
 
     /// <summary>
@@ -101,10 +102,12 @@ public class ConfigManager
             var configFile = File.ReadAllText(ConfigFilePath);
 
             if (JObject.Parse(configFile).IsValid(JsonSchema.StretcherConfigSchema))
-                return JsonConvert.DeserializeObject<Config>(
-                    configFile,
-                    JsonConfig.SerializerSettings
-                ) ?? defaultConfig;
+            {
+                var config = JsonConvert.DeserializeObject<Config>(configFile, JsonConfig.SerializerSettings)
+                             ?? defaultConfig;
+                Log.Information("UI config successfully loaded from {Path}.", ConfigFilePath);
+                return config;
+            }
             Log.Warning("Invalid UI config file found at {Path}. Loading default configuration.",
                 ConfigFilePath);
 

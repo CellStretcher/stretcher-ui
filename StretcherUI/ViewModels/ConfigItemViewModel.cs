@@ -40,7 +40,9 @@ public sealed class ConfigItemViewModel : ObservableObject
     /// <param name="description">Description shown below the setting name.</param>
     /// <param name="initialValue">Initial text value shown in the input field.</param>
     /// <param name="tryApplyValue">Delegate that validates and applies a new text value.</param>
-    public ConfigItemViewModel(string name, string description, string initialValue, Func<string, bool> tryApplyValue)
+    /// <param name="unit">Optional unit label shown inside the input field on the right.</param>
+    public ConfigItemViewModel(string name, string description, string initialValue, Func<string, bool> tryApplyValue,
+        string? unit = null)
     {
         ArgumentNullException.ThrowIfNull(tryApplyValue);
 
@@ -48,6 +50,7 @@ public sealed class ConfigItemViewModel : ObservableObject
         Description = description;
         _valueText = initialValue;
         _tryApplyTextValue = tryApplyValue;
+        Unit = unit;
         IsToggle = false;
     }
 
@@ -89,6 +92,17 @@ public sealed class ConfigItemViewModel : ObservableObject
     ///     Indicates whether this entry should be rendered as a text input.
     /// </summary>
     public bool IsTextInput => !IsToggle;
+
+    /// <summary>
+    ///     Optional unit label rendered inside the input field on the right (e.g. "µm", "steps").
+    ///     <c>null</c> for toggle entries or fields without a unit.
+    /// </summary>
+    public string? Unit { get; }
+
+    /// <summary>
+    ///     Indicates whether a unit label should be rendered inside the input field.
+    /// </summary>
+    public bool HasUnit => Unit is not null;
 
     /// <summary>
     ///     Indicates whether the current text value failed validation.

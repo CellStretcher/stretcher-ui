@@ -162,6 +162,13 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Destructive}" />
     </Style>
 
+    <Style Selector="TextBlock.UnitLabel">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryText}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Margin" Value="0,0,4,0" />
+    </Style>
+
     <Style Selector="Button.NavbarActionButton">
         <Style.Resources>
             <SolidColorBrush x:Key="ButtonBackgroundPointerOver">#1FFFFFFF</SolidColorBrush>

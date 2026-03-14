@@ -30,7 +30,13 @@
                                                      Classes="ShortcutKeyInput"
                                                      Classes.invalid="{Binding IsInvalid}"
                                                      IsVisible="{Binding IsTextInput}"
-                                                     Text="{Binding ValueText}" />
+                                                     Text="{Binding ValueText}">
+                                                <TextBox.InnerRightContent>
+                                                    <TextBlock Classes="UnitLabel"
+                                                               IsVisible="{Binding HasUnit}"
+                                                               Text="{Binding Unit}" />
+                                                </TextBox.InnerRightContent>
+                                            </TextBox>
                                             <ToggleSwitch Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
                                                           Classes="GeneralToggle"
                                                           IsVisible="{Binding IsToggle}"
@@ -65,7 +71,13 @@
                                                      Classes="ShortcutKeyInput"
                                                      Classes.invalid="{Binding IsInvalid}"
                                                      IsVisible="{Binding IsTextInput}"
-                                                     Text="{Binding ValueText}" />
+                                                     Text="{Binding ValueText}">
+                                                <TextBox.InnerRightContent>
+                                                    <TextBlock Classes="UnitLabel"
+                                                               IsVisible="{Binding HasUnit}"
+                                                               Text="{Binding Unit}" />
+                                                </TextBox.InnerRightContent>
+                                            </TextBox>
                                             <ToggleSwitch Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
                                                           Classes="GeneralToggle"
                                                           IsVisible="{Binding IsToggle}"
