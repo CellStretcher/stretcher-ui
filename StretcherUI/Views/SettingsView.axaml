@@ -15,8 +15,8 @@
 
             <Border Grid.Column="0" Padding="20 10 5 10">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Margin="0,0,15,0">
-                        <TextBlock Classes="Header" Margin="0,8,0,0">Stretcher</TextBlock>
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Classes="Header">Stretcher</TextBlock>
                         <ItemsControl ItemsSource="{Binding StretcherSafeSettings}" Margin="0,16,0,0">
                             <ItemsControl.DataTemplates>
                                 <DataTemplate x:DataType="vm:ConfigItemViewModel">
