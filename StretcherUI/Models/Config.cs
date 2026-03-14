@@ -49,9 +49,9 @@ public class Config
     public Key KeybindStretch { get; set; } = Key.Q;
 
     /// <summary>
-    ///     Keybind used to start compression.
+    ///     Keybind used to start contraction.
     /// </summary>
-    public Key KeybindCompress { get; set; } = Key.E;
+    public Key KeybindContract { get; set; } = Key.E;
 
     /// <summary>
     ///     Keybind used to stop the current action.
