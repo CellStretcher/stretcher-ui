@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using StretcherUI.Models;
 
 namespace StretcherUI.ViewModels;
 
@@ -35,13 +36,13 @@ public class MainWindowViewModel : ViewModelBase
     /// <summary>
     ///     Initializes tab metadata and selects the initial tab.
     /// </summary>
-    public MainWindowViewModel()
+    public MainWindowViewModel(SharedContext appContext)
     {
         _tabContents =
         [
-            new HomeViewModel(),
-            new EditorViewModel(),
-            new SettingsViewModel()
+            new HomeViewModel(appContext),
+            new EditorViewModel(appContext),
+            new SettingsViewModel(appContext)
         ];
 
         _tabs =

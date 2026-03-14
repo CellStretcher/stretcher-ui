@@ -25,7 +25,7 @@ public sealed class SettingsViewModel : ViewModelBase
     /// <summary>
     ///     Initializes settings collections and wires each item to its backing config value.
     /// </summary>
-    public SettingsViewModel()
+    public SettingsViewModel(SharedContext appContext)
     {
         // TODO: Remove placeholder objects and replace with app-context
         var config = new Config();
