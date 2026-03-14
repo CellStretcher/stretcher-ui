@@ -62,4 +62,9 @@ public class Config
     ///     Keybind used to stop the current action.
     /// </summary>
     public Key KeybindStop { get; set; } = Key.Space;
+
+    /// <summary>
+    ///     Returns a shallow copy of this instance.
+    /// </summary>
+    public Config Clone() => (Config)MemberwiseClone();
 }

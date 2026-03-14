@@ -151,6 +151,13 @@
         </Setter>
     </Style>
 
+    <Style Selector="Grid.SettingsMainContent.danger-active">
+        <Setter Property="Opacity" Value="0.4" />
+        <Setter Property="Effect">
+            <BlurEffect Radius="15" />
+        </Setter>
+    </Style>
+
     <Style Selector="TextBox.ShortcutKeyInput">
         <Setter Property="Width" Value="90" />
         <Setter Property="TextAlignment" Value="Center" />
@@ -210,6 +217,20 @@
         <Setter Property="Background" Value="{DynamicResource Success}" />
         <Setter Property="Foreground" Value="#FFFFFF" />
         <Setter Property="BorderBrush" Value="{DynamicResource Success}" />
+    </Style>
+
+    <Style Selector="Button.NavbarActionButton.DangerConfirm">
+        <Style.Resources>
+            <SolidColorBrush x:Key="ButtonBackgroundPointerOver">#C0260E</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonBackgroundPressed">#8C1A08</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver">#C0260E</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonBorderBrushPressed">#8C1A08</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonForegroundPointerOver">#FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonForegroundPressed">#FFFFFF</SolidColorBrush>
+        </Style.Resources>
+        <Setter Property="Background" Value="{DynamicResource Destructive}" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Destructive}" />
     </Style>
 
     <Style Selector="Button.ShortcutKeyPicker">

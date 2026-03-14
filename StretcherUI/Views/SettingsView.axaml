@@ -11,6 +11,7 @@
     <Grid>
         <Grid Classes="SettingsMainContent"
               Classes.binding-active="{Binding IsBindingInProgress}"
+              Classes.danger-active="{Binding IsDangerConfirmInProgress}"
               ColumnDefinitions="*,2,*">
 
             <Border Grid.Column="0" Padding="20 10 5 10">
@@ -122,6 +123,32 @@
                 </StackPanel>
             </Border>
         </Grid>
+
+        <Border Classes="SettingsBindingOverlay"
+                IsVisible="{Binding IsDangerConfirmInProgress}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Classes="SettingsBindingOverlayText"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Text="Save Settings?" />
+                <TextBlock Foreground="{DynamicResource SecondaryText}"
+                           HorizontalAlignment="Center"
+                           Margin="0,4,0,4"
+                           Text="This save includes settings from the Danger Zone. These values can potentially damage your hardware." />
+                <TextBlock Foreground="{DynamicResource SecondaryText}"
+                           HorizontalAlignment="Center"
+                           Margin="0,0,0,24"
+                           Text="Are you sure you want to continue?" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12">
+                    <Button Classes="NavbarActionButton"
+                            Command="{Binding CancelDangerSaveCommand}"
+                            Content="Cancel" />
+                    <Button Classes="NavbarActionButton DangerConfirm"
+                            Command="{Binding ConfirmDangerSaveCommand}"
+                            Content="Continue" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
 
         <Border x:Name="BindingOverlay"
                 Classes="SettingsBindingOverlay"
