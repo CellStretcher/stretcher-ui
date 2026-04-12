@@ -24,7 +24,7 @@
                             IsHitTestVisible="{Binding IsSettingsTabActive}"
                             Opacity="{Binding SettingsTabOpacity}"/>
         </Panel>
-        <components:FooterView Grid.Row="2"/>
+        <components:FooterView Grid.Row="2" DataContext="{Binding FooterViewModel}"/>
     </Grid>
 
 </Window>

@@ -162,6 +162,17 @@
         </Setter>
     </Style>
 
+    <Style Selector="Grid.HomeMainContent">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <Style Selector="Grid.HomeMainContent.overlay-active">
+        <Setter Property="Opacity" Value="0.4" />
+        <Setter Property="Effect">
+            <BlurEffect Radius="15" />
+        </Setter>
+    </Style>
+
     <Style Selector="TextBox.ShortcutKeyInput">
         <Setter Property="Width" Value="90" />
         <Setter Property="TextAlignment" Value="Center" />

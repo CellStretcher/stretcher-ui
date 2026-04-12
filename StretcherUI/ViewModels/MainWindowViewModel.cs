@@ -65,9 +65,16 @@ public class MainWindowViewModel : ViewModelBase
         settingsViewModel.SaveCommand.CanExecuteChanged += (_, _) =>
             ((RelayCommand)SaveSettingsCommand).NotifyCanExecuteChanged();
 
+        FooterViewModel = new FooterViewModel(appContext);
+
         _activeTabIndex = 0;
         UpdateTabVisualStates();
     }
+
+    /// <summary>
+    ///     The footer view model providing connection status.
+    /// </summary>
+    public FooterViewModel FooterViewModel { get; }
 
     /// <summary>
     ///     The read-only list of navigation tabs displayed in the UI.

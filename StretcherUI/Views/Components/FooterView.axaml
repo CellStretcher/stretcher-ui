@@ -1,12 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="StretcherUI.Views.Components.FooterView">
+             xmlns:vm="using:StretcherUI.ViewModels"
+             x:Class="StretcherUI.Views.Components.FooterView"
+             x:DataType="vm:FooterViewModel">
     <Border BorderBrush="#33FFFFFF" BorderThickness="0,1,0,0" Padding="8,4">
         <Grid HorizontalAlignment="Stretch" VerticalAlignment="Center" ColumnDefinitions="*,Auto" Margin="15,15">
             <TextBlock Grid.Column="0"
-                       x:Name="VersionText"
                        VerticalAlignment="Center"
-                       Text="CellStretcher"
+                       Text="{Binding AppVersion}"
                        FontSize="12"
                        FontWeight="Thin"
                        Foreground="{StaticResource SecondaryText}"/>
@@ -16,7 +17,7 @@
                         Spacing="12"
                         VerticalAlignment="Center">
                 <TextBlock VerticalAlignment="Center"
-                           Text="Disconnected"
+                           Text="{Binding StatusText}"
                            FontSize="12"
                            FontWeight="Thin"
                            Foreground="{StaticResource SecondaryText}"/>
@@ -24,8 +25,8 @@
                 <Border Width="12"
                         Height="12"
                         CornerRadius="6"
-                        Background="#FF2D2D"
-                        BoxShadow="0 0 12 3 #AAFF2D2D"
+                        Background="{Binding IndicatorColor}"
+                        BoxShadow="{Binding IndicatorGlow}"
                         VerticalAlignment="Center"/>
             </StackPanel>
         </Grid>
