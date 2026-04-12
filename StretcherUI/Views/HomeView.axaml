@@ -1,9 +1,32 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="StretcherUI.Views.HomeView">
+             xmlns:vm="clr-namespace:StretcherUI.ViewModels"
+             x:Class="StretcherUI.Views.HomeView"
+             x:DataType="vm:HomeViewModel">
     <Grid>
-        <TextBlock HorizontalAlignment="Center"
-                   VerticalAlignment="Center"
-                   Text="This is the home-view"/>
+        <Grid Classes="HomeMainContent"
+              Classes.overlay-active="{Binding IsOverlayVisible}">
+            <TextBlock HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       Text="This is the home-view"/>
+        </Grid>
+
+        <Border Classes="SettingsBindingOverlay"
+                IsVisible="{Binding IsOverlayVisible}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Classes="SettingsBindingOverlayText"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Text="{Binding OverlayTitle}" />
+                <TextBlock Foreground="{DynamicResource SecondaryText}"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center"
+                           Margin="0,4,0,24"
+                           Text="{Binding OverlayDescription}" />
+                <Button Classes="NavbarActionButton save"
+                        HorizontalAlignment="Center"
+                        Content="Start setup" />
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

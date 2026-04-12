@@ -16,8 +16,6 @@ public class SharedContext
         StretcherConfigManager = new ConfigManager();
         SerialManager = new SerialManager();
         Stretcher = new Stretcher.Stretcher(SerialManager, StretcherConfigManager);
-        
-        Stretcher.Connect("COM1");
     }
 
     /// <summary>
