@@ -1,3 +1,5 @@
+using Stretcher.Manager;
+
 namespace StretcherUI.Models;
 
 /// <summary>
@@ -11,8 +13,11 @@ public class SharedContext
     public SharedContext()
     {
         ConfigManager = new Services.ConfigManager();
-        StretcherConfigManager = new Stretcher.Manager.ConfigManager();
-        Stretcher = new Stretcher.Stretcher(new Stretcher.Manager.SerialManager(), StretcherConfigManager);
+        StretcherConfigManager = new ConfigManager();
+        SerialManager = new SerialManager();
+        Stretcher = new Stretcher.Stretcher(SerialManager, StretcherConfigManager);
+        
+        Stretcher.Connect("COM1");
     }
 
     /// <summary>
@@ -23,7 +28,12 @@ public class SharedContext
     /// <summary>
     ///     Manages loading and saving the stretcher device configuration.
     /// </summary>
-    public Stretcher.Manager.ConfigManager StretcherConfigManager { get; }
+    public ConfigManager StretcherConfigManager { get; }
+
+    /// <summary>
+    ///     The serial manager used for device communication.
+    /// </summary>
+    public ISerialManager SerialManager { get; }
 
     /// <summary>
     ///     The stretcher device controller instance.
