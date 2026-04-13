@@ -5,7 +5,7 @@
              x:DataType="vm:HomeViewModel">
     <Grid>
         <Grid Classes="HomeMainContent"
-              Classes.overlay-active="{Binding IsOverlayVisible}"
+              Classes.overlay-active="{Binding IsAnyOverlayVisible}"
               ColumnDefinitions="*,Auto,*" RowDefinitions="*,*">
 
             <!-- Vertical divider between left and right halves -->
@@ -136,20 +136,23 @@
                             </StackPanel>
 
                             <!-- Sliders -->
-                            <StackPanel Spacing="0" Margin="0,14,0,0">
-                            <!-- Step Size slider -->
-                            <Grid ColumnDefinitions="Auto,*,Auto"
-                                  IsEnabled="{Binding IsDistanceEnabled}">
-                                <TextBlock Text="Distance"
+                            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto"
+                                  Margin="0,14,0,0">
+                                <!-- Distance row -->
+                                <TextBlock Grid.Row="0" Grid.Column="0"
+                                           Text="Distance"
+                                           IsEnabled="{Binding IsDistanceEnabled}"
                                            Foreground="{DynamicResource SecondaryText}"
                                            FontSize="13" VerticalAlignment="Center"
-                                           MinWidth="55" Margin="0,0,10,0" />
-                                <Slider Grid.Column="1"
+                                           Margin="0,0,10,0" />
+                                <Slider Grid.Row="0" Grid.Column="1"
+                                        IsEnabled="{Binding IsDistanceEnabled}"
                                         Minimum="{Binding StepSizeSliderMin}"
                                         Maximum="{Binding StepSizeSliderMax}"
                                         Value="{Binding StepSizeValue}"
                                         VerticalAlignment="Center" />
-                                <Border Grid.Column="2" Classes="UnitInputBorder"
+                                <Border Grid.Row="0" Grid.Column="2" Classes="UnitInputBorder"
+                                        IsEnabled="{Binding IsDistanceEnabled}"
                                         VerticalAlignment="Center"
                                         Margin="8,0,0,0">
                                     <StackPanel Orientation="Horizontal" Spacing="6"
@@ -186,20 +189,20 @@
                                         </Button>
                                     </StackPanel>
                                 </Border>
-                            </Grid>
 
-                            <!-- Speed slider -->
-                            <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,-6,0,0">
-                                <TextBlock Text="Speed"
+                                <!-- Speed row -->
+                                <TextBlock Grid.Row="1" Grid.Column="0"
+                                           Text="Speed"
                                            Foreground="{DynamicResource SecondaryText}"
                                            FontSize="13" VerticalAlignment="Center"
-                                           MinWidth="55" Margin="0,0,10,0" />
-                                <Slider Grid.Column="1"
+                                           Margin="0,0,10,0" />
+                                <Slider Grid.Row="1" Grid.Column="1"
                                         Minimum="{Binding SpeedSliderMin}"
                                         Maximum="{Binding SpeedSliderMax}"
                                         Value="{Binding SpeedValue}"
-                                        VerticalAlignment="Center" />
-                                <Border Grid.Column="2" Classes="UnitInputBorder"
+                                        VerticalAlignment="Center"
+                                        Margin="0,-6,0,0" />
+                                <Border Grid.Row="1" Grid.Column="2" Classes="UnitInputBorder"
                                         VerticalAlignment="Center"
                                         Margin="8,0,0,0">
                                     <StackPanel Orientation="Horizontal" Spacing="6"
@@ -231,7 +234,6 @@
                                     </StackPanel>
                                 </Border>
                             </Grid>
-                            </StackPanel>
                         </StackPanel>
                     </Grid>
 
