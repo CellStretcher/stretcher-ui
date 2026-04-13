@@ -5,10 +5,248 @@
              x:DataType="vm:HomeViewModel">
     <Grid>
         <Grid Classes="HomeMainContent"
-              Classes.overlay-active="{Binding IsOverlayVisible}">
-            <TextBlock HorizontalAlignment="Center"
-                       VerticalAlignment="Center"
-                       Text="This is the home-view"/>
+              Classes.overlay-active="{Binding IsOverlayVisible}"
+              ColumnDefinitions="*,Auto,*" RowDefinitions="*,*">
+
+            <!-- Vertical divider between left and right halves -->
+            <Border Grid.RowSpan="2" Grid.Column="1" Classes="HomeDivider" />
+
+            <!-- Top-left: Stretcher visualization -->
+            <StackPanel Grid.Row="0" Grid.Column="0" Margin="24,16">
+                <TextBlock Classes="Header" Text="Stretcher" />
+            </StackPanel>
+
+            <!-- Top-right: Controls -->
+            <Grid Grid.Row="0" Grid.Column="2" Margin="24,16"
+                  RowDefinitions="Auto,*">
+                <!-- Header -->
+                <TextBlock Grid.Row="0" Classes="Header" Text="Controls" />
+
+                <!-- Controls content -->
+                <StackPanel Grid.Row="1" VerticalAlignment="Center"
+                            Margin="0,16,0,0" Spacing="12">
+
+                    <Grid ColumnDefinitions="Auto,*">
+                        <!-- Left: 4x3 button grid -->
+                        <Grid Grid.Column="0" VerticalAlignment="Center" RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="Auto,Auto,Auto">
+                            <!-- Row 1: Stretch, Up, Contract -->
+                            <RepeatButton Grid.Row="0" Grid.Column="0"
+                                          Classes="NavbarActionButton" Delay="0" Interval="5"
+                                          Width="52" Height="52" Padding="0"
+                                          Command="{Binding ControlsStretchCommand}"
+                                          Margin="0,0,4,4">
+                                <Path Stroke="{DynamicResource PrimaryText}" StrokeThickness="3"
+                                      StrokeLineCap="Round" Width="24" Height="16" Stretch="Uniform"
+                                      Data="M 7,2 L 2,7 L 7,12 M 13,2 L 18,7 L 13,12" />
+                            </RepeatButton>
+                            <RepeatButton Grid.Row="0" Grid.Column="1"
+                                          Classes="NavbarActionButton" Delay="0" Interval="5"
+                                          Width="52" Height="52" Padding="0"
+                                          Command="{Binding MoveForwardCommand}"
+                                          Margin="0,0,4,4">
+                                <Path Stroke="{DynamicResource PrimaryText}" StrokeThickness="3"
+                                      StrokeLineCap="Round" Width="20" Height="16" Stretch="Uniform"
+                                      Data="M 2,11 L 8,4 L 14,11" />
+                            </RepeatButton>
+                            <RepeatButton Grid.Row="0" Grid.Column="2"
+                                          Classes="NavbarActionButton" Delay="0" Interval="5"
+                                          Width="52" Height="52" Padding="0"
+                                          Command="{Binding ControlsContractCommand}"
+                                          Margin="0,0,0,4">
+                                <Path Stroke="{DynamicResource PrimaryText}" StrokeThickness="3"
+                                      StrokeLineCap="Round" Width="24" Height="16" Stretch="Uniform"
+                                      Data="M 2,2 L 7,7 L 2,12 M 18,2 L 13,7 L 18,12" />
+                            </RepeatButton>
+
+                            <!-- Row 2: Left, Down, Right -->
+                            <RepeatButton Grid.Row="1" Grid.Column="0"
+                                          Classes="NavbarActionButton" Delay="0" Interval="5"
+                                          Width="52" Height="52" Padding="0"
+                                          Command="{Binding MoveLeftCommand}"
+                                          Margin="0,0,4,0">
+                                <Path Stroke="{DynamicResource PrimaryText}" StrokeThickness="3"
+                                      StrokeLineCap="Round" Width="16" Height="20" Stretch="Uniform"
+                                      Data="M 11,2 L 4,8 L 11,14" />
+                            </RepeatButton>
+                            <RepeatButton Grid.Row="1" Grid.Column="1"
+                                          Classes="NavbarActionButton" Delay="0" Interval="5"
+                                          Width="52" Height="52" Padding="0"
+                                          Command="{Binding MoveBackwardCommand}"
+                                          Margin="0,0,4,0">
+                                <Path Stroke="{DynamicResource PrimaryText}" StrokeThickness="3"
+                                      StrokeLineCap="Round" Width="20" Height="16" Stretch="Uniform"
+                                      Data="M 2,4 L 8,11 L 14,4" />
+                            </RepeatButton>
+                            <RepeatButton Grid.Row="1" Grid.Column="2"
+                                          Classes="NavbarActionButton" Delay="0" Interval="5"
+                                          Width="52" Height="52" Padding="0"
+                                          Command="{Binding MoveRightCommand}">
+                                <Path Stroke="{DynamicResource PrimaryText}" StrokeThickness="3"
+                                      StrokeLineCap="Round" Width="16" Height="20" Stretch="Uniform"
+                                      Data="M 4,2 L 11,8 L 4,14" />
+                            </RepeatButton>
+
+                            <!-- Row 3: Set as 100% -->
+                            <Button Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3"
+                                    Classes="NavbarActionButton"
+                                    Command="{Binding SetAsHundredPercentCommand}"
+                                    Content="Set as 100%"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center"
+                                    Margin="0,12,0,4" />
+
+                            <!-- Row 4: Go to 100% -->
+                            <Button Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3"
+                                    Classes="NavbarActionButton"
+                                    Command="{Binding GoToHundredPercentCommand}"
+                                    Content="Go to 100%"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center"
+                                    Margin="0,0,0,0" />
+                        </Grid>
+
+                        <!-- Right: Settings column -->
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center"
+                                    Margin="24,0,0,0" Spacing="0">
+                            <!-- Toggles -->
+                            <StackPanel Spacing="10">
+                                <!-- Balanced Stretching -->
+                                <Grid ColumnDefinitions="*,Auto" HorizontalAlignment="Stretch">
+                                    <TextBlock Text="Balanced Stretching"
+                                               VerticalAlignment="Center"
+                                               FontSize="14" />
+                                    <ToggleSwitch Grid.Column="1" Classes="GeneralToggle"
+                                                  VerticalAlignment="Center"
+                                                  IsChecked="{Binding IsBalancedStretching}"
+                                                  OnContent="" OffContent=""
+                                                  Margin="0,-4,0,-4" />
+                                </Grid>
+
+                                <!-- Auto Distance -->
+                                <Grid ColumnDefinitions="*,Auto" HorizontalAlignment="Stretch">
+                                    <TextBlock Text="Auto Distance"
+                                               VerticalAlignment="Center"
+                                               FontSize="14" />
+                                    <ToggleSwitch Grid.Column="1" Classes="GeneralToggle"
+                                                  VerticalAlignment="Center"
+                                                  IsChecked="{Binding IsAutoDistance}"
+                                                  OnContent="" OffContent=""
+                                                  Margin="0,-4,0,-4" />
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- Sliders -->
+                            <StackPanel Spacing="0" Margin="0,14,0,0">
+                            <!-- Step Size slider -->
+                            <Grid ColumnDefinitions="Auto,*,Auto"
+                                  IsEnabled="{Binding IsDistanceEnabled}">
+                                <TextBlock Text="Distance"
+                                           Foreground="{DynamicResource SecondaryText}"
+                                           FontSize="13" VerticalAlignment="Center"
+                                           MinWidth="55" Margin="0,0,10,0" />
+                                <Slider Grid.Column="1"
+                                        Minimum="{Binding StepSizeSliderMin}"
+                                        Maximum="{Binding StepSizeSliderMax}"
+                                        Value="{Binding StepSizeValue}"
+                                        VerticalAlignment="Center" />
+                                <Border Grid.Column="2" Classes="UnitInputBorder"
+                                        VerticalAlignment="Center"
+                                        Margin="8,0,0,0">
+                                    <StackPanel Orientation="Horizontal" Spacing="6"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center">
+                                        <TextBox Classes="UnitInputTextBox"
+                                                 Text="{Binding StepSizeDisplayValue}"
+                                                 FontSize="12" TextAlignment="Right"
+                                                 Padding="0" MinWidth="20" />
+                                        <Button Classes="UnitDropdownButton" Focusable="False">
+                                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                                <TextBlock Classes="UnitLabel"
+                                                           Text="{Binding StepSizeSelectedUnit}" />
+                                                <TextBlock Text="&#x25BE;" FontSize="10"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource SecondaryText}" />
+                                            </StackPanel>
+                                            <Button.Flyout>
+                                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                    <MenuItem Header="steps"
+                                                              Command="{Binding SetStepSizeUnitCommand}"
+                                                              CommandParameter="0" />
+                                                    <MenuItem Header="µm"
+                                                              Command="{Binding SetStepSizeUnitCommand}"
+                                                              CommandParameter="1" />
+                                                    <MenuItem Header="mm"
+                                                              Command="{Binding SetStepSizeUnitCommand}"
+                                                              CommandParameter="2" />
+                                                    <MenuItem Header="%"
+                                                              Command="{Binding SetStepSizeUnitCommand}"
+                                                              CommandParameter="3" />
+                                                </MenuFlyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <!-- Speed slider -->
+                            <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,-6,0,0">
+                                <TextBlock Text="Speed"
+                                           Foreground="{DynamicResource SecondaryText}"
+                                           FontSize="13" VerticalAlignment="Center"
+                                           MinWidth="55" Margin="0,0,10,0" />
+                                <Slider Grid.Column="1"
+                                        Minimum="{Binding SpeedSliderMin}"
+                                        Maximum="{Binding SpeedSliderMax}"
+                                        Value="{Binding SpeedValue}"
+                                        VerticalAlignment="Center" />
+                                <Border Grid.Column="2" Classes="UnitInputBorder"
+                                        VerticalAlignment="Center"
+                                        Margin="8,0,0,0">
+                                    <StackPanel Orientation="Horizontal" Spacing="6"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center">
+                                        <TextBox Classes="UnitInputTextBox"
+                                                 Text="{Binding SpeedDisplayValue}"
+                                                 FontSize="12" TextAlignment="Right"
+                                                 Padding="0" MinWidth="20" />
+                                        <Button Classes="UnitDropdownButton" Focusable="False">
+                                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                                <TextBlock Classes="UnitLabel"
+                                                           Text="{Binding SpeedSelectedUnit}" />
+                                                <TextBlock Text="&#x25BE;" FontSize="10"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource SecondaryText}" />
+                                            </StackPanel>
+                                            <Button.Flyout>
+                                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                    <MenuItem Header="%"
+                                                              Command="{Binding SetSpeedUnitCommand}"
+                                                              CommandParameter="0" />
+                                                    <MenuItem Header="ms"
+                                                              Command="{Binding SetSpeedUnitCommand}"
+                                                              CommandParameter="1" />
+                                                </MenuFlyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+
+                </StackPanel>
+            </Grid>
+
+            <!-- Bottom-left: Protocols -->
+            <StackPanel Grid.Row="1" Grid.Column="0" Margin="24,16">
+                <TextBlock Classes="Header" Text="Protocols" />
+            </StackPanel>
+
+            <!-- Bottom-right: Saved Points -->
+            <StackPanel Grid.Row="1" Grid.Column="2" Margin="24,16">
+                <TextBlock Classes="Header" Text="Saved Points" />
+            </StackPanel>
         </Grid>
 
         <Border Classes="SettingsBindingOverlay"
@@ -186,11 +424,10 @@
                                       Command="{Binding StretchCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                 <TextBlock Text="Stretch" VerticalAlignment="Center" />
-                                <Path Stroke="{DynamicResource PrimaryText}" StrokeThickness="1.5"
-                                      StrokeLineCap="Round"
-                                      VerticalAlignment="Center"
+                                <Path Stroke="{DynamicResource PrimaryText}" StrokeThickness="2"
+                                      StrokeLineCap="Round" VerticalAlignment="Center"
                                       Width="16" Height="12"
-                                      Data="M 4,2 L 0,6 L 4,10 M 1,6 L 15,6 M 12,2 L 16,6 L 12,10 M 8,1 L 8,11" />
+                                      Data="M 7,2 L 2,7 L 7,12 M 13,2 L 18,7 L 13,12" />
                             </StackPanel>
                         </RepeatButton>
                         <RepeatButton Classes="NavbarActionButton"
@@ -199,11 +436,10 @@
                                       Command="{Binding ContractCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                 <TextBlock Text="Contract" VerticalAlignment="Center" />
-                                <Path Stroke="{DynamicResource PrimaryText}" StrokeThickness="1.5"
-                                      StrokeLineCap="Round"
-                                      VerticalAlignment="Center"
+                                <Path Stroke="{DynamicResource PrimaryText}" StrokeThickness="2"
+                                      StrokeLineCap="Round" VerticalAlignment="Center"
                                       Width="16" Height="12"
-                                      Data="M 0,2 L 4,6 L 0,10 M 4,6 L 7,6 M 9,6 L 12,6 M 16,2 L 12,6 L 16,10 M 8,1 L 8,11" />
+                                      Data="M 2,2 L 7,7 L 2,12 M 18,2 L 13,7 L 18,12" />
                             </StackPanel>
                         </RepeatButton>
                     </StackPanel>
