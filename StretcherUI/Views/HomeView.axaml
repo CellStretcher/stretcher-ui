@@ -13,20 +13,225 @@
 
         <Border Classes="SettingsBindingOverlay"
                 IsVisible="{Binding IsOverlayVisible}">
-            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Panel>
+
+            <!-- Pre-setup: initial overlay with Start setup button -->
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                        IsVisible="{Binding IsPreSetupVisible}">
                 <TextBlock Classes="SettingsBindingOverlayText"
                            HorizontalAlignment="Center"
-                           VerticalAlignment="Center"
-                           Text="{Binding OverlayTitle}" />
+                           Text="Device not connected" />
                 <TextBlock Foreground="{DynamicResource SecondaryText}"
                            HorizontalAlignment="Center"
                            TextAlignment="Center"
                            Margin="0,4,0,24"
-                           Text="{Binding OverlayDescription}" />
+                           Text="The stretcher is currently not connected nor initialized.&#x0a;To use this page the setup must be started." />
                 <Button Classes="NavbarActionButton save"
                         HorizontalAlignment="Center"
+                        Command="{Binding StartSetupCommand}"
                         Content="Start setup" />
             </StackPanel>
+
+            <!-- Step 1: Connect to port -->
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                        IsVisible="{Binding IsConnectStepVisible}">
+                <TextBlock Classes="SettingsBindingOverlayText"
+                           HorizontalAlignment="Center"
+                           Text="Connect to port" />
+                <TextBlock Foreground="{DynamicResource SecondaryText}"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center"
+                           Margin="0,4,0,24"
+                           Text="Select the serial port your stretcher is connected to." />
+                <ComboBox HorizontalAlignment="Center"
+                          MinWidth="300"
+                          Margin="0,0,0,16"
+                          PlaceholderText="Choose a port"
+                          ItemsSource="{Binding AvailablePorts}"
+                          SelectedItem="{Binding SelectedPort}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Value}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12">
+                    <Button Classes="NavbarActionButton"
+                            Command="{Binding RefreshPortsCommand}"
+                            Content="Refresh" />
+                    <Button Classes="NavbarActionButton save"
+                            Command="{Binding ConnectCommand}"
+                            IsEnabled="{Binding !IsBusy}"
+                            Content="Connect" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Step 2: Initialize -->
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                        IsVisible="{Binding IsInitializeStepVisible}">
+                <TextBlock Classes="SettingsBindingOverlayText"
+                           HorizontalAlignment="Center"
+                           Text="Device not initialized" />
+                <TextBlock Foreground="{DynamicResource SecondaryText}"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center"
+                           Margin="0,4,0,24"
+                           Text="The stretcher is connected but needs to be initialized&#x0a;before it can be used." />
+                <Button Classes="NavbarActionButton save"
+                        HorizontalAlignment="Center"
+                        Command="{Binding InitializeCommand}"
+                        Content="Initialize" />
+            </StackPanel>
+
+            <!-- Step 3: Initialize warning -->
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                        IsVisible="{Binding IsWarningStepVisible}">
+                <TextBlock Classes="SettingsBindingOverlayText"
+                           HorizontalAlignment="Center"
+                           Text="Warning" />
+                <TextBlock Foreground="{DynamicResource SecondaryText}"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center"
+                           Margin="0,4,0,16"
+                           Text="Remove everything from the stretcher arms,&#x0a;otherwise permanent damage could occur." />
+                <ToggleSwitch Classes="GeneralToggle"
+                              HorizontalAlignment="Center"
+                              Margin="0,0,0,16"
+                              IsEnabled="{Binding !IsBusy}"
+                              OnContent="I have cleared the stretcher arms"
+                              OffContent="I have cleared the stretcher arms"
+                              IsChecked="{Binding IsWarningAcknowledged}" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12">
+                    <Button Classes="NavbarActionButton"
+                            Command="{Binding CancelInitializeCommand}"
+                            IsEnabled="{Binding !IsBusy}"
+                            Content="Cancel" />
+                    <Button Classes="NavbarActionButton DangerConfirm"
+                            Command="{Binding ConfirmInitializeCommand}"
+                            IsEnabled="{Binding CanConfirmInitialize}">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <TextBlock Text="Initialize" VerticalAlignment="Center" />
+                            <Canvas IsVisible="{Binding IsBusy}"
+                                    Width="14" Height="14"
+                                    VerticalAlignment="Center"
+                                    RenderTransformOrigin="50%,50%">
+                                <Canvas.RenderTransform>
+                                    <RotateTransform Angle="0" />
+                                </Canvas.RenderTransform>
+                                <Canvas.Styles>
+                                    <Style Selector="Canvas">
+                                        <Style.Animations>
+                                            <Animation Duration="0:0:0.8"
+                                                       IterationCount="INFINITE"
+                                                       Easing="LinearEasing">
+                                                <KeyFrame Cue="0%">
+                                                    <Setter Property="RotateTransform.Angle" Value="0" />
+                                                </KeyFrame>
+                                                <KeyFrame Cue="100%">
+                                                    <Setter Property="RotateTransform.Angle" Value="360" />
+                                                </KeyFrame>
+                                            </Animation>
+                                        </Style.Animations>
+                                    </Style>
+                                </Canvas.Styles>
+                                <!-- Arc: open circle spinner -->
+                                <Path Stroke="#FFFFFF" StrokeThickness="2"
+                                      Data="M 7,1 A 6,6 0 1 1 1,7" />
+                            </Canvas>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Step 4: Align ready -->
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                        IsVisible="{Binding IsAlignReadyVisible}">
+                <TextBlock Classes="SettingsBindingOverlayText"
+                           HorizontalAlignment="Center"
+                           Text="Ready to align" />
+                <TextBlock Foreground="{DynamicResource SecondaryText}"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center"
+                           Margin="0,4,0,24"
+                           Text="Use the microscope to find the hole on the&#x0a;inserted stretcher accessoire." />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12">
+                    <Button Classes="NavbarActionButton"
+                            Command="{Binding GoHomeCommand}"
+                            Content="Close" />
+                    <Button Classes="NavbarActionButton save"
+                            Command="{Binding AlignContinueCommand}"
+                            Content="Continue" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Step 5: Insert membrane -->
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                        IsVisible="{Binding IsInsertMembraneVisible}">
+                <TextBlock Classes="SettingsBindingOverlayText"
+                           HorizontalAlignment="Center"
+                           Text="Insert Membrane" />
+                <TextBlock Foreground="{DynamicResource SecondaryText}"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center"
+                           Margin="0,4,0,32"
+                           Text="Use the stretch and contract buttons to insert the membrane." />
+
+                <!-- Controls group -->
+                <StackPanel HorizontalAlignment="Center" Spacing="16">
+                    <!-- Stretch / Contract actions -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12">
+                        <RepeatButton Classes="NavbarActionButton"
+                                      Delay="0"
+                                      Interval="5"
+                                      Command="{Binding StretchCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBlock Text="Stretch" VerticalAlignment="Center" />
+                                <Path Stroke="{DynamicResource PrimaryText}" StrokeThickness="1.5"
+                                      StrokeLineCap="Round"
+                                      VerticalAlignment="Center"
+                                      Width="16" Height="12"
+                                      Data="M 4,2 L 0,6 L 4,10 M 1,6 L 15,6 M 12,2 L 16,6 L 12,10 M 8,1 L 8,11" />
+                            </StackPanel>
+                        </RepeatButton>
+                        <RepeatButton Classes="NavbarActionButton"
+                                      Delay="0"
+                                      Interval="5"
+                                      Command="{Binding ContractCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBlock Text="Contract" VerticalAlignment="Center" />
+                                <Path Stroke="{DynamicResource PrimaryText}" StrokeThickness="1.5"
+                                      StrokeLineCap="Round"
+                                      VerticalAlignment="Center"
+                                      Width="16" Height="12"
+                                      Data="M 0,2 L 4,6 L 0,10 M 4,6 L 7,6 M 9,6 L 12,6 M 16,2 L 12,6 L 16,10 M 8,1 L 8,11" />
+                            </StackPanel>
+                        </RepeatButton>
+                    </StackPanel>
+
+                    <!-- Speed control -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"
+                                Spacing="12">
+                        <Slider Minimum="1" Maximum="100"
+                                Value="{Binding MembraneSliderValue}"
+                                Width="200"
+                                VerticalAlignment="Center" />
+                        <TextBlock Foreground="{DynamicResource SecondaryText}"
+                                   VerticalAlignment="Center"
+                                   FontSize="12"
+                                   Width="70"
+                                   Text="{Binding MembraneSliderValue, StringFormat='Speed: {0}%'}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <Border Margin="0,28,0,0"
+                        Padding="0,0,0,0"
+                        HorizontalAlignment="Center">
+                    <Button Classes="NavbarActionButton save"
+                            Command="{Binding FinishAlignCommand}"
+                            Content="Finish" />
+                </Border>
+            </StackPanel>
+            </Panel>
         </Border>
     </Grid>
 </UserControl>

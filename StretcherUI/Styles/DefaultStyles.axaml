@@ -252,6 +252,35 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Destructive}" />
     </Style>
 
+    <Style Selector="RepeatButton.NavbarActionButton">
+        <Style.Resources>
+            <SolidColorBrush x:Key="RepeatButtonBackgroundPointerOver">#1FFFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="RepeatButtonBackgroundPressed">#28FFFFFF</SolidColorBrush>
+            <StaticResource x:Key="RepeatButtonBorderBrushPointerOver" ResourceKey="Border" />
+            <StaticResource x:Key="RepeatButtonBorderBrushPressed" ResourceKey="Border" />
+            <StaticResource x:Key="RepeatButtonForegroundPointerOver" ResourceKey="PrimaryText" />
+            <StaticResource x:Key="RepeatButtonForegroundPressed" ResourceKey="PrimaryText" />
+        </Style.Resources>
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="14,6" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="RepeatButton.NavbarActionButton:pointerover">
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="RepeatButton.NavbarActionButton:disabled">
+        <Setter Property="Opacity" Value="0.4" />
+    </Style>
+
     <Style Selector="Button.ShortcutKeyPicker">
         <Style.Resources>
             <SolidColorBrush x:Key="ButtonBackgroundPointerOver">#1FFFFFFF</SolidColorBrush>
@@ -290,6 +319,18 @@
     </Style>
 
     <Style Selector="ToggleSwitch.GeneralToggle:pointerover">
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Slider:pointerover">
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="ComboBox:pointerover">
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="ComboBoxItem:pointerover">
         <Setter Property="Cursor" Value="Hand" />
     </Style>
 

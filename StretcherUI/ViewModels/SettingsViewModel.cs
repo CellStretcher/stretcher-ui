@@ -91,11 +91,12 @@ public sealed class SettingsViewModel : ViewModelBase
                 "Automatically corrects movements outside valid ranges.",
                 () => _tmpStretcherConfig.AutoCorrectInvalidMovements,
                 v => _tmpStretcherConfig.AutoCorrectInvalidMovements = v),
-            MakeToggle(
-                "Linear Time From Speed Percentage",
-                "Indicates the type of time calculation from the speed percentage.",
-                () => _tmpStretcherConfig.LinearTimeFromSpeedPercentage,
-                v => _tmpStretcherConfig.LinearTimeFromSpeedPercentage = v),
+            MakeText(
+                "Default Rotation",
+                "Default rotation of the stretcher.",
+                () => _tmpConfig.DefaultRotation.ToString(CultureInfo.InvariantCulture),
+                value => TryApplyInt(value, parsed => parsed is >= 0 and <= 360, parsed => _tmpConfig.DefaultRotation = parsed),
+                "°"),
             MakeText(
                 "Default Step Size",
                 "Default movement and stretch step size.",
@@ -240,8 +241,14 @@ public sealed class SettingsViewModel : ViewModelBase
                 () => _tmpConfig.KeybindStretch, v => _tmpConfig.KeybindStretch = v),
             MakeShortcut("Contract", "Starts the contraction process.",
                 () => _tmpConfig.KeybindContract, v => _tmpConfig.KeybindContract = v),
+            MakeShortcut("Create Point", "Create a new point at the current position.",
+                () => _tmpConfig.KeybindCreatePoint, v => _tmpConfig.KeybindCreatePoint = v),
+            MakeShortcut("Set 100%", "Set the current gap as 100%.",
+                () => _tmpConfig.KeybindSetOneHundred, v => _tmpConfig.KeybindSetOneHundred = v),
+            MakeShortcut("Go to 100%", "Go to the set gap of 100%",
+                () => _tmpConfig.KeybindGoToOneHundred, v => _tmpConfig.KeybindGoToOneHundred = v),
             MakeShortcut("Stop", "Stops the current action.",
-                () => _tmpConfig.KeybindStop, v => _tmpConfig.KeybindStop = v)
+                () => _tmpConfig.KeybindStop, v => _tmpConfig.KeybindStop = v),
         ];
 
         foreach (var item in StretcherSafeSettings.Concat(StretcherDangerSettings))
