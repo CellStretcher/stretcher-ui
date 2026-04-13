@@ -24,7 +24,7 @@ public class Config
     /// <remarks>
     ///		A rotation of 180 means that movements are flipped.
     /// </remarks>
-    public int DefaultRotation { get; set; } = 0;
+    public int DefaultRotation { get; set; }
 
     /// <summary>
     ///     Default operation speed in percentage.
