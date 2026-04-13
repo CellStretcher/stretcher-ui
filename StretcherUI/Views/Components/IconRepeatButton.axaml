@@ -1,0 +1,12 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="StretcherUI.Views.Components.IconRepeatButton">
+    <RepeatButton x:Name="InnerButton"
+                  Classes="NavbarActionButton"
+                  Delay="0" Interval="5"
+                  Width="52" Height="52" Padding="0">
+        <Path x:Name="IconPath"
+              Stroke="{DynamicResource PrimaryText}" StrokeThickness="3"
+              StrokeLineCap="Round" Stretch="Uniform" />
+    </RepeatButton>
+</UserControl>
