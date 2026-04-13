@@ -471,5 +471,31 @@
             </StackPanel>
             </Panel>
         </Border>
+
+        <Border Classes="SettingsBindingOverlay"
+                IsVisible="{Binding IsHundredPercentConfirmVisible}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Classes="SettingsBindingOverlayText"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Text="Set as 100%?" />
+                <TextBlock Foreground="{DynamicResource SecondaryText}"
+                           HorizontalAlignment="Center"
+                           Margin="0,4,0,4"
+                           Text="This will set the current position as the 100% stretch reference point." />
+                <TextBlock Foreground="{DynamicResource SecondaryText}"
+                           HorizontalAlignment="Center"
+                           Margin="0,0,0,24"
+                           Text="Are you sure you want to continue?" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12">
+                    <Button Classes="NavbarActionButton"
+                            Command="{Binding CancelSetHundredPercentCommand}"
+                            Content="Cancel" />
+                    <Button Classes="NavbarActionButton DangerConfirm"
+                            Command="{Binding ConfirmSetHundredPercentCommand}"
+                            Content="Continue" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

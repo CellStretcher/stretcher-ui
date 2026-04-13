@@ -32,6 +32,11 @@ public sealed class HomeViewModel : ViewModelBase
     private bool _isOverlayVisible;
 
     /// <summary>
+    ///     Backing field for <see cref="IsHundredPercentConfirmVisible"/>.
+    /// </summary>
+    private bool _isHundredPercentConfirmVisible;
+
+    /// <summary>
     ///     Backing field for <see cref="CurrentStep"/>.
     /// </summary>
     private SetupStep _currentStep;
@@ -137,6 +142,8 @@ public sealed class HomeViewModel : ViewModelBase
         ControlsStretchCommand = new RelayCommand(ControlsStretch);
         ControlsContractCommand = new RelayCommand(ControlsContract);
         SetAsHundredPercentCommand = new RelayCommand(SetAsHundredPercent);
+        ConfirmSetHundredPercentCommand = new RelayCommand(ConfirmSetHundredPercent);
+        CancelSetHundredPercentCommand = new RelayCommand(() => IsHundredPercentConfirmVisible = false);
         GoToHundredPercentCommand = new RelayCommand(GoToHundredPercent);
         SetStepSizeUnitCommand = new RelayCommand<string>(s => StepSizeUnitIndex = int.Parse(s!, CultureInfo.InvariantCulture));
         SetSpeedUnitCommand = new RelayCommand<string>(s => SpeedUnitIndex = int.Parse(s!, CultureInfo.InvariantCulture));
@@ -159,8 +166,34 @@ public sealed class HomeViewModel : ViewModelBase
     public bool IsOverlayVisible
     {
         get => _isOverlayVisible;
-        private set => SetProperty(ref _isOverlayVisible, value);
+        private set
+        {
+            if (!SetProperty(ref _isOverlayVisible, value))
+                return;
+
+            OnPropertyChanged(nameof(IsAnyOverlayVisible));
+        }
     }
+
+    /// <summary>
+    ///     Controls whether the "Set as 100%" confirmation overlay is shown.
+    /// </summary>
+    public bool IsHundredPercentConfirmVisible
+    {
+        get => _isHundredPercentConfirmVisible;
+        private set
+        {
+            if (!SetProperty(ref _isHundredPercentConfirmVisible, value))
+                return;
+
+            OnPropertyChanged(nameof(IsAnyOverlayVisible));
+        }
+    }
+
+    /// <summary>
+    ///     True when any overlay is visible. Used to apply the blur effect to main content.
+    /// </summary>
+    public bool IsAnyOverlayVisible => IsOverlayVisible || IsHundredPercentConfirmVisible;
 
     /// <summary>
     ///     The active setup step. Setting this raises change notifications for all
@@ -603,9 +636,19 @@ public sealed class HomeViewModel : ViewModelBase
     public IRelayCommand ControlsContractCommand { get; }
 
     /// <summary>
-    ///     Saves the current arm position as the 100% reference point.
+    ///     Shows the confirmation overlay for setting the 100% reference point.
     /// </summary>
     public IRelayCommand SetAsHundredPercentCommand { get; }
+
+    /// <summary>
+    ///     Confirms setting the current arm position as the 100% reference point.
+    /// </summary>
+    public IRelayCommand ConfirmSetHundredPercentCommand { get; }
+
+    /// <summary>
+    ///     Cancels the "Set as 100%" confirmation and dismisses the overlay.
+    /// </summary>
+    public IRelayCommand CancelSetHundredPercentCommand { get; }
 
     /// <summary>
     ///     Moves the membrane to the saved 100% position.
@@ -896,10 +939,19 @@ public sealed class HomeViewModel : ViewModelBase
     }
 
     /// <summary>
-    ///     Saves the current arm position as the 100% stretch reference point.
+    ///     Shows the confirmation overlay before setting the 100% reference point.
     /// </summary>
     private void SetAsHundredPercent()
     {
+        IsHundredPercentConfirmVisible = true;
+    }
+
+    /// <summary>
+    ///     Called when the user confirms setting the 100% reference point. Dismisses the overlay and commits.
+    /// </summary>
+    private void ConfirmSetHundredPercent()
+    {
+        IsHundredPercentConfirmVisible = false;
         _appContext.Stretcher.SetHundredPercent();
     }
 
