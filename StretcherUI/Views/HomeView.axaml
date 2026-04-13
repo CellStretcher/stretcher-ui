@@ -136,7 +136,7 @@
                             </StackPanel>
 
                             <!-- Sliders -->
-                            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto"
+                            <Grid ColumnDefinitions="Auto,*,122" RowDefinitions="Auto,Auto"
                                   Margin="0,14,0,0">
                                 <!-- Distance row -->
                                 <TextBlock Grid.Row="0" Grid.Column="0"
@@ -158,7 +158,7 @@
                                         VerticalAlignment="Center"
                                         Margin="8,0,0,0">
                                     <StackPanel Orientation="Horizontal" Spacing="6"
-                                                HorizontalAlignment="Center"
+                                                HorizontalAlignment="Right"
                                                 VerticalAlignment="Center">
                                         <TextBox Classes="UnitInputTextBox"
                                                  Text="{Binding StepSizeDisplayValue}"
@@ -208,7 +208,7 @@
                                         VerticalAlignment="Center"
                                         Margin="8,0,0,0">
                                     <StackPanel Orientation="Horizontal" Spacing="6"
-                                                HorizontalAlignment="Center"
+                                                HorizontalAlignment="Right"
                                                 VerticalAlignment="Center">
                                         <TextBox Classes="UnitInputTextBox"
                                                  Text="{Binding SpeedDisplayValue}"
