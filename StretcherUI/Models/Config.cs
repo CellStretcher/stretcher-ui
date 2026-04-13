@@ -17,6 +17,14 @@ public class Config
     ///     Default step size used for movement and stretch operations.
     /// </summary>
     public int DefaultStepSize { get; set; } = 1000;
+    
+    /// <summary>
+    ///     Default rotation of the stretcher in degrees.
+    /// </summary>
+    /// <remarks>
+    ///		A rotation of 180 means that movements are flipped.
+    /// </remarks>
+    public int DefaultRotation { get; set; } = 0;
 
     /// <summary>
     ///     Default operation speed in percentage.
@@ -62,6 +70,21 @@ public class Config
     ///     Keybind used to stop the current action.
     /// </summary>
     public Key KeybindStop { get; set; } = Key.Space;
+    
+    /// <summary>
+    ///     Keybind used to create a point at the current position.
+    /// </summary>
+    public Key KeybindCreatePoint { get; set; } = Key.U;
+
+    /// <summary>
+    ///     Keybind used to set the current gap as 100%.
+    /// </summary>
+    public Key KeybindSetOneHundred { get; set; } = Key.T;
+
+    /// <summary>
+    ///     Keybind used to go to 100%.
+    /// </summary>
+    public Key KeybindGoToOneHundred { get; set; } = Key.Z;
 
     /// <summary>
     ///     Returns a shallow copy of this instance.
