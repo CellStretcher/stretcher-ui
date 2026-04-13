@@ -149,6 +149,8 @@
                                         IsEnabled="{Binding IsDistanceEnabled}"
                                         Minimum="{Binding StepSizeSliderMin}"
                                         Maximum="{Binding StepSizeSliderMax}"
+                                        TickFrequency="{Binding StepSizeTickFrequency}"
+                                        IsSnapToTickEnabled="{Binding IsStepSizeSnapToTick}"
                                         Value="{Binding StepSizeValue}"
                                         VerticalAlignment="Center" />
                                 <Border Grid.Row="0" Grid.Column="2" Classes="UnitInputBorder"

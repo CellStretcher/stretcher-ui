@@ -325,6 +325,15 @@ public sealed class HomeViewModel : ViewModelBase
         set
         {
             var clamped = Math.Max(value, StepSizeSliderMin);
+
+            // In µm mode, snap to nearest multiple of MicrometersPerStep
+            if (_stepSizeUnitIndex == 1)
+            {
+                var step = _appContext.StretcherConfigManager.StretcherConfig.MicrometersPerStep;
+                if (step > 0)
+                    clamped = Math.Round(Math.Round(clamped / step) * step, 1);
+            }
+
             if (SetProperty(ref _stepSizeValue, clamped))
                 OnPropertyChanged(nameof(StepSizeDisplayValue));
         }
@@ -344,6 +353,8 @@ public sealed class HomeViewModel : ViewModelBase
             SetProperty(ref _stepSizeUnitIndex, value);
             OnPropertyChanged(nameof(StepSizeSliderMin));
             OnPropertyChanged(nameof(StepSizeSliderMax));
+            OnPropertyChanged(nameof(StepSizeTickFrequency));
+            OnPropertyChanged(nameof(IsStepSizeSnapToTick));
             OnPropertyChanged(nameof(StepSizeDisplayValue));
             OnPropertyChanged(nameof(StepSizeSelectedUnit));
 
@@ -371,6 +382,20 @@ public sealed class HomeViewModel : ViewModelBase
         3 => 0.1,
         _ => 1
     };
+
+    /// <summary>
+    ///     Tick frequency for the step size slider. In µm mode, snaps to multiples of MicrometersPerStep.
+    /// </summary>
+    public double StepSizeTickFrequency => _stepSizeUnitIndex switch
+    {
+        1 => Math.Round(_appContext.StretcherConfigManager.StretcherConfig.MicrometersPerStep, 1),
+        _ => 1
+    };
+
+    /// <summary>
+    ///     Whether the step size slider should snap to ticks.
+    /// </summary>
+    public bool IsStepSizeSnapToTick => _stepSizeUnitIndex == 1;
 
     /// <summary>
     ///     Maximum value for the step size slider based on the current unit.
@@ -483,7 +508,7 @@ public sealed class HomeViewModel : ViewModelBase
     public double SpeedSliderMin => _speedUnitIndex switch
     {
         1 => 1,
-        _ => 0.1
+        _ => 0
     };
 
     /// <summary>
