@@ -4,7 +4,7 @@
              x:Class="StretcherUI.Views.EditorView"
              x:DataType="vm:EditorViewModel">
     <Grid Classes="MainContent"
-          Classes.overlay-active="{Binding vm:EditorViewModel.IsAnyOverlayVisible}"
+          Classes.overlay-active="{Binding IsAnyOverlayVisible}"
           ColumnDefinitions="*,Auto,*" RowDefinitions="*">
         
         <!-- Left half: Editor visualization -->
