@@ -27,6 +27,7 @@ public static class JsonConfig
     /// </summary>
     public static readonly NewtonsoftJsonSchemaGeneratorSettings SchemaGeneratorSettings = new()
     {
-        SerializerSettings = SerializerSettings
+        SerializerSettings = SerializerSettings,
+        AlwaysAllowAdditionalObjectProperties = true
     };
 }

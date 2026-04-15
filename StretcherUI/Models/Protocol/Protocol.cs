@@ -20,5 +20,5 @@ public class Protocol
     /// <summary>
     ///     Ordered list of steps executed from first to last when the protocol runs.
     /// </summary>
-    public List<IProtocolStep> Steps { get; set; } = [];
+    public List<ProtocolStep> Steps { get; set; } = [];
 }
