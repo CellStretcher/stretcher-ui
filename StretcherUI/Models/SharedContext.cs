@@ -1,4 +1,6 @@
+using System.IO;
 using Stretcher.Manager;
+using StretcherUI.Util;
 
 namespace StretcherUI.Models;
 
@@ -13,7 +15,8 @@ public class SharedContext
     public SharedContext()
     {
         ConfigManager = new Services.ConfigManager();
-        StretcherConfigManager = new ConfigManager();
+        StretcherConfigManager =
+            new ConfigManager(Path.Combine(AppPaths.ConfigsDirectory, "stretcher_api_config.json"));
         SerialManager = new SerialManager();
         Stretcher = new Stretcher.Stretcher(SerialManager, StretcherConfigManager);
     }
