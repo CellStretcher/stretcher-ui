@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Newtonsoft.Json;
 
 namespace StretcherUI.Models.Protocol;
 
@@ -8,11 +7,6 @@ namespace StretcherUI.Models.Protocol;
 /// </summary>
 public class LoopStep : IProtocolStep
 {
-    /// <summary>
-    ///     Discriminator used during JSON (de)serialization to identify this step as a <see cref="StepType.Loop"/>.
-    /// </summary>
-    public StepType Type => StepType.Loop;
-
     /// <summary>
     ///     Number of times <see cref="Children"/> should be executed in sequence.
     /// </summary>

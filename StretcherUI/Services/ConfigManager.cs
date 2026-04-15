@@ -1,12 +1,11 @@
 using System;
 using System.IO;
 using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
-using Newtonsoft.Json.Schema;
+using NJsonSchema;
+using NJsonSchema.NewtonsoftJson.Generation;
 using Serilog;
 using StretcherUI.Models;
 using StretcherUI.Util;
-using JsonSchema = StretcherUI.Util.JsonSchema;
 
 namespace StretcherUI.Services;
 
@@ -20,6 +19,12 @@ public class ConfigManager
     ///     The file path of the configuration file.
     /// </summary>
     private const string ConfigFilePath = "config/stretcher_ui_config.json";
+
+    /// <summary>
+    ///     JSON schema generated from <see cref="Config"/>, used to validate persisted config files.
+    /// </summary>
+    private static readonly JsonSchema ConfigSchema =
+        NewtonsoftJsonSchemaGenerator.FromType<Config>(JsonConfig.SchemaGeneratorSettings);
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ConfigManager" /> class.
@@ -50,9 +55,10 @@ public class ConfigManager
 
         try
         {
-            if (!JObject.Parse(configJson).IsValid(JsonSchema.StretcherConfigSchema))
+            var validationErrors = ConfigSchema.Validate(configJson);
+            if (validationErrors.Count > 0)
             {
-                Log.Warning("Tried to save invalid UI config file.");
+                Log.Warning("Tried to save invalid UI config file. Errors: {Errors}", validationErrors);
                 throw new ArgumentException("Invalid UI config.");
             }
         }
@@ -101,7 +107,7 @@ public class ConfigManager
         {
             var configFile = File.ReadAllText(ConfigFilePath);
 
-            if (JObject.Parse(configFile).IsValid(JsonSchema.StretcherConfigSchema))
+            if (ConfigSchema.Validate(configFile).Count == 0)
             {
                 var config = JsonConvert.DeserializeObject<Config>(configFile, JsonConfig.SerializerSettings)
                              ?? defaultConfig;
