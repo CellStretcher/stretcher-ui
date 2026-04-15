@@ -1,0 +1,197 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json;
+using NJsonSchema;
+using NJsonSchema.NewtonsoftJson.Generation;
+using Serilog;
+using StretcherUI.Models.Protocol;
+using StretcherUI.Util;
+
+namespace StretcherUI.Services;
+
+/// <summary>
+///     Manages user-authored <see cref="Protocol" />s persisted as JSON files under the application's
+///     per-user data directory (<c>%APPDATA%/Stretcher</c> on Windows, platform-equivalent elsewhere).
+///     Provides loading, saving, renaming, and deleting, and keeps an in-memory mirror of the
+///     protocols found on disk at construction time.
+/// </summary>
+public class ProtocolManager
+{
+    /// <summary>
+    ///     JSON schema generated from <see cref="Protocol" />, used to validate persisted protocol files
+    ///     on both load and save. Generated once per process.
+    /// </summary>
+    private static readonly JsonSchema ProtocolSchema =
+        NewtonsoftJsonSchemaGenerator.FromType<Protocol>(JsonConfig.SchemaGeneratorSettings);
+
+    /// <summary>
+    ///     Absolute path to the directory protocols are persisted to. See <see cref="AppPaths.ProtocolsDirectory" />.
+    /// </summary>
+    private readonly string _path = AppPaths.ProtocolsDirectory;
+
+    /// <summary>
+    ///     Initializes a new <see cref="ProtocolManager" /> and eagerly loads every <c>*.json</c> file
+    ///     in the protocols directory into <see cref="Protocols" />. Files that fail schema validation
+    ///     are deleted; files that fail to load for any other reason are logged and skipped so that one
+    ///     corrupt file cannot prevent the application from starting.
+    /// </summary>
+    public ProtocolManager()
+    {
+        Directory.CreateDirectory(_path);
+
+        foreach (var file in Directory.EnumerateFiles(_path, "*.json"))
+        {
+            try
+            {
+                LoadProtocol(file, true);
+            }
+            catch (Exception e)
+            {
+                Log.Error(e, "Failed to load protocol at {Path}.", file);
+            }
+        }
+        
+        Log.Information("Protocol-Manager loaded {Count} protocols.", Protocols.Count);
+    }
+
+    /// <summary>
+    ///     In-memory list of protocols currently known to this manager. Populated from disk in the
+    ///     constructor and mutated by <see cref="SaveProtocol" />, <see cref="RenameProtocol" />, and
+    ///     <see cref="DeleteProtocol" />.
+    /// </summary>
+    public List<Protocol> Protocols { get; } = [];
+
+    /// <summary>
+    ///     Loads and deserializes a protocol from the given JSON file, validating it against
+    ///     <see cref="ProtocolSchema" /> first, and adds it to <see cref="Protocols" /> if not already tracked.
+    /// </summary>
+    /// <param name="path">Absolute path to the protocol JSON file.</param>
+    /// <param name="isInternal">
+    ///     When <c>true</c>, schema-invalid files are logged and deleted rather than throwing.
+    ///     Intended for the constructor's bulk-load path, where a single bad file should not
+    ///     abort startup. Defaults to <c>false</c>.
+    /// </param>
+    /// <exception cref="InvalidDataException">
+    ///     Thrown when <paramref name="isInternal" /> is <c>false</c> and the file fails schema validation.
+    /// </exception>
+    public void LoadProtocol(string path, bool isInternal = false)
+    {
+        var json = File.ReadAllText(path);
+
+        var errors = ProtocolSchema.Validate(json);
+        if (errors.Count > 0)
+        {
+            if (!isInternal)
+                throw new InvalidDataException(
+                    $"Protocol at '{path}' failed schema validation: {string.Join("; ", errors)}");
+
+            Log.Warning(
+                "Protocol at '{Path}' failed schema validation: {Join}. Deleting.", path, string.Join("; ", errors));
+            File.Delete(path);
+            return;
+        }
+
+        var protocol = JsonConvert.DeserializeObject<Protocol>(json, JsonConfig.SerializerSettings);
+        if (protocol != null && !Protocols.Contains(protocol))
+            Protocols.Add(protocol);
+    }
+
+    /// <summary>
+    ///     Serializes the given <paramref name="protocol" />, validates it against
+    ///     <see cref="ProtocolSchema" />, writes it to <paramref name="path" />, and ensures the
+    ///     protocol is tracked in <see cref="Protocols" />.
+    /// </summary>
+    /// <param name="protocol">The protocol to persist.</param>
+    /// <param name="path">Absolute destination path for the JSON file. Overwritten if it already exists.</param>
+    /// <exception cref="ArgumentException">
+    ///     Thrown when the protocol's name clashes with another tracked protocol or an existing file
+    ///     in the protocols directory, or when the serialized protocol does not satisfy
+    ///     <see cref="ProtocolSchema" /> (the latter indicates a programmer error — model and schema out of sync).
+    /// </exception>
+    public void SaveProtocol(Protocol protocol, string path)
+    {
+        EnsureNameIsUnique(protocol, protocol.Name);
+
+        var json = JsonConvert.SerializeObject(protocol, JsonConfig.SerializerSettings);
+
+        var errors = ProtocolSchema.Validate(json);
+        if (errors.Count > 0)
+        {
+            Log.Warning("Tried to save invalid protocol '{Name}'. Errors: {Errors}",
+                protocol.Name, errors);
+            throw new ArgumentException("Invalid protocol.");
+        }
+
+        File.WriteAllText(path, json);
+
+        if (!Protocols.Contains(protocol))
+            Protocols.Add(protocol);
+
+        Log.Information("Protocol '{Name}' saved to {Path}.", protocol.Name, path);
+    }
+
+    /// <summary>
+    ///     Renames a protocol by assigning <paramref name="newName" />, saving it under the new name,
+    ///     and deleting the file that previously held its old name. The old file is only removed after
+    ///     the new save succeeds, so a failure mid-rename leaves the original file intact.
+    /// </summary>
+    /// <param name="protocol">The protocol to rename. Its <see cref="Protocol.Name" /> is mutated.</param>
+    /// <param name="newName">The new name. Used as the new filename (without extension).</param>
+    /// <exception cref="ArgumentException">
+    ///     Thrown if <paramref name="newName"/> clashes with another tracked protocol or an existing file
+    ///     in the protocols directory, or if the renamed protocol fails schema validation
+    ///     (propagated from <see cref="SaveProtocol" />).
+    /// </exception>
+    public void RenameProtocol(Protocol protocol, string newName)
+    {
+        EnsureNameIsUnique(protocol, newName);
+
+        var oldPath = Path.Combine(_path, protocol.Name + ".json");
+        var newPath = Path.Combine(_path, newName + ".json");
+
+        var oldName = protocol.Name;
+        protocol.Name = newName;
+        SaveProtocol(protocol, newPath);
+
+        if (oldPath != newPath && File.Exists(oldPath))
+            File.Delete(oldPath);
+
+        Log.Information("Protocol renamed to '{Name}' from '{oldName}'.", newName, oldName);
+    }
+
+    /// <summary>
+    ///     Removes <paramref name="protocol" /> from <see cref="Protocols" /> and deletes its
+    ///     corresponding file from the protocols' directory. No-op on the file system if the
+    ///     expected file does not exist.
+    /// </summary>
+    /// <param name="protocol">The protocol to delete. Its <see cref="Protocol.Name" /> determines the target filename.</param>
+    public void DeleteProtocol(Protocol protocol)
+    {
+        var path = Path.Combine(_path, protocol.Name + ".json");
+        if (File.Exists(path))
+            File.Delete(path);
+
+        Protocols.Remove(protocol);
+
+        Log.Information("Protocol '{Name}' deleted.", protocol.Name);
+    }
+
+    /// <summary>
+    ///     Throws if <paramref name="name"/> clashes with another protocol's name in <see cref="Protocols"/>
+    ///     or, for protocols not yet tracked, with an existing file on disk in the protocols directory.
+    /// </summary>
+    /// <param name="protocol">The protocol the name will belong to. Excluded from the in-memory check so re-saves of the same instance are allowed.</param>
+    /// <param name="name">The name to validate.</param>
+    /// <exception cref="ArgumentException">Thrown when a duplicate name is detected.</exception>
+    private void EnsureNameIsUnique(Protocol protocol, string name)
+    {
+        if (Protocols.Any(other => other != protocol && other.Name == name))
+            throw new ArgumentException($"A protocol named '{name}' already exists.");
+
+        var internalPath = Path.Combine(_path, name + ".json");
+        if (!Protocols.Contains(protocol) && File.Exists(internalPath))
+            throw new ArgumentException($"A protocol file '{name}.json' already exists on disk.");
+    }
+}
