@@ -43,6 +43,11 @@ public sealed class SetupViewModel : ViewModelBase
     private bool _isBusy;
 
     /// <summary>
+    ///     Backing field for <see cref="IsConnecting"/>.
+    /// </summary>
+    private bool _isConnecting;
+
+    /// <summary>
     ///     Backing field for <see cref="IsWarningAcknowledged"/>.
     /// </summary>
     private bool _isWarningAcknowledged;
@@ -53,12 +58,6 @@ public sealed class SetupViewModel : ViewModelBase
     ///     before transitioning to <see cref="SetupStep.AlignReady"/>.
     /// </summary>
     private bool _moveCommandSent;
-
-    /// <summary>
-    ///     Guards against duplicate invocations of <see cref="MoveToAlignPositionAsync"/>
-    ///     from the polling timer while an earlier call is still in flight.
-    /// </summary>
-    private bool _moveInFlight;
 
     /// <summary>
     ///     Backing field for <see cref="MembraneSliderValue"/>.
@@ -182,6 +181,16 @@ public sealed class SetupViewModel : ViewModelBase
     }
 
     /// <summary>
+    ///     True while a connect attempt is in flight. Drives the Connect button's spinner
+    ///     without being raised during port-list refreshes (which also use <see cref="IsBusy"/>).
+    /// </summary>
+    public bool IsConnecting
+    {
+        get => _isConnecting;
+        private set => SetProperty(ref _isConnecting, value);
+    }
+
+    /// <summary>
     ///     Bound to the warning toggle; must be true before initialization can proceed.
     /// </summary>
     public bool IsWarningAcknowledged
@@ -268,19 +277,8 @@ public sealed class SetupViewModel : ViewModelBase
     /// </summary>
     private async Task StartSetupAsync()
     {
-        switch (_appContext.Stretcher.State.OperationalState)
-        {
-            case >= OperationalState.Initialized:
-                await MoveToAlignPositionAsync();
-                break;
-            case OperationalState.Connected:
-                CurrentStep = SetupStep.Initialize;
-                break;
-            default:
-                CurrentStep = SetupStep.ConnectPort;
-                await RefreshPortsAsync();
-                break;
-        }
+        CurrentStep = SetupStep.ConnectPort;
+        await RefreshPortsAsync();
     }
 
     /// <summary>
@@ -325,26 +323,42 @@ public sealed class SetupViewModel : ViewModelBase
 
         var portName = SelectedPort.Value.Key;
         IsBusy = true;
+        IsConnecting = true;
 
         try
         {
-            await Task.Run(() => _appContext.Stretcher.Connect(portName));
-
-            switch (_appContext.Stretcher.State.OperationalState)
+            await Task.Run(() =>
             {
-                case >= OperationalState.Initialized:
-                    await MoveToAlignPositionAsync();
-                    return;
-                case OperationalState.Connected:
-                    await Dispatcher.UIThread.InvokeAsync(() => CurrentStep = SetupStep.Initialize);
+                _appContext.Stretcher.Connect(portName);
+
+                // Query status after connecting so a previously-initialized device is detected —
+                // this lets us skip the init flow when the UI restarted mid-session or the hardware
+                // disconnected briefly without losing its initialized state.
+                if (_appContext.Stretcher.State.OperationalState >= OperationalState.Connected)
+                    _appContext.Stretcher.GetStatus();
+            });
+
+            var stopWatch = System.Diagnostics.Stopwatch.StartNew();
+            while (_appContext.Stretcher.State.OperationalState is not OperationalState.Initialized)
+            {
+                if (stopWatch.Elapsed > TimeSpan.FromMilliseconds(100))
                     break;
-                // Disconnected: connect failed — stay on the port-selection step.
+                
+                Task.Delay(1).Wait();
             }
+            
+            _appContext.Stretcher.GetVersion();
+
+            if (_appContext.Stretcher.State.OperationalState == OperationalState.Connected)
+                await Dispatcher.UIThread.InvokeAsync(() => CurrentStep = SetupStep.Initialize);
+            
+            if (_appContext.Stretcher.State.OperationalState == OperationalState.Initialized)
+                await Dispatcher.UIThread.InvokeAsync(() => CurrentStep = SetupStep.AlignReady);
         }
         finally
         {
-            if (!_moveCommandSent)
-                IsBusy = false;
+            IsConnecting = false;
+            IsBusy = false;
         }
     }
 
@@ -393,27 +407,13 @@ public sealed class SetupViewModel : ViewModelBase
     /// </summary>
     private async Task MoveToAlignPositionAsync()
     {
-        IsBusy = true;
-        _moveCommandSent = false;
-        _moveInFlight = true;
-        CurrentStep = SetupStep.InitializeWarning;
-
         await Task.Run(() =>
         {
-            _appContext.Stretcher.GetVersion();
-
-            var targetLeftX = 4825 - _appContext.Stretcher.MotorPositions.LeftArmX;
-            var targetRightX = 4825 - _appContext.Stretcher.MotorPositions.RightArmX;
-            var targetY = 900 - _appContext.Stretcher.MotorPositions.Y;
-
-            _appContext.Stretcher.Move(
-                Distance.FromSteps(targetRightX),
-                Distance.FromSteps(targetLeftX),
-                Distance.FromSteps(targetY),
-                Time.FromSpeedPercentage(100)
-            );
-
-            _moveCommandSent = true;
+            _appContext.Stretcher.GoTo(new MotorPositions(
+                4825,
+                4825,
+                900
+            ), Time.FromSpeedPercentage(100));
         });
     }
 
@@ -488,22 +488,18 @@ public sealed class SetupViewModel : ViewModelBase
                     OnPropertyChanged(nameof(IsPreSetupVisible));
                     break;
 
-                // Device was already initialized on connect — skip straight to alignment.
-                // Condition: user is on the port step and the device reports Initialized or higher.
-                case SetupStep.ConnectPort when state >= OperationalState.Initialized:
-                    _ = MoveToAlignPositionAsync();
-                    break;
-
                 // Port opened but device is not yet initialized — prompt the user to initialize.
                 // Condition: user is on the port step and the device is Connected but below Initialized.
-                case SetupStep.ConnectPort when state >= OperationalState.Connected:
+                case SetupStep.ConnectPort when state is OperationalState.Connected:
                     CurrentStep = SetupStep.Initialize;
                     break;
 
                 // Initialization finished — move to the alignment position.
                 // Condition: user is on the initialize/warning step, device reached Initialized, and no move is pending or in flight.
                 case SetupStep.Initialize or SetupStep.InitializeWarning
-                    when state >= OperationalState.Initialized && !_moveCommandSent && !_moveInFlight:
+                    when state >= OperationalState.Initialized && !_moveCommandSent:
+                    IsBusy = true;
+                    _moveCommandSent = true;
                     _ = MoveToAlignPositionAsync();
                     break;
 
@@ -513,9 +509,12 @@ public sealed class SetupViewModel : ViewModelBase
                     when _moveCommandSent && state is not OperationalState.Moving:
                     IsBusy = false;
                     _moveCommandSent = false;
-                    _moveInFlight = false;
-                    _appContext.Stretcher.State.IsMembraneMounted = true;
                     CurrentStep = SetupStep.AlignReady;
+                    break;
+                
+                // Alignment position reached
+                case SetupStep.AlignReady:
+                    _appContext.Stretcher.State.IsMembraneMounted = true;
                     break;
             }
         });

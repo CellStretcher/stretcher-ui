@@ -516,24 +516,6 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     private void GoToHundredPercent()
     {
-        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
-
-        var current = _appContext.Stretcher.GetCurrentStretchPercentage();
-        var diff = 1.0f - current;
-
-        if (diff > 0)
-        {
-            if (IsBalancedStretching)
-                _appContext.Stretcher.StretchBalanced(Distance.FromPercentage(diff * 100), EffectiveTime);
-            else
-                _appContext.Stretcher.Stretch(Distance.FromPercentage(diff * 100), EffectiveTime);
-        }
-        else if (diff < 0)
-        {
-            if (IsBalancedStretching)
-                _appContext.Stretcher.ContractBalanced(Distance.FromPercentage(Math.Abs(diff) * 100), EffectiveTime);
-            else
-                _appContext.Stretcher.Contract(Distance.FromPercentage(Math.Abs(diff) * 100), EffectiveTime);
-        }
+        _appContext.Stretcher.GoTo(100, Time.FromSpeedPercentage(100), IsBalancedStretching);
     }
 }

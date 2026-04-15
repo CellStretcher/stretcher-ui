@@ -82,6 +82,9 @@ public class FooterViewModel : ViewModelBase
     {
         Dispatcher.UIThread.Post(() =>
         {
+            var version = _appContext.Stretcher.Version;
+            var versionText = version != "Unknown" ? $" v{version}" : "";
+            
             var state = _appContext.Stretcher.State.OperationalState;
 
             switch (state)
@@ -90,11 +93,10 @@ public class FooterViewModel : ViewModelBase
                     StatusText = "Disconnected";
                     break;
                 case OperationalState.Connected:
-                    StatusText = "Connected";
+                    StatusText = "Connected" + versionText;
                     break;
                 case OperationalState.Initialized:
-                    var version = _appContext.Stretcher.Version;
-                    StatusText = version != "Unknown" ? $"Initialized v{version}" : "Initialized";
+                    StatusText = "Initialized" + versionText;
                     break;
                 case OperationalState.Moving:
                 default:
