@@ -1,9 +1,28 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="StretcherUI.Views.EditorView">
-    <Grid>
-        <TextBlock HorizontalAlignment="Center"
-                   VerticalAlignment="Center"
-                   Text="This is the editor-view"/>
+             xmlns:vm="clr-namespace:StretcherUI.ViewModels"
+             x:Class="StretcherUI.Views.EditorView"
+             x:DataType="vm:EditorViewModel">
+    <Grid Classes="MainContent"
+          Classes.overlay-active="{Binding vm:EditorViewModel.IsAnyOverlayVisible}"
+          ColumnDefinitions="*,Auto,*" RowDefinitions="*">
+        
+        <!-- Left half: Editor visualization -->
+        <StackPanel Margin="24,16">
+            <TextBlock Classes="Header" Text="Editor" />
+        </StackPanel>
+        
+        <!-- Vertical divider between left and right halves -->
+        <Border Grid.RowSpan="2" Grid.Column="1" Classes="VerticalDivider" />
+        
+        <!-- Right half: Protocols list and Preview -->
+        <Grid Grid.Column="2" ColumnDefinitions="*" RowDefinitions="*,*" Margin="24,16">
+            <StackPanel>
+                <TextBlock Classes="Header" Text="Protocols" />
+            </StackPanel>
+            <StackPanel Grid.Row="1">
+                <TextBlock Classes="Header" Text="Preview" />
+            </StackPanel>
+        </Grid>
     </Grid>
 </UserControl>
