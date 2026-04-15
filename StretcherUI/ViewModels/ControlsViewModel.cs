@@ -292,7 +292,7 @@ public sealed class ControlsViewModel : ViewModelBase
     public double SpeedSliderMin => _speedUnitIndex switch
     {
         1 => 1,
-        _ => 0
+        _ => IsAutoDistance ? 0.1 : 0
     };
 
     /// <summary>
@@ -349,8 +349,10 @@ public sealed class ControlsViewModel : ViewModelBase
         get => _isAutoDistance;
         set
         {
-            if (SetProperty(ref _isAutoDistance, value))
-                OnPropertyChanged(nameof(IsDistanceEnabled));
+            if (!SetProperty(ref _isAutoDistance, value)) return;
+            OnPropertyChanged(nameof(IsDistanceEnabled));
+            OnPropertyChanged(nameof(SpeedSliderMin));
+            SpeedValue = _speedValue;
         }
     }
 
@@ -424,7 +426,7 @@ public sealed class ControlsViewModel : ViewModelBase
     ///     when Auto Distance is enabled, otherwise the manual step size.
     /// </summary>
     private Distance EffectiveDistance => IsAutoDistance
-        ? Distance.FromSteps((int)Math.Round(400.0 / (100.0 / SpeedValue)))
+        ? Distance.FromSteps((int)Math.Ceiling(400.0 / (100.0 / SpeedValue)))
         : StepSizeDistance;
 
     /// <summary>
