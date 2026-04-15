@@ -1,5 +1,6 @@
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
+using NJsonSchema.NewtonsoftJson.Generation;
 
 namespace StretcherUI.Util;
 
@@ -18,5 +19,14 @@ public static class JsonConfig
         {
             NamingStrategy = new CamelCaseNamingStrategy()
         }
+    };
+
+    /// <summary>
+    ///     Schema generator settings that mirror <see cref="SerializerSettings"/> so that generated
+    ///     JSON schemas use the same property naming (camel case) as the serialized JSON they validate.
+    /// </summary>
+    public static readonly NewtonsoftJsonSchemaGeneratorSettings SchemaGeneratorSettings = new()
+    {
+        SerializerSettings = SerializerSettings
     };
 }

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Avalonia.Input;
 
 namespace StretcherUI.Models;
@@ -16,6 +17,7 @@ public class Config
     /// <summary>
     ///     Default step size used for movement and stretch operations.
     /// </summary>
+    [Range(0, int.MaxValue)]
     public int DefaultStepSize { get; set; } = 1000;
     
     /// <summary>
@@ -24,16 +26,19 @@ public class Config
     /// <remarks>
     ///		A rotation of 180 means that movements are flipped.
     /// </remarks>
+    [Range(0, 360)]
     public int DefaultRotation { get; set; }
 
     /// <summary>
     ///     Default operation speed in percentage.
     /// </summary>
+    [Range(0f, 100)]
     public float DefaultSpeed { get; set; } = 50;
-    
+
     /// <summary>
     ///     Default operation speed in milliseconds.
     /// </summary>
+    [Range(1, int.MaxValue)]
     public int DefaultSpeedMs { get; set; } = 1000;
     
     /// <summary>

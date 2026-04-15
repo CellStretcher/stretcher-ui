@@ -5,6 +5,7 @@ using System.IO;
 using Serilog;
 using Serilog.Events;
 using Stretcher.Utils;
+using StretcherUI.Util;
 
 namespace StretcherUI;
 
@@ -22,6 +23,7 @@ sealed class Program
         try
         {
             Log.Information("Starting Stretcher UI");
+            AppPaths.EnsureDirectoriesExist();
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
             Log.Information("Shutting down Stretcher UI");
         }
@@ -38,7 +40,7 @@ sealed class Program
 
     private static void ConfigureLogging()
     {
-        var logFilePath = Path.Combine(AppContext.BaseDirectory, "logs", "stretcher-ui-.log");
+        var logFilePath = Path.Combine(AppPaths.LogsDirectory, "stretcher-ui-.log");
 
         const string outputTemplate =
             "[{Timestamp:yyyy-MM-dd HH:mm:ss}] [{Level:u3}] {Tag}{Message:lj}{NewLine}{Exception}";
