@@ -9,9 +9,8 @@
              x:Class="StretcherUI.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
     <Grid>
-        <Grid Classes="SettingsMainContent"
-              Classes.binding-active="{Binding IsBindingInProgress}"
-              Classes.danger-active="{Binding IsDangerConfirmInProgress}"
+        <Grid Classes="MainContent"
+              Classes.overlay-active="{Binding IsAnyOverlayVisible}"
               ColumnDefinitions="*,2,*">
 
             <Border Grid.Column="0" Padding="20 10 5 10">
@@ -95,9 +94,7 @@
                 </ScrollViewer>
             </Border>
 
-            <Border Grid.Column="1"
-                    Background="{DynamicResource Border}"
-                    VerticalAlignment="Stretch" BorderThickness="1 0 0 0" />
+            <Border Grid.Column="1" Classes="VerticalDivider" />
 
             <Border Grid.Column="2" Padding="20 10">
                 <StackPanel>

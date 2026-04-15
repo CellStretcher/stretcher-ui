@@ -4,12 +4,12 @@
              x:Class="StretcherUI.Views.HomeView"
              x:DataType="vm:HomeViewModel">
     <Grid>
-        <Grid Classes="HomeMainContent"
+        <Grid Classes="MainContent"
               Classes.overlay-active="{Binding IsAnyOverlayVisible}"
               ColumnDefinitions="*,Auto,*" RowDefinitions="*,*">
 
             <!-- Vertical divider between left and right halves -->
-            <Border Grid.RowSpan="2" Grid.Column="1" Classes="HomeDivider" />
+            <Border Grid.RowSpan="2" Grid.Column="1" Classes="VerticalDivider" />
 
             <!-- Top-left: Stretcher visualization -->
             <StackPanel Grid.Row="0" Grid.Column="0" Margin="24,16">

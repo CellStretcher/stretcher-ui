@@ -314,7 +314,11 @@ public sealed class SettingsViewModel : ViewModelBase
     public bool IsDangerConfirmInProgress
     {
         get => _isDangerConfirmInProgress;
-        private set => SetProperty(ref _isDangerConfirmInProgress, value);
+        private set
+        {
+            if (SetProperty(ref _isDangerConfirmInProgress, value))
+                OnPropertyChanged(nameof(IsAnyOverlayVisible));
+        }
     }
 
     /// <summary>
@@ -323,8 +327,17 @@ public sealed class SettingsViewModel : ViewModelBase
     public bool IsBindingInProgress
     {
         get => _isBindingInProgress;
-        private set => SetProperty(ref _isBindingInProgress, value);
+        private set
+        {
+            if (SetProperty(ref _isBindingInProgress, value))
+                OnPropertyChanged(nameof(IsAnyOverlayVisible));
+        }
     }
+
+    /// <summary>
+    ///     True when any overlay is visible. Used to apply the blur effect to main content.
+    /// </summary>
+    public bool IsAnyOverlayVisible => IsBindingInProgress || IsDangerConfirmInProgress;
 
     /// <summary>
     ///     The shortcut entry that is currently waiting for the next key press.
