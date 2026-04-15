@@ -22,12 +22,10 @@
                            FontWeight="Thin"
                            Foreground="{StaticResource SecondaryText}"/>
 
-                <Border Width="12"
-                        Height="12"
-                        CornerRadius="6"
-                        Background="{Binding IndicatorColor}"
-                        BoxShadow="{Binding IndicatorGlow}"
-                        VerticalAlignment="Center"/>
+                <Border Classes="StatusIndicator"
+                        Classes.disconnected="{Binding IsDisconnected}"
+                        Classes.connected="{Binding IsConnected}"
+                        Classes.initialized="{Binding IsInitialized}"/>
             </StackPanel>
         </Grid>
     </Border>

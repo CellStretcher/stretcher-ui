@@ -432,7 +432,7 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     private void DoMoveLeft()
     {
-        if (_appContext.Stretcher.IsMoveInProgress) return;
+        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
         _appContext.Stretcher.MoveLeft(EffectiveDistance, EffectiveTime);
     }
 
@@ -441,7 +441,7 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     private void DoMoveRight()
     {
-        if (_appContext.Stretcher.IsMoveInProgress) return;
+        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
         _appContext.Stretcher.MoveRight(EffectiveDistance, EffectiveTime);
     }
 
@@ -450,7 +450,7 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     private void DoMoveForward()
     {
-        if (_appContext.Stretcher.IsMoveInProgress) return;
+        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
         _appContext.Stretcher.MoveForward(EffectiveDistance, EffectiveTime);
     }
 
@@ -459,7 +459,7 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     private void DoMoveBackward()
     {
-        if (_appContext.Stretcher.IsMoveInProgress) return;
+        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
         _appContext.Stretcher.MoveBackward(EffectiveDistance, EffectiveTime);
     }
 
@@ -469,7 +469,7 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     private void ControlsStretch()
     {
-        if (_appContext.Stretcher.IsMoveInProgress) return;
+        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
 
         if (IsBalancedStretching)
             _appContext.Stretcher.StretchBalanced(EffectiveDistance, EffectiveTime);
@@ -483,7 +483,7 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     private void ControlsContract()
     {
-        if (_appContext.Stretcher.IsMoveInProgress) return;
+        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
 
         if (IsBalancedStretching)
             _appContext.Stretcher.ContractBalanced(EffectiveDistance, EffectiveTime);
@@ -514,7 +514,7 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     private void GoToHundredPercent()
     {
-        if (_appContext.Stretcher.IsMoveInProgress) return;
+        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
 
         var current = _appContext.Stretcher.GetCurrentStretchPercentage();
         var diff = 1.0f - current;
