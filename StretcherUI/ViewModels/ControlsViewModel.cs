@@ -292,7 +292,7 @@ public sealed class ControlsViewModel : ViewModelBase
     public double SpeedSliderMin => _speedUnitIndex switch
     {
         1 => 1,
-        _ => 0
+        _ => IsAutoDistance ? 0.1 : 0
     };
 
     /// <summary>
@@ -349,8 +349,10 @@ public sealed class ControlsViewModel : ViewModelBase
         get => _isAutoDistance;
         set
         {
-            if (SetProperty(ref _isAutoDistance, value))
-                OnPropertyChanged(nameof(IsDistanceEnabled));
+            if (!SetProperty(ref _isAutoDistance, value)) return;
+            OnPropertyChanged(nameof(IsDistanceEnabled));
+            OnPropertyChanged(nameof(SpeedSliderMin));
+            SpeedValue = _speedValue;
         }
     }
 
@@ -424,7 +426,7 @@ public sealed class ControlsViewModel : ViewModelBase
     ///     when Auto Distance is enabled, otherwise the manual step size.
     /// </summary>
     private Distance EffectiveDistance => IsAutoDistance
-        ? Distance.FromSteps((int)Math.Round(400.0 / (100.0 / SpeedValue)))
+        ? Distance.FromSteps((int)Math.Ceiling(400.0 / (100.0 / SpeedValue)))
         : StepSizeDistance;
 
     /// <summary>
@@ -432,7 +434,7 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     private void DoMoveLeft()
     {
-        if (_appContext.Stretcher.IsMoveInProgress) return;
+        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
         _appContext.Stretcher.MoveLeft(EffectiveDistance, EffectiveTime);
     }
 
@@ -441,7 +443,7 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     private void DoMoveRight()
     {
-        if (_appContext.Stretcher.IsMoveInProgress) return;
+        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
         _appContext.Stretcher.MoveRight(EffectiveDistance, EffectiveTime);
     }
 
@@ -450,7 +452,7 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     private void DoMoveForward()
     {
-        if (_appContext.Stretcher.IsMoveInProgress) return;
+        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
         _appContext.Stretcher.MoveForward(EffectiveDistance, EffectiveTime);
     }
 
@@ -459,7 +461,7 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     private void DoMoveBackward()
     {
-        if (_appContext.Stretcher.IsMoveInProgress) return;
+        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
         _appContext.Stretcher.MoveBackward(EffectiveDistance, EffectiveTime);
     }
 
@@ -469,7 +471,7 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     private void ControlsStretch()
     {
-        if (_appContext.Stretcher.IsMoveInProgress) return;
+        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
 
         if (IsBalancedStretching)
             _appContext.Stretcher.StretchBalanced(EffectiveDistance, EffectiveTime);
@@ -483,7 +485,7 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     private void ControlsContract()
     {
-        if (_appContext.Stretcher.IsMoveInProgress) return;
+        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
 
         if (IsBalancedStretching)
             _appContext.Stretcher.ContractBalanced(EffectiveDistance, EffectiveTime);
@@ -514,24 +516,6 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     private void GoToHundredPercent()
     {
-        if (_appContext.Stretcher.IsMoveInProgress) return;
-
-        var current = _appContext.Stretcher.GetCurrentStretchPercentage();
-        var diff = 1.0f - current;
-
-        if (diff > 0)
-        {
-            if (IsBalancedStretching)
-                _appContext.Stretcher.StretchBalanced(Distance.FromPercentage(diff * 100), EffectiveTime);
-            else
-                _appContext.Stretcher.Stretch(Distance.FromPercentage(diff * 100), EffectiveTime);
-        }
-        else if (diff < 0)
-        {
-            if (IsBalancedStretching)
-                _appContext.Stretcher.ContractBalanced(Distance.FromPercentage(Math.Abs(diff) * 100), EffectiveTime);
-            else
-                _appContext.Stretcher.Contract(Distance.FromPercentage(Math.Abs(diff) * 100), EffectiveTime);
-        }
+        _appContext.Stretcher.GoTo(100, Time.FromSpeedPercentage(100), IsBalancedStretching);
     }
 }

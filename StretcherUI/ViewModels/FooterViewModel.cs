@@ -1,7 +1,7 @@
 using System;
 using System.Reflection;
-using Avalonia.Media;
 using Avalonia.Threading;
+using Stretcher.Models;
 using StretcherUI.Models;
 
 namespace StretcherUI.ViewModels;
@@ -15,8 +15,7 @@ public class FooterViewModel : ViewModelBase
     private readonly DispatcherTimer _pollTimer;
 
     private string _statusText = "Disconnected";
-    private IBrush _indicatorColor = new SolidColorBrush(Color.Parse("#FF2D2D"));
-    private BoxShadows _indicatorGlow = BoxShadows.Parse("0 0 12 3 #AAFF2D2D");
+    private OperationalState _operationalState = OperationalState.Disconnected;
 
     /// <summary>
     ///     Initializes the footer view model with polling for connection state.
@@ -48,21 +47,32 @@ public class FooterViewModel : ViewModelBase
     }
 
     /// <summary>
-    ///     The indicator circle background brush.
+    ///     True when the device is currently disconnected — drives the <c>disconnected</c> indicator style class.
     /// </summary>
-    public IBrush IndicatorColor
-    {
-        get => _indicatorColor;
-        private set => SetProperty(ref _indicatorColor, value);
-    }
+    public bool IsDisconnected => _operationalState is OperationalState.Disconnected;
 
     /// <summary>
-    ///     The indicator circle glow shadow.
+    ///     True when the device is connected but not yet initialized — drives the <c>connected</c> indicator style class.
     /// </summary>
-    public BoxShadows IndicatorGlow
+    public bool IsConnected => _operationalState is OperationalState.Connected;
+
+    /// <summary>
+    ///     True when the device has been initialized (or is actively moving) — drives the <c>initialized</c> indicator style class.
+    /// </summary>
+    public bool IsInitialized => _operationalState >= OperationalState.Initialized;
+
+    /// <summary>
+    ///     Updates the operational state backing the indicator style classes and raises
+    ///     change notifications for all derived <c>Is*</c> flags when the value changes.
+    /// </summary>
+    private void SetOperationalState(OperationalState value)
     {
-        get => _indicatorGlow;
-        private set => SetProperty(ref _indicatorGlow, value);
+        if (_operationalState == value) return;
+
+        _operationalState = value;
+        OnPropertyChanged(nameof(IsDisconnected));
+        OnPropertyChanged(nameof(IsConnected));
+        OnPropertyChanged(nameof(IsInitialized));
     }
 
     /// <summary>
@@ -72,28 +82,28 @@ public class FooterViewModel : ViewModelBase
     {
         Dispatcher.UIThread.Post(() =>
         {
-            var isConnected = _appContext.SerialManager.IsConnected;
-            var isInitialized = _appContext.Stretcher.IsInitialized;
             var version = _appContext.Stretcher.Version;
+            var versionText = version != "Unknown" ? $" v{version}" : "";
+            
+            var state = _appContext.Stretcher.State.OperationalState;
 
-            switch (isConnected)
+            switch (state)
             {
-                case true when isInitialized:
-                    StatusText = version != "Unknown" ? $"Initialized v{version}" : "Initialized";
-                    IndicatorColor = new SolidColorBrush(Color.Parse("#2DFF2D"));
-                    IndicatorGlow = BoxShadows.Parse("0 0 12 3 #AA2DFF2D");
-                    break;
-                case true:
-                    StatusText = "Connected";
-                    IndicatorColor = new SolidColorBrush(Color.Parse("#FFA500"));
-                    IndicatorGlow = BoxShadows.Parse("0 0 12 3 #AAFFA500");
-                    break;
-                default:
+                case OperationalState.Disconnected:
                     StatusText = "Disconnected";
-                    IndicatorColor = new SolidColorBrush(Color.Parse("#FF2D2D"));
-                    IndicatorGlow = BoxShadows.Parse("0 0 12 3 #AAFF2D2D");
                     break;
+                case OperationalState.Connected:
+                    StatusText = "Connected" + versionText;
+                    break;
+                case OperationalState.Initialized:
+                    StatusText = "Initialized" + versionText;
+                    break;
+                case OperationalState.Moving:
+                default:
+                    return;
             }
+
+            SetOperationalState(state);
         });
     }
 
