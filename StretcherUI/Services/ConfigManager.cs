@@ -16,9 +16,10 @@ namespace StretcherUI.Services;
 public class ConfigManager
 {
     /// <summary>
-    ///     The file path of the configuration file.
+    ///     Absolute path to the configuration file, located in <see cref="AppPaths.ConfigsDirectory"/>.
     /// </summary>
-    private const string ConfigFilePath = "config/stretcher_ui_config.json";
+    private static readonly string ConfigFilePath =
+        Path.Combine(AppPaths.ConfigsDirectory, "stretcher_ui_config.json");
 
     /// <summary>
     ///     JSON schema generated from <see cref="Config"/>, used to validate persisted config files.
