@@ -1,4 +1,8 @@
+using System.IO;
 using Stretcher.Manager;
+using StretcherUI.Services;
+using StretcherUI.Util;
+using ConfigManager = Stretcher.Manager.ConfigManager;
 
 namespace StretcherUI.Models;
 
@@ -8,14 +12,16 @@ namespace StretcherUI.Models;
 public class SharedContext
 {
     /// <summary>
-    ///     Initializes the shared context, creating the config manager and stretcher instance.
+    ///     Initializes all shared instances of the application.
     /// </summary>
     public SharedContext()
     {
         ConfigManager = new Services.ConfigManager();
-        StretcherConfigManager = new ConfigManager();
+        StretcherConfigManager =
+            new ConfigManager(Path.Combine(AppPaths.ConfigsDirectory, "stretcher_api_config.json"));
         SerialManager = new SerialManager();
         Stretcher = new Stretcher.Stretcher(SerialManager, StretcherConfigManager);
+        ProtocolManager = new ProtocolManager();
     }
 
     /// <summary>
@@ -27,6 +33,11 @@ public class SharedContext
     ///     Manages loading and saving the stretcher device configuration.
     /// </summary>
     public ConfigManager StretcherConfigManager { get; }
+    
+    /// <summary>
+    ///     The protocol manager instance for managing stretch protocols.
+    /// </summary>
+    public ProtocolManager ProtocolManager { get; }
 
     /// <summary>
     ///     The serial manager used for device communication.

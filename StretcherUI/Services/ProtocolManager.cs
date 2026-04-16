@@ -5,6 +5,7 @@ using System.Linq;
 using Newtonsoft.Json;
 using NJsonSchema;
 using NJsonSchema.NewtonsoftJson.Generation;
+using NJsonSchema.Validation;
 using Serilog;
 using StretcherUI.Models.Protocol;
 using StretcherUI.Util;
@@ -23,8 +24,26 @@ public class ProtocolManager
     ///     JSON schema generated from <see cref="Protocol" />, used to validate persisted protocol files
     ///     on both load and save. Generated once per process.
     /// </summary>
-    private static readonly JsonSchema ProtocolSchema =
-        NewtonsoftJsonSchemaGenerator.FromType<Protocol>(JsonConfig.SchemaGeneratorSettings);
+    private static readonly JsonSchema ProtocolSchema = BuildProtocolSchema();
+
+    /// <summary>
+    ///     Generates the protocol schema and relaxes <c>additionalProperties</c> on any abstract,
+    ///     discriminated base (e.g. <see cref="ProtocolStep"/>). This works around the JSON Schema
+    ///     <c>allOf</c> + <c>additionalProperties: false</c> pitfall: NJsonSchema emits strict
+    ///     base schemas for discriminated unions, which then reject fields contributed by the
+    ///     concrete subtype via <c>allOf</c>. The concrete subtype schemas remain strict, so
+    ///     unknown fields on a real step are still rejected.
+    /// </summary>
+    private static JsonSchema BuildProtocolSchema()
+    {
+        var schema = NewtonsoftJsonSchemaGenerator.FromType<Protocol>(JsonConfig.SchemaGeneratorSettings);
+        foreach (var definition in schema.Definitions.Values)
+        {
+            if (definition.DiscriminatorObject != null)
+                definition.AllowAdditionalProperties = true;
+        }
+        return schema;
+    }
 
     /// <summary>
     ///     Absolute path to the directory protocols are persisted to. See <see cref="AppPaths.ProtocolsDirectory" />.
@@ -83,12 +102,13 @@ public class ProtocolManager
         var errors = ProtocolSchema.Validate(json);
         if (errors.Count > 0)
         {
+            var message = FormatValidationErrors(errors);
             if (!isInternal)
                 throw new InvalidDataException(
-                    $"Protocol at '{path}' failed schema validation: {string.Join("; ", errors)}");
+                    $"Protocol at '{path}' failed schema validation: {message}");
 
             Log.Warning(
-                "Protocol at '{Path}' failed schema validation: {Join}. Deleting.", path, string.Join("; ", errors));
+                "Protocol at '{Path}' failed schema validation: {Errors}. Deleting.", path, message);
             File.Delete(path);
             return;
         }
@@ -96,6 +116,23 @@ public class ProtocolManager
         var protocol = JsonConvert.DeserializeObject<Protocol>(json, JsonConfig.SerializerSettings);
         if (protocol != null && !Protocols.Contains(protocol))
             Protocols.Add(protocol);
+    }
+
+    /// <summary>
+    ///     Saves <paramref name="protocol" /> to the managed protocols directory, deriving the
+    ///     filename from its <see cref="Protocol.Name" />. Use this overload for protocols that
+    ///     live entirely under this manager (e.g. newly created or duplicated protocols);
+    ///     callers that need to write to an arbitrary location should use
+    ///     <see cref="SaveProtocol(Protocol, string)" />.
+    /// </summary>
+    /// <param name="protocol">The protocol to persist.</param>
+    /// <exception cref="ArgumentException">
+    ///     Propagated from <see cref="SaveProtocol(Protocol, string)" /> — see its docs for the conditions.
+    /// </exception>
+    public void SaveProtocol(Protocol protocol)
+    {
+        var path = Path.Combine(_path, protocol.Name + ".json");
+        SaveProtocol(protocol, path);
     }
 
     /// <summary>
@@ -120,7 +157,7 @@ public class ProtocolManager
         if (errors.Count > 0)
         {
             Log.Warning("Tried to save invalid protocol '{Name}'. Errors: {Errors}",
-                protocol.Name, errors);
+                protocol.Name, FormatValidationErrors(errors));
             throw new ArgumentException("Invalid protocol.");
         }
 
@@ -176,6 +213,32 @@ public class ProtocolManager
         Protocols.Remove(protocol);
 
         Log.Information("Protocol '{Name}' deleted.", protocol.Name);
+    }
+
+    /// <summary>
+    ///     Flattens a collection of <see cref="ValidationError"/>s (including nested children of
+    ///     <see cref="ChildSchemaValidationError"/>) into a compact <c>"Kind at Path; ..."</c>
+    ///     string suitable for single-line log output. Each leaf error's default <c>ToString</c>
+    ///     renders on multiple lines, which mangles log formatting when joined naively.
+    /// </summary>
+    private static string FormatValidationErrors(ICollection<ValidationError> errors)
+    {
+        var parts = new List<string>();
+        foreach (var error in errors)
+            Flatten(error, parts);
+        return string.Join("; ", parts);
+
+        static void Flatten(ValidationError error, List<string> sink)
+        {
+            if (error is ChildSchemaValidationError child)
+            {
+                foreach (var nested in child.Errors.Values)
+                    foreach (var sub in nested)
+                        Flatten(sub, sink);
+                return;
+            }
+            sink.Add($"{error.Kind} at {error.Path}");
+        }
     }
 
     /// <summary>

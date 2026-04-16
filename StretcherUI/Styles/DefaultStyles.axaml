@@ -357,6 +357,15 @@
         <Setter Property="ZIndex" Value="10" />
     </Style>
 
+    <Style Selector="Border.RenameDialog">
+        <Setter Property="Background" Value="{DynamicResource PrimaryBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="24" />
+        <Setter Property="BoxShadow" Value="0 8 24 2 #66000000" />
+    </Style>
+
     <Style Selector="TextBlock.SettingsBindingOverlayText">
         <Setter Property="FontSize" Value="34" />
         <Setter Property="FontWeight" Value="ExtraBold" />
@@ -384,43 +393,50 @@
         <Setter Property="Template">
             <ControlTemplate>
                 <Border Background="Transparent" Width="14" HorizontalAlignment="Right">
-                    <Track Name="PART_Track"
-                           IsDirectionReversed="True"
-                           Minimum="{TemplateBinding Minimum}"
-                           Maximum="{TemplateBinding Maximum}"
-                           Value="{TemplateBinding Value, Mode=TwoWay}"
-                           ViewportSize="{TemplateBinding ViewportSize}"
-                           Orientation="Vertical">
-                        <Track.DecreaseButton>
-                            <RepeatButton>
-                                <RepeatButton.Template>
+                    <Panel>
+                        <Border Name="RailVisual"
+                                CornerRadius="3"
+                                Background="{DynamicResource Accent}"
+                                Margin="8,2,1,2"
+                                Opacity="0.3" />
+                        <Track Name="PART_Track"
+                               IsDirectionReversed="True"
+                               Minimum="{TemplateBinding Minimum}"
+                               Maximum="{TemplateBinding Maximum}"
+                               Value="{TemplateBinding Value, Mode=TwoWay}"
+                               ViewportSize="{TemplateBinding ViewportSize}"
+                               Orientation="Vertical">
+                            <Track.DecreaseButton>
+                                <RepeatButton>
+                                    <RepeatButton.Template>
+                                        <ControlTemplate>
+                                            <Border Background="Transparent" />
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.DecreaseButton>
+                            <Track.IncreaseButton>
+                                <RepeatButton>
+                                    <RepeatButton.Template>
+                                        <ControlTemplate>
+                                            <Border Background="Transparent" />
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.IncreaseButton>
+                            <Thumb MinHeight="24">
+                                <Thumb.Template>
                                     <ControlTemplate>
-                                        <Border Background="Transparent" />
+                                        <Border Name="ThumbVisual"
+                                                CornerRadius="3"
+                                                Background="{DynamicResource Accent}"
+                                                Margin="8,2,1,2"
+                                                Opacity="0.6" />
                                     </ControlTemplate>
-                                </RepeatButton.Template>
-                            </RepeatButton>
-                        </Track.DecreaseButton>
-                        <Track.IncreaseButton>
-                            <RepeatButton>
-                                <RepeatButton.Template>
-                                    <ControlTemplate>
-                                        <Border Background="Transparent" />
-                                    </ControlTemplate>
-                                </RepeatButton.Template>
-                            </RepeatButton>
-                        </Track.IncreaseButton>
-                        <Thumb MinHeight="24">
-                            <Thumb.Template>
-                                <ControlTemplate>
-                                    <Border Name="ThumbVisual"
-                                            CornerRadius="3"
-                                            Background="{DynamicResource Accent}"
-                                            Margin="8,2,1,2"
-                                            Opacity="0.6" />
-                                </ControlTemplate>
-                            </Thumb.Template>
-                        </Thumb>
-                    </Track>
+                                </Thumb.Template>
+                            </Thumb>
+                        </Track>
+                    </Panel>
                 </Border>
             </ControlTemplate>
         </Setter>
@@ -428,5 +444,33 @@
 
     <Style Selector="ScrollBar:vertical:pointerover /template/ Thumb /template/ Border#ThumbVisual">
         <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <Style Selector="ScrollBar:vertical:pointerover /template/ Border#RailVisual">
+        <Setter Property="Opacity" Value="0.5" />
+    </Style>
+
+    <Style Selector="MenuFlyoutPresenter.flush">
+        <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter.flush /template/ Border#LayoutRoot">
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter.flush /template/ ItemsPresenter#PART_ItemsPresenter">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter.flush MenuItem">
+        <Setter Property="Padding" Value="11,8" />
+    </Style>
+
+    <Style Selector="MenuItem.destructive /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource Destructive}" />
+    </Style>
+    <Style Selector="MenuItem.destructive:selected /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource Destructive}" />
+    </Style>
+    <Style Selector="MenuItem.destructive:pressed /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource Destructive}" />
     </Style>
 </Styles>

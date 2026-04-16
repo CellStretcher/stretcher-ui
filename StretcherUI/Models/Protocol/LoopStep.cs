@@ -5,7 +5,7 @@ namespace StretcherUI.Models.Protocol;
 /// <summary>
 ///     Protocol step that repeats a sequence of child steps a fixed number of times.
 /// </summary>
-public class LoopStep : IProtocolStep
+public class LoopStep : ProtocolStep
 {
     /// <summary>
     ///     Number of times <see cref="Children"/> should be executed in sequence.
@@ -15,5 +15,5 @@ public class LoopStep : IProtocolStep
     /// <summary>
     ///     Steps executed in order on each iteration. May contain nested <see cref="LoopStep"/> instances.
     /// </summary>
-    public List<IProtocolStep> Children { get; set; } = [];
+    public List<ProtocolStep> Children { get; set; } = [];
 }

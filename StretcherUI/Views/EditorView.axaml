@@ -1,28 +1,55 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:StretcherUI.ViewModels"
+             xmlns:editor="clr-namespace:StretcherUI.Views.Components.Editor"
+             xmlns:ui="clr-namespace:StretcherUI.Views.Components.UI"
              x:Class="StretcherUI.Views.EditorView"
              x:DataType="vm:EditorViewModel">
-    <Grid Classes="MainContent"
-          Classes.overlay-active="{Binding IsAnyOverlayVisible}"
-          ColumnDefinitions="*,Auto,*" RowDefinitions="*">
-        
-        <!-- Left half: Editor visualization -->
-        <StackPanel Margin="24,16">
-            <TextBlock Classes="Header" Text="Editor" />
-        </StackPanel>
-        
-        <!-- Vertical divider between left and right halves -->
-        <Border Grid.RowSpan="2" Grid.Column="1" Classes="VerticalDivider" />
-        
-        <!-- Right half: Protocols list and Preview -->
-        <Grid Grid.Column="2" ColumnDefinitions="*" RowDefinitions="*,*" Margin="24,16">
-            <StackPanel>
-                <TextBlock Classes="Header" Text="Protocols" />
+    <Panel>
+        <Grid Classes="MainContent"
+              Classes.overlay-active="{Binding IsAnyOverlayVisible}"
+              ColumnDefinitions="*,Auto,*" RowDefinitions="*">
+
+            <!-- Left half: Editor visualization -->
+            <StackPanel Margin="24,16">
+                <Grid ColumnDefinitions="Auto,*, Auto">
+                    <TextBlock Classes="Header" Text="Editor" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding ActiveProtocol.Name, FallbackValue='No protocol selected'}" VerticalAlignment="Center" />
+                </Grid>
             </StackPanel>
-            <StackPanel Grid.Row="1">
-                <TextBlock Classes="Header" Text="Preview" />
-            </StackPanel>
+
+            <!-- Vertical divider between left and right halves -->
+            <Border Grid.RowSpan="2" Grid.Column="1" Classes="VerticalDivider" />
+
+            <!-- Right half: Protocols list and Preview -->
+            <Grid Grid.Column="2" ColumnDefinitions="*" RowDefinitions="*,*" Margin="24,16">
+                <editor:ProtocolListView DataContext="{Binding ProtocolList}" />
+                <StackPanel Grid.Row="1">
+                    <TextBlock Classes="Header" Text="Preview" />
+                </StackPanel>
+            </Grid>
         </Grid>
-    </Grid>
+
+        <ui:ConfirmationOverlayView IsOpen="{Binding IsDeleteConfirmVisible}"
+                                    Title="Delete Protocol?"
+                                    ConfirmText="Delete"
+                                    IsDestructive="True"
+                                    ConfirmCommand="{Binding ConfirmDeleteCommand}"
+                                    CancelCommand="{Binding CancelDeleteCommand}">
+            <ui:ConfirmationOverlayView.Body>
+                <StackPanel Spacing="4">
+                    <TextBlock Foreground="{DynamicResource SecondaryText}"
+                               HorizontalAlignment="Center"
+                               TextWrapping="Wrap"
+                               Text="{Binding PendingDeleteName, StringFormat='&quot;{0}&quot; will be permanently removed from disk.'}" />
+                    <TextBlock Foreground="{DynamicResource SecondaryText}"
+                               HorizontalAlignment="Center"
+                               TextWrapping="Wrap"
+                               Text="This action cannot be undone." />
+                </StackPanel>
+            </ui:ConfirmationOverlayView.Body>
+        </ui:ConfirmationOverlayView>
+
+        <editor:RenameProtocolOverlayView DataContext="{Binding RenameOverlay}" />
+    </Panel>
 </UserControl>

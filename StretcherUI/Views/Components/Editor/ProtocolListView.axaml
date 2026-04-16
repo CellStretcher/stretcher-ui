@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StretcherUI.ViewModels"
+             xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
+             x:DataType="vm:ProtocolListViewModel"
+             x:Class="StretcherUI.Views.Components.Editor.ProtocolListView">
+    <DockPanel>
+        <Grid ColumnDefinitions="Auto,*,Auto" DockPanel.Dock="Top">
+            <TextBlock Classes="Header" Text="Protocols" />
+            <StackPanel Orientation="Horizontal" Grid.Column="2" Spacing="6">
+                <Button Content="New" Classes="NavbarActionButton" Command="{Binding NewCommand}"/>
+                <Button Content="Import" Classes="NavbarActionButton save" Command="{Binding ImportCommand}" />
+            </StackPanel>
+        </Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Protocols}" Margin="0,0,16,0">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ProtocolItemModel">
+                        <Grid ColumnDefinitions="Auto,*,Auto" Margin="0 6 0 0">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6">
+                                <Button Classes="NavbarActionButton"
+                                        Width="28" Height="28" Padding="0"
+                                        BorderThickness="0"
+                                        VerticalAlignment="Center"
+                                        Command="{Binding PreviewCommand}"
+                                        ToolTip.Tip="{Binding Description}"
+                                        ToolTip.ShowDelay="200">
+                                    <iconPacks:PackIconMaterial Kind="Eye" Width="16" Height="16"
+                                                                Foreground="{DynamicResource PrimaryText}" />
+                                </Button>
+                                <TextBlock Text="{Binding Name}" FontSize="14" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                                <Button Classes="NavbarActionButton"
+                                        Width="28" Height="28" Padding="0"
+                                        Cursor="Hand"
+                                        ToolTip.Tip="Open Options">
+                                    <iconPacks:PackIconMaterial Kind="Cog" Width="14" Height="14"
+                                                                Foreground="{DynamicResource PrimaryText}" />
+                                    <Button.Flyout>
+                                        <MenuFlyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="flush">
+                                            <MenuItem Header="Export" Cursor="Hand" Command="{Binding ExportCommand}">
+                                                <MenuItem.Icon>
+                                                    <iconPacks:PackIconMaterial Kind="Export"
+                                                            Foreground="{DynamicResource PrimaryText}" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <Separator Margin="0" Padding="0" HorizontalAlignment="Stretch" />
+                                            <MenuItem Header="Duplicate" Cursor="Hand" Command="{Binding DuplicateCommand}">
+                                                <MenuItem.Icon>
+                                                    <iconPacks:PackIconMaterial Kind="ContentDuplicate"
+                                                            Foreground="{DynamicResource PrimaryText}" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <Separator Margin="0" Padding="0" HorizontalAlignment="Stretch" />
+                                            <MenuItem Header="Rename" Cursor="Hand" Command="{Binding RenameCommand}">
+                                                <MenuItem.Icon>
+                                                    <iconPacks:PackIconMaterial Kind="Pencil"
+                                                            Foreground="{DynamicResource PrimaryText}" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <Separator Margin="0" Padding="0" HorizontalAlignment="Stretch" />
+                                            <MenuItem Header="Delete" Cursor="Hand" Classes="destructive" Command="{Binding DeleteCommand}">
+                                                <MenuItem.Icon>
+                                                    <iconPacks:PackIconMaterial Kind="Delete"
+                                                            Foreground="{DynamicResource Destructive}" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                        </MenuFlyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>
