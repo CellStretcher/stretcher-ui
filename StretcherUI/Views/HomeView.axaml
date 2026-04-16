@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:StretcherUI.ViewModels"
+             xmlns:ui="clr-namespace:StretcherUI.Views.Components.UI"
              x:Class="StretcherUI.Views.HomeView"
              x:DataType="vm:HomeViewModel">
     <Grid>
@@ -40,31 +41,24 @@
         <!-- Setup overlay (resolved via ViewLocator) -->
         <ContentControl Content="{Binding Setup}" />
 
-        <!-- 100% confirmation overlay -->
-        <Border Classes="SettingsBindingOverlay"
-                IsVisible="{Binding Controls.IsHundredPercentConfirmVisible}">
-            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock Classes="SettingsBindingOverlayText"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center"
-                           Text="Set as 100%?" />
-                <TextBlock Foreground="{DynamicResource SecondaryText}"
-                           HorizontalAlignment="Center"
-                           Margin="0,4,0,4"
-                           Text="This will set the current position as the 100% stretch reference point." />
-                <TextBlock Foreground="{DynamicResource SecondaryText}"
-                           HorizontalAlignment="Center"
-                           Margin="0,0,0,24"
-                           Text="Are you sure you want to continue?" />
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12">
-                    <Button Classes="NavbarActionButton"
-                            Command="{Binding Controls.CancelSetHundredPercentCommand}"
-                            Content="Cancel" />
-                    <Button Classes="NavbarActionButton DangerConfirm"
-                            Command="{Binding Controls.ConfirmSetHundredPercentCommand}"
-                            Content="Continue" />
+        <ui:ConfirmationOverlayView IsOpen="{Binding Controls.IsHundredPercentConfirmVisible}"
+                                    Title="Set as 100%?"
+                                    ConfirmText="Continue"
+                                    IsDestructive="True"
+                                    ConfirmCommand="{Binding Controls.ConfirmSetHundredPercentCommand}"
+                                    CancelCommand="{Binding Controls.CancelSetHundredPercentCommand}">
+            <ui:ConfirmationOverlayView.Body>
+                <StackPanel Spacing="4">
+                    <TextBlock Foreground="{DynamicResource SecondaryText}"
+                               HorizontalAlignment="Center"
+                               TextWrapping="Wrap"
+                               Text="This will set the current position as the 100% stretch reference point." />
+                    <TextBlock Foreground="{DynamicResource SecondaryText}"
+                               HorizontalAlignment="Center"
+                               TextWrapping="Wrap"
+                               Text="Are you sure you want to continue?" />
                 </StackPanel>
-            </StackPanel>
-        </Border>
+            </ui:ConfirmationOverlayView.Body>
+        </ui:ConfirmationOverlayView>
     </Grid>
 </UserControl>
