@@ -1,11 +1,13 @@
 using System;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.Input;
+using Serilog;
 using StretcherUI.Models;
 using StretcherUI.Models.Protocol;
 
@@ -125,7 +127,15 @@ public class ProtocolListViewModel : ViewModelBase
         if (files.Count == 0) return;
 
         var countBefore = _appContext.ProtocolManager.Protocols.Count;
-        _appContext.ProtocolManager.LoadProtocol(files[0].Path.LocalPath);
+        try
+        {
+            _appContext.ProtocolManager.LoadProtocol(files[0].Path.LocalPath);
+        }
+        catch (InvalidDataException e)
+        {
+            Log.Warning(e, "Failed to import protocol from {Path}.", files[0].Path.LocalPath);
+            return;
+        }
 
         if (_appContext.ProtocolManager.Protocols.Count > countBefore)
         {
