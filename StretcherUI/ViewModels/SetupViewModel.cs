@@ -407,12 +407,13 @@ public sealed class SetupViewModel : ViewModelBase
     /// </summary>
     private async Task MoveToAlignPositionAsync()
     {
+        var config = _appContext.StretcherConfigManager.StretcherConfig;
         await Task.Run(() =>
         {
             _appContext.Stretcher.GoTo(new MotorPositions(
                 4825,
                 4825,
-                900
+                (int)Math.Round((config.YMin + config.YMax) / 2.0)
             ), Time.FromSpeedPercentage(100));
         });
     }
