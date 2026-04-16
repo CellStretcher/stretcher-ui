@@ -99,6 +99,23 @@ public class ProtocolManager
     }
 
     /// <summary>
+    ///     Saves <paramref name="protocol" /> to the managed protocols directory, deriving the
+    ///     filename from its <see cref="Protocol.Name" />. Use this overload for protocols that
+    ///     live entirely under this manager (e.g. newly created or duplicated protocols);
+    ///     callers that need to write to an arbitrary location should use
+    ///     <see cref="SaveProtocol(Protocol, string)" />.
+    /// </summary>
+    /// <param name="protocol">The protocol to persist.</param>
+    /// <exception cref="ArgumentException">
+    ///     Propagated from <see cref="SaveProtocol(Protocol, string)" /> — see its docs for the conditions.
+    /// </exception>
+    public void SaveProtocol(Protocol protocol)
+    {
+        var path = Path.Combine(_path, protocol.Name + ".json");
+        SaveProtocol(protocol, path);
+    }
+
+    /// <summary>
     ///     Serializes the given <paramref name="protocol" />, validates it against
     ///     <see cref="ProtocolSchema" />, writes it to <paramref name="path" />, and ensures the
     ///     protocol is tracked in <see cref="Protocols" />.
