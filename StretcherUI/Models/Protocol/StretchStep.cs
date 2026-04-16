@@ -15,4 +15,9 @@ public class StretchStep : ProtocolStep
     ///     Must be non-negative; a value of zero means move as quickly as the hardware allows.
     /// </summary>
     public int Duration { get; set; }
+
+    /// <summary>
+    ///     Whether this step should be driven in balanced-stretching mode.
+    /// </summary>
+    public bool IsBalancedStretching { get; set; }
 }
