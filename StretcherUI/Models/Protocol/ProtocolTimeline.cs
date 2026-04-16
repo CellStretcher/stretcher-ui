@@ -65,7 +65,9 @@ public static class ProtocolTimeline
 
                 case LoopStep l:
                     for (var i = 0; i < l.Iterations; i++)
+                    {
                         AppendSteps(l.Children, points, state);
+                    }
                     break;
 
                 default:
