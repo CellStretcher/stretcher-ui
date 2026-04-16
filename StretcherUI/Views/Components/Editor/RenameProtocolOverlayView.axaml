@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:StretcherUI.ViewModels"
+             x:Class="StretcherUI.Views.Components.Editor.RenameProtocolOverlayView"
+             x:DataType="vm:RenameProtocolOverlayViewModel">
+    <Border Classes="SettingsBindingOverlay"
+            IsVisible="{Binding IsVisible}">
+        <Border Classes="RenameDialog"
+                HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel Spacing="14" Width="420">
+                <TextBlock Classes="Header" FontSize="22" Text="Rename Protocol" />
+
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Title" FontSize="13" Opacity="0.7" />
+                    <TextBox Text="{Binding DraftName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Description" FontSize="13" Opacity="0.7" />
+                    <TextBox Text="{Binding DraftDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             MinHeight="88" />
+                </StackPanel>
+
+                <TextBlock Text="{Binding ErrorMessage}"
+                           Foreground="{DynamicResource Destructive}"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                    <Button Content="Cancel"
+                            Classes="NavbarActionButton"
+                            Command="{Binding CancelCommand}" />
+                    <Button Content="Apply"
+                            Classes="NavbarActionButton save"
+                            Command="{Binding ApplyCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Border>
+</UserControl>
