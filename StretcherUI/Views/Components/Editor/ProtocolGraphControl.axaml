@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
+             x:Class="StretcherUI.Views.Components.Editor.ProtocolGraphControl">
+    <Grid>
+        <lvc:CartesianChart Name="Chart"
+                            ZoomMode="X"
+                            AnimationsSpeed="0:0:0.3" />
+        <TextBlock Name="Placeholder"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   Foreground="{DynamicResource SecondaryText}"
+                   FontSize="14" />
+    </Grid>
+</UserControl>
