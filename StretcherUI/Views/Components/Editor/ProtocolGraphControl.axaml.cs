@@ -101,27 +101,78 @@ public partial class ProtocolGraphControl : UserControl
             }
         ];
 
-        Chart.XAxes =
-        [
-            new Axis
-            {
-                Labeler = value => value < 1000 ? $"{value:0} ms" : $"{value / 1000:0.#} s",
-                LabelsPaint = new SolidColorPaint(secondary),
-                TextSize = 11,
-                SeparatorsPaint = new SolidColorPaint(border) { StrokeThickness = 1 }
-            }
-        ];
+        var xAxis = new Axis
+        {
+            Labeler = value => value < 1000 ? $"{value:0} ms" : $"{value / 1000:0.#} s",
+            LabelsPaint = new SolidColorPaint(secondary),
+            TextSize = 11,
+            SeparatorsPaint = new SolidColorPaint(border) { StrokeThickness = 1 }
+        };
 
-        Chart.YAxes =
-        [
-            new Axis
-            {
-                Labeler = value => $"{value:0.#} %",
-                LabelsPaint = new SolidColorPaint(secondary),
-                TextSize = 11,
-                SeparatorsPaint = new SolidColorPaint(border) { StrokeThickness = 1 }
-            }
-        ];
+        var yAxis = new Axis
+        {
+            Labeler = value => $"{value:0.#} %",
+            LabelsPaint = new SolidColorPaint(secondary),
+            TextSize = 11,
+            SeparatorsPaint = new SolidColorPaint(border) { StrokeThickness = 1 }
+        };
+
+        Chart.XAxes = [xAxis];
+        Chart.YAxes = [yAxis];
+
+        // Fit Y to the full data range initially, then keep it fitted to the visible
+        // X window on every zoom/pan. Without this, LiveCharts' auto-scaler collapses
+        // the Y axis when the visible subset shares one stretch amount (zero range).
+        ApplyYLimitsForVisibleRange(xAxis, yAxis, points);
+        xAxis.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(Axis.MinLimit) or nameof(Axis.MaxLimit))
+                ApplyYLimitsForVisibleRange(xAxis, yAxis, points);
+        };
+    }
+
+    /// <summary>
+    ///     Computes Y-axis bounds from the segments overlapping the X axis' current visible
+    ///     range and assigns them to <paramref name="yAxis" />. Falls back to the full data
+    ///     range when no X zoom is active. Enforces a minimum span and adds 10 % padding so
+    ///     a flat (constant-amount) visible segment stays centered and visible.
+    /// </summary>
+    private static void ApplyYLimitsForVisibleRange(
+        Axis xAxis,
+        Axis yAxis,
+        IReadOnlyList<TimelinePoint> points)
+    {
+        var xMin = xAxis.MinLimit ?? double.NegativeInfinity;
+        var xMax = xAxis.MaxLimit ?? double.PositiveInfinity;
+
+        var minA = double.PositiveInfinity;
+        var maxA = double.NegativeInfinity;
+        for (var i = 0; i < points.Count - 1; i++)
+        {
+            var a = points[i];
+            var b = points[i + 1];
+            if (a.TimeMs > xMax || b.TimeMs < xMin) continue;
+            if (a.Amount < minA) minA = a.Amount;
+            if (a.Amount > maxA) maxA = a.Amount;
+            if (b.Amount < minA) minA = b.Amount;
+            if (b.Amount > maxA) maxA = b.Amount;
+        }
+
+        if (double.IsPositiveInfinity(minA)) return;
+
+        const double minSpan = 10.0;
+        const double paddingRatio = 0.1;
+        var span = maxA - minA;
+        if (span < minSpan)
+        {
+            var center = (minA + maxA) / 2.0;
+            minA = center - minSpan / 2.0;
+            maxA = center + minSpan / 2.0;
+            span = minSpan;
+        }
+        var padding = span * paddingRatio;
+        yAxis.MinLimit = minA - padding;
+        yAxis.MaxLimit = maxA + padding;
     }
 
     /// <summary>
