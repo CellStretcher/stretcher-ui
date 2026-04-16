@@ -9,4 +9,10 @@ public class StretchStep : ProtocolStep
     ///     Target value to stretch/contract in percent.
     /// </summary>
     public double Amount { get; set; }
+
+    /// <summary>
+    ///     Length of the ramp from the current position to <see cref="Amount"/>, in milliseconds.
+    ///     Must be non-negative; a value of zero means move as quickly as the hardware allows.
+    /// </summary>
+    public int Duration { get; set; }
 }

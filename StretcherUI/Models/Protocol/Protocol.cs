@@ -50,7 +50,7 @@ public class Protocol
     /// </exception>
     private static ProtocolStep CloneStep(ProtocolStep step) => step switch
     {
-        StretchStep s => new StretchStep { Amount = s.Amount },
+        StretchStep s => new StretchStep { Amount = s.Amount, Duration = s.Duration },
         WaitStep w => new WaitStep { Duration = w.Duration },
         LoopStep l => new LoopStep
         {
