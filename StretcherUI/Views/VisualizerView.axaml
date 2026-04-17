@@ -1,0 +1,168 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:StretcherUI.ViewModels"
+             x:Class="StretcherUI.Views.VisualizerView"
+             x:DataType="vm:VisualizerViewModel">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <TextBlock Grid.Row="0" Classes="Header" Text="Stretcher" />
+
+        <Viewbox Grid.Row="1" Stretch="Uniform"
+                 HorizontalAlignment="Center" VerticalAlignment="Top"
+                 Margin="0,16,0,0">
+            <Canvas Width="{Binding CanvasWidth}" Height="{Binding CanvasHeight}">
+
+                <!-- Static body: top bar -->
+                <Rectangle Canvas.Left="0" Canvas.Top="0"
+                           Width="{Binding TopBarWidth}" Height="{Binding TopBarHeight}"
+                           Fill="{DynamicResource Accent}" />
+
+                <!-- Static body: pill track inside top bar -->
+                <Rectangle Canvas.Left="{Binding PillLeft}"
+                           Canvas.Top="{Binding PillTop}"
+                           Width="{Binding PillWidth}"
+                           Height="{Binding PillHeight}"
+                           Fill="#BDBDBD"
+                           RadiusX="12" RadiusY="12" />
+
+                <!-- Left mount cap (slides inside pill) -->
+                <Rectangle Canvas.Left="{Binding LeftMountCapX}"
+                           Canvas.Top="{Binding MountCapY}"
+                           Width="{Binding MountCapHeight}"
+                           Height="{Binding MountCapHeight}"
+                           Fill="{DynamicResource Accent}"
+                           RadiusX="2" RadiusY="2" />
+
+                <!-- Right mount cap (slides inside pill) -->
+                <Rectangle Canvas.Left="{Binding RightMountCapX}"
+                           Canvas.Top="{Binding MountCapY}"
+                           Width="{Binding MountCapHeight}"
+                           Height="{Binding MountCapHeight}"
+                           Fill="{DynamicResource Accent}"
+                           RadiusX="2" RadiusY="2" />
+
+                <!-- Left arm stem -->
+                <Rectangle Canvas.Left="{Binding LeftArmStemX}"
+                           Canvas.Top="{Binding StemTopY}"
+                           Width="{Binding StemWidth}"
+                           Height="{Binding StemHeight}"
+                           Fill="#BDBDBD" />
+
+                <!-- Right arm stem -->
+                <Rectangle Canvas.Left="{Binding RightArmStemX}"
+                           Canvas.Top="{Binding StemTopY}"
+                           Width="{Binding StemWidth}"
+                           Height="{Binding StemHeight}"
+                           Fill="#BDBDBD" />
+
+                <!-- Left motor block -->
+                <Rectangle Canvas.Left="{Binding LeftArmBlockX}"
+                           Canvas.Top="{Binding ArmBlockY}"
+                           Width="{Binding BracketWidth}"
+                           Height="{Binding BracketHeight}"
+                           Fill="{DynamicResource Accent}"
+                           RadiusX="3" RadiusY="3" />
+
+                <!-- Right motor block -->
+                <Rectangle Canvas.Left="{Binding RightArmBlockX}"
+                           Canvas.Top="{Binding ArmBlockY}"
+                           Width="{Binding BracketWidth}"
+                           Height="{Binding BracketHeight}"
+                           Fill="{DynamicResource Accent}"
+                           RadiusX="3" RadiusY="3" />
+
+                <!-- Membrane between blocks -->
+                <Rectangle Canvas.Left="{Binding MembraneX}"
+                           Canvas.Top="{Binding MembraneY}"
+                           Width="{Binding MembraneWidth}"
+                           Height="{Binding MembraneHeight}"
+                           Fill="#D0D0D0"/>
+
+                <!-- Membrane center "+" marker -->
+                <Canvas Canvas.Left="{Binding CrosshairX}"
+                        Canvas.Top="{Binding CrosshairY}">
+                    <!-- vertical line -->
+                    <Rectangle Width="{Binding CrossHairThickness}"
+                               Height="{Binding CrossHairLength}"
+                               Fill="Black"
+                               Canvas.Left="{Binding CrossHairThicknessOffset}"
+                               Canvas.Top="{Binding CrossHairLengthOffset}" />
+                    <!-- horizontal line -->
+                    <Rectangle Width="{Binding CrossHairLength}"
+                               Height="{Binding CrossHairThickness}"
+                               Fill="Black"
+                               Canvas.Left="{Binding CrossHairLengthOffset}"
+                               Canvas.Top="{Binding CrossHairThicknessOffset}" />
+                </Canvas>
+
+                <!-- Measurement line -->
+                <Rectangle Canvas.Left="{Binding MembraneX}"
+                           Canvas.Top="{Binding MeasurementLineY}"
+                           Width="{Binding MembraneWidth}"
+                           Height="{Binding MeasurementLineThickness}"
+                           Fill="{DynamicResource PrimaryText}" />
+                <!-- Left end cap -->
+                <Rectangle Canvas.Left="{Binding MembraneX}"
+                           Canvas.Top="{Binding MeasurementCapY}"
+                           Width="{Binding MeasurementLineThickness}"
+                           Height="{Binding MeasurementLineCapHeight}"
+                           Fill="{DynamicResource PrimaryText}" />
+                <!-- Right end cap -->
+                <Rectangle Canvas.Left="{Binding MeasurementEndCapX}"
+                           Canvas.Top="{Binding MeasurementCapY}"
+                           Width="{Binding MeasurementLineThickness}"
+                           Height="{Binding MeasurementLineCapHeight}"
+                           Fill="{DynamicResource PrimaryText}" />
+
+                <!-- Stretch labels -->
+                <TextBlock Canvas.Left="{Binding LabelBlockLeftX}"
+                           Canvas.Top="{Binding PercentageLabelY}"
+                           Width="{Binding LabelWidth}"
+                           TextAlignment="Center"
+                           Foreground="{DynamicResource PrimaryText}"
+                           FontSize="16"
+                           Text="{Binding StretchPercentageDisplay}" />
+                <TextBlock Canvas.Left="{Binding LabelBlockLeftX}"
+                           Canvas.Top="{Binding MillimetersLabelY}"
+                           Width="{Binding LabelWidth}"
+                           TextAlignment="Center"
+                           Foreground="{DynamicResource PrimaryText}"
+                           FontSize="16"
+                           Text="{Binding StretchMillimetersDisplay}" />
+
+            </Canvas>
+        </Viewbox>
+
+        <!-- Motor position readouts, below the sketch -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal"
+                    HorizontalAlignment="Center" Spacing="24"
+                    Margin="0,12,0,0">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="Motor Y:" Foreground="{DynamicResource SecondaryText}" FontSize="13" />
+                <TextBlock Text="{Binding MotorY}"
+                           Foreground="{DynamicResource PrimaryText}"
+                           FontSize="13"
+                           MinWidth="40"
+                           TextAlignment="Right"
+                           />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="Motor Left X:" Foreground="{DynamicResource SecondaryText}" FontSize="13" />
+                <TextBlock Text="{Binding MotorLeftX}"
+                           Foreground="{DynamicResource PrimaryText}"
+                           FontSize="13"
+                           MinWidth="40"
+                           TextAlignment="Right"
+                           />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="Motor Right X:" Foreground="{DynamicResource SecondaryText}" FontSize="13" />
+                <TextBlock Text="{Binding MotorRightX}"
+                           Foreground="{DynamicResource PrimaryText}"
+                           FontSize="13"
+                           MinWidth="40"
+                           TextAlignment="Right"
+                           />
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</UserControl>

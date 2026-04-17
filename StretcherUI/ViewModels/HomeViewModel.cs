@@ -26,14 +26,20 @@ public sealed class HomeViewModel : ViewModelBase
         AppContext = appContext;
         Setup = new SetupViewModel(appContext);
         Controls = new ControlsViewModel(appContext);
+        Visualizer = new VisualizerViewModel(appContext);
 
         Setup.PropertyChanged += OnChildPropertyChanged;
         Controls.PropertyChanged += OnChildPropertyChanged;
 
         appContext.Stretcher.DataUpdateHandler += Setup.UpdateStatus;
+        appContext.Stretcher.DataUpdateHandler += Visualizer.UpdateStatus;
 
         _pollTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
-        _pollTimer.Tick += (_, _) => Setup.UpdateStatus();
+        _pollTimer.Tick += (_, _) =>
+        {
+            Setup.UpdateStatus();
+            Visualizer.UpdateStatus();
+        };
         _pollTimer.Start();
     }
 
@@ -51,6 +57,11 @@ public sealed class HomeViewModel : ViewModelBase
     ///     Child view model for the controls section.
     /// </summary>
     public ControlsViewModel Controls { get; }
+
+    /// <summary>
+    ///     Child view model for the top-left stretcher visualization.
+    /// </summary>
+    public VisualizerViewModel Visualizer { get; }
 
     /// <summary>
     ///     True when any overlay is visible. Used to apply the blur effect to main content.
