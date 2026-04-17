@@ -27,11 +27,22 @@ public abstract class StepItemViewModel : ViewModelBase
     ///     Re-raises the editor's <c>ActiveProtocol</c> change notification so bindings that
     ///     depend on the protocol's nested state (e.g. the preview graph) rebuild, and marks
     ///     the active protocol as dirty so Apply/Restore become enabled. Call after mutating
-    ///     the underlying <see cref="ProtocolStep" /> in a property setter.
+    ///     the underlying <see cref="ProtocolStep" /> in a property setter when the edit
+    ///     affects what the preview graph renders.
     /// </summary>
     protected void NotifyProtocolMutated()
     {
         _editor.NotifyActiveProtocolChanged();
+        _editor.MarkActiveProtocolDirty();
+    }
+
+    /// <summary>
+    ///     Marks the active protocol as dirty without triggering a graph rebuild. Use for
+    ///     edits to fields the preview graph doesn't visualize (e.g. a step's balanced-stretch
+    ///     toggle), so Apply/Restore light up but the graph doesn't re-render.
+    /// </summary>
+    protected void MarkDirty()
+    {
         _editor.MarkActiveProtocolDirty();
     }
 
