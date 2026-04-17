@@ -43,7 +43,7 @@ public class ProtocolEditorViewModel : ViewModelBase
         _editor = editor;
         Steps = [];
         _editor.PropertyChanged += OnEditorPropertyChanged;
-        Rebuild();
+        RebuildFromActiveProtocol();
     }
 
     /// <summary>
@@ -83,14 +83,18 @@ public class ProtocolEditorViewModel : ViewModelBase
     {
         if (e.PropertyName != nameof(EditorViewModel.ActiveProtocol)) return;
         if (ReferenceEquals(_editor.ActiveProtocol, _lastProtocol)) return;
-        Rebuild();
+        RebuildFromActiveProtocol();
     }
 
     /// <summary>
     ///     Refreshes <see cref="Steps"/> and <see cref="PlaceholderMessage"/> from the
-    ///     editor's current active protocol.
+    ///     editor's current active protocol. Exposed publicly so
+    ///     <see cref="EditorViewModel"/>'s Restore path can force a rebuild after swapping
+    ///     the protocol's <see cref="Protocol.Steps"/> list in place — that mutation keeps
+    ///     the same <see cref="Protocol"/> reference, so the normal property-change path
+    ///     skips the rebuild via its ref-equality guard.
     /// </summary>
-    private void Rebuild()
+    public void RebuildFromActiveProtocol()
     {
         Steps.Clear();
         var protocol = _editor.ActiveProtocol;

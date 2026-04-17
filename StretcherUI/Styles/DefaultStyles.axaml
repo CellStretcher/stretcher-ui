@@ -297,6 +297,54 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Destructive}" />
     </Style>
 
+    <Style Selector="Border.ProtocolListItem">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="4,2" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+
+    <Style Selector="Border.ProtocolListItem:pointerover">
+        <Setter Property="Background" Value="#14FFFFFF" />
+    </Style>
+
+    <Style Selector="Border.ProtocolListItem.active">
+        <Setter Property="Background" Value="#1FFFFFFF" />
+    </Style>
+
+    <Style Selector="Button.ProtocolRowAction">
+        <Style.Resources>
+            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="ButtonBackgroundPressed">#28FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="PrimaryText" />
+            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="PrimaryText" />
+        </Style.Resources>
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
+    </Style>
+
+    <Style Selector="Button.ProtocolRowAction:pointerover">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
+    <Style Selector="Button.ProtocolRowAction:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
+    <Style Selector="Button.ProtocolRowAction:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
     <Style Selector="RepeatButton.NavbarActionButton">
         <Style.Resources>
             <SolidColorBrush x:Key="RepeatButtonBackgroundPointerOver">#1FFFFFFF</SolidColorBrush>

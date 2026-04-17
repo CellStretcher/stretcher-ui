@@ -25,12 +25,14 @@ public abstract class StepItemViewModel : ViewModelBase
 
     /// <summary>
     ///     Re-raises the editor's <c>ActiveProtocol</c> change notification so bindings that
-    ///     depend on the protocol's nested state (e.g. the preview graph) rebuild. Call after
-    ///     mutating the underlying <see cref="ProtocolStep" /> in a property setter.
+    ///     depend on the protocol's nested state (e.g. the preview graph) rebuild, and marks
+    ///     the active protocol as dirty so Apply/Restore become enabled. Call after mutating
+    ///     the underlying <see cref="ProtocolStep" /> in a property setter.
     /// </summary>
     protected void NotifyProtocolMutated()
     {
         _editor.NotifyActiveProtocolChanged();
+        _editor.MarkActiveProtocolDirty();
     }
 
     /// <summary>
