@@ -1,0 +1,32 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:StretcherUI.ViewModels"
+             x:DataType="vm:ProtocolEditorViewModel"
+             x:Class="StretcherUI.Views.Components.Editor.ProtocolEditorView">
+    <DockPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8" DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Border Classes="StepBlock Loop">
+                <TextBlock Text="Loop"/>
+            </Border>
+            <Border Classes="StepBlock Stretch">
+                <TextBlock Text="Stretch"/>
+            </Border>
+            <Border Classes="StepBlock Wait">
+                <TextBlock Text="Wait"/>
+            </Border>
+        </StackPanel>
+
+        <ScrollViewer Name="EditorScroll"
+                      VerticalScrollBarVisibility="Visible"
+                      HorizontalScrollBarVisibility="Disabled">
+            <Border HorizontalAlignment="Stretch"
+                    BorderBrush="{DynamicResource Border}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Margin="0,0,16,0"
+                    MinHeight="{Binding #EditorScroll.Viewport.Height}">
+                <!-- Editor content -->
+            </Border>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>
