@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:StretcherUI.ViewModels"
+             xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
+             x:DataType="vm:StretchItemViewModel"
+             x:Class="StretcherUI.Views.Components.Editor.StretchItemView">
+    <Border Width="460"
+            HorizontalAlignment="Left"
+            Background="#007848"
+            CornerRadius="6"
+            Padding="14,8">
+        <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Text="Stretch" Width="60"
+                           Foreground="White"
+                           VerticalAlignment="Center"/>
+                <Rectangle Width="1" Height="24" Fill="White" Opacity="0.5"
+                           Margin="0,0,8,0" VerticalAlignment="Center"/>
+                <iconPacks:PackIconMaterial Kind="ScaleBalance" Width="16" Height="16"
+                                            Foreground="White"
+                                            VerticalAlignment="Center"/>
+                <ToggleSwitch Classes="GeneralToggle" VerticalAlignment="Center"
+                              IsChecked="{Binding IsBalancedStretching, FallbackValue=False}"
+                              OnContent="" OffContent=""
+                              Margin="0,-4,0,-4"
+                              ToolTip.Tip="Whether balanced stretching mode is enabled."
+                              ToolTip.ShowDelay="200"/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                <iconPacks:PackIconMaterial Kind="ArrowExpandHorizontal" Width="16" Height="16"
+                                            Foreground="White"
+                                            VerticalAlignment="Center"/>
+                <TextBox Width="72" VerticalAlignment="Center"
+                         Text="{Binding Amount, FallbackValue=100}"
+                         ToolTip.Tip="Target stretch amount that will be reached at the end of the duration."
+                         ToolTip.ShowDelay="200">
+                    <TextBox.InnerRightContent>
+                        <TextBlock Classes="UnitLabel" Text="%"/>
+                    </TextBox.InnerRightContent>
+                </TextBox>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <iconPacks:PackIconMaterial Kind="TimerOutline" Width="16" Height="16"
+                                            Foreground="White"
+                                            VerticalAlignment="Center"/>
+                <TextBox Width="88" VerticalAlignment="Center"
+                         Text="{Binding Duration, FallbackValue=1000}"
+                         ToolTip.Tip="Duration from the current position to the target amount."
+                         ToolTip.ShowDelay="200">
+                    <TextBox.InnerRightContent>
+                        <TextBlock Classes="UnitLabel" Text="ms"/>
+                    </TextBox.InnerRightContent>
+                </TextBox>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

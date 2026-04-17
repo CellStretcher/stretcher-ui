@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:StretcherUI.ViewModels"
+             xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
+             x:DataType="vm:WaitItemViewModel"
+             x:Class="StretcherUI.Views.Components.Editor.WaitItemView">
+    <Border Width="460"
+            HorizontalAlignment="Left"
+            Background="#FF6200"
+            CornerRadius="6"
+            Padding="14,8">
+        <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Text="Wait" Width="60"
+                           Foreground="White"
+                           VerticalAlignment="Center"/>
+                <Rectangle Width="1" Height="24" Fill="White" Opacity="0.5"
+                           Margin="0,0,8,0" VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <iconPacks:PackIconMaterial Kind="TimerOutline" Width="16" Height="16"
+                                            Foreground="White"
+                                            VerticalAlignment="Center"/>
+                <TextBox Width="88" VerticalAlignment="Center"
+                         Text="{Binding Duration, FallbackValue=1000}"
+                         ToolTip.Tip="The duration of the pause before the next step runs."
+                         ToolTip.ShowDelay="200">
+                    <TextBox.InnerRightContent>
+                        <TextBlock Classes="UnitLabel" Text="ms"/>
+                    </TextBox.InnerRightContent>
+                </TextBox>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>
