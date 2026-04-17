@@ -24,9 +24,12 @@
             <!-- Right half: Protocols list and Preview -->
             <Grid Grid.Column="2" ColumnDefinitions="*" RowDefinitions="*,*" Margin="24,16">
                 <editor:ProtocolListView DataContext="{Binding ProtocolList}" />
-                <StackPanel Grid.Row="1">
-                    <TextBlock Classes="Header" Text="Preview" />
-                </StackPanel>
+                <Grid Grid.Row="1" RowDefinitions="Auto,*" ColumnDefinitions="*">
+                    <TextBlock Grid.Row="0" Classes="Header" Text="Preview" />
+                    <editor:ProtocolGraphControl Grid.Row="1"
+                                                 Margin="0,12,0,0"
+                                                 Points="{Binding Visualization.Points}" />
+                </Grid>
             </Grid>
         </Grid>
 

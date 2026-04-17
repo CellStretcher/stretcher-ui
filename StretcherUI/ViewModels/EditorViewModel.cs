@@ -46,6 +46,7 @@ public sealed class EditorViewModel : ViewModelBase
         ConfirmDeleteCommand = new RelayCommand(ConfirmDelete);
         CancelDeleteCommand = new RelayCommand(CancelDelete);
         ProtocolList = new ProtocolListViewModel(appContext, this);
+        Visualization = new ProtocolVisualizationViewModel(this);
     }
 
     /// <summary>
@@ -57,6 +58,11 @@ public sealed class EditorViewModel : ViewModelBase
     ///     The protocol list shown in the left pane of the editor.
     /// </summary>
     public ProtocolListViewModel ProtocolList { get; }
+
+    /// <summary>
+    ///     Flattened timeline of the active protocol, bound by the bottom-left graph.
+    /// </summary>
+    public ProtocolVisualizationViewModel Visualization { get; }
 
     /// <summary>
     ///     The rename overlay shown on top of the editor when renaming a protocol.
