@@ -79,8 +79,7 @@ public partial class ProtocolGraphControl : UserControl
             return;
         }
 
-        Placeholder.IsVisible = false;
-        Chart.IsVisible = true;
+        PlaceholderOverlay.IsVisible = false;
 
         var primary = GetColor("PrimaryText", SKColors.White);
         var border = GetColor("Border", SKColors.Gray);
@@ -176,13 +175,16 @@ public partial class ProtocolGraphControl : UserControl
     }
 
     /// <summary>
-    ///     Hides the chart and shows <paramref name="message" /> centered in the control.
+    ///     Shows <paramref name="message" /> centered over the chart. The chart control
+    ///     itself stays in the layout tree so it receives measure/arrange passes even while
+    ///     hidden — flipping its <c>IsVisible</c> the first time data arrives leaves
+    ///     LiveCharts without a valid render size and the graph fails to appear on the
+    ///     first selection. The opaque overlay is the visibility toggle instead.
     /// </summary>
     /// <param name="message">Text to display instead of the graph.</param>
     private void ShowPlaceholder(string message)
     {
-        Chart.IsVisible = false;
-        Placeholder.IsVisible = true;
+        PlaceholderOverlay.IsVisible = true;
         Placeholder.Text = message;
     }
 

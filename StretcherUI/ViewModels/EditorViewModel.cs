@@ -47,7 +47,7 @@ public sealed class EditorViewModel : ViewModelBase
         CancelDeleteCommand = new RelayCommand(CancelDelete);
         ProtocolList = new ProtocolListViewModel(appContext, this);
         Visualization = new ProtocolVisualizationViewModel(this);
-        ProtocolEditorViewModel = new ProtocolEditorViewModel(appContext);
+        ProtocolEditorViewModel = new ProtocolEditorViewModel(this);
     }
 
     /// <summary>

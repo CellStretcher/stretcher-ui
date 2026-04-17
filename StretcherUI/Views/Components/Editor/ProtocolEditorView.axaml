@@ -1,8 +1,20 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:StretcherUI.ViewModels"
+             xmlns:editor="clr-namespace:StretcherUI.Views.Components.Editor"
              x:DataType="vm:ProtocolEditorViewModel"
              x:Class="StretcherUI.Views.Components.Editor.ProtocolEditorView">
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:LoopItemViewModel">
+            <editor:LoopItemView/>
+        </DataTemplate>
+        <DataTemplate DataType="vm:StretchItemViewModel">
+            <editor:StretchItemView/>
+        </DataTemplate>
+        <DataTemplate DataType="vm:WaitItemViewModel">
+            <editor:WaitItemView/>
+        </DataTemplate>
+    </UserControl.DataTemplates>
     <DockPanel>
         <StackPanel Orientation="Horizontal" Spacing="8" DockPanel.Dock="Top" Margin="0,0,0,12">
             <Border Classes="StepBlock Loop">
@@ -24,8 +36,25 @@
                     BorderThickness="1"
                     CornerRadius="8"
                     Margin="0,0,16,0"
+                    Padding="8"
                     MinHeight="{Binding #EditorScroll.Viewport.Height}">
-                <!-- Editor content -->
+                <Grid>
+                    <ItemsControl ItemsSource="{Binding Steps}"
+                                  IsVisible="{Binding !ShowPlaceholder}"
+                                  HorizontalAlignment="Left">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Vertical" Spacing="8"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <TextBlock IsVisible="{Binding ShowPlaceholder}"
+                               Text="{Binding PlaceholderMessage}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource SecondaryText}"
+                               FontSize="14"/>
+                </Grid>
             </Border>
         </ScrollViewer>
     </DockPanel>

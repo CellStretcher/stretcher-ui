@@ -16,10 +16,9 @@
             <editor:WaitItemView/>
         </DataTemplate>
     </UserControl.DataTemplates>
-    <Grid Width="480"
-          HorizontalAlignment="Left"
+    <Grid HorizontalAlignment="Left"
           RowDefinitions="Auto,*,Auto"
-          ColumnDefinitions="Auto,*">
+          ColumnDefinitions="Auto,Auto">
 
         <!-- Top arm: header with label and iteration count -->
         <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2"
@@ -59,7 +58,7 @@
         <!-- Body: nested child steps -->
         <Border Grid.Row="1" Grid.Column="1"
                 MinHeight="100"
-                Padding="12">
+                Padding="12,12,0,12">
             <ItemsControl ItemsSource="{Binding Children}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
