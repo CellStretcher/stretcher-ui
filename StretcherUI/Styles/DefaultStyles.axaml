@@ -473,4 +473,39 @@
     <Style Selector="MenuItem.destructive:pressed /template/ ContentPresenter#PART_HeaderPresenter">
         <Setter Property="Foreground" Value="{DynamicResource Destructive}" />
     </Style>
+
+    <Style Selector="Border.StepBlock">
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="14,8" />
+        <Setter Property="MinWidth" Value="72" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Border.StepBlock TextBlock">
+        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Border.StepBlock.Loop">
+        <Setter Property="Background" Value="#2A46FF" />
+    </Style>
+    <Style Selector="Border.StepBlock.Loop:pointerover">
+        <Setter Property="Background" Value="#4664FF" />
+    </Style>
+
+    <Style Selector="Border.StepBlock.Stretch">
+        <Setter Property="Background" Value="#007848" />
+    </Style>
+    <Style Selector="Border.StepBlock.Stretch:pointerover">
+        <Setter Property="Background" Value="#1F9464" />
+    </Style>
+
+    <Style Selector="Border.StepBlock.Wait">
+        <Setter Property="Background" Value="#FF6200" />
+    </Style>
+    <Style Selector="Border.StepBlock.Wait:pointerover">
+        <Setter Property="Background" Value="#FF8A33" />
+    </Style>
 </Styles>

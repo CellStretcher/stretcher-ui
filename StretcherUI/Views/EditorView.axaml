@@ -11,12 +11,13 @@
               ColumnDefinitions="*,Auto,*" RowDefinitions="*">
 
             <!-- Left half: Editor visualization -->
-            <StackPanel Margin="24,16">
-                <Grid ColumnDefinitions="Auto,*, Auto">
+            <DockPanel Margin="24,16">
+                <Grid ColumnDefinitions="Auto,*, Auto" DockPanel.Dock="Top">
                     <TextBlock Classes="Header" Text="Editor" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="2" Text="{Binding ActiveProtocol.Name, FallbackValue='No protocol selected'}" VerticalAlignment="Center" />
                 </Grid>
-            </StackPanel>
+                <editor:ProtocolEditorView DataContext="{Binding ProtocolEditorViewModel}" Margin="0 10 0 0"/>
+            </DockPanel>
 
             <!-- Vertical divider between left and right halves -->
             <Border Grid.RowSpan="2" Grid.Column="1" Classes="VerticalDivider" />
