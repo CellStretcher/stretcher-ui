@@ -64,7 +64,7 @@ public class StretchItemViewModel : StepItemViewModel
             if (_step.IsBalancedStretching == value) return;
             _step.IsBalancedStretching = value;
             OnPropertyChanged();
-            NotifyProtocolMutated();
+            MarkDirty();
         }
     }
 }
