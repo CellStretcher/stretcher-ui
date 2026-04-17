@@ -17,7 +17,8 @@ public class StretchItemViewModel : StepItemViewModel
     ///     Initializes the view model over the given <paramref name="step"/>.
     /// </summary>
     /// <param name="step">The stretch step to expose to the editor.</param>
-    public StretchItemViewModel(StretchStep step)
+    /// <param name="editor">Editor view model used to refresh dependent views after edits.</param>
+    public StretchItemViewModel(StretchStep step, EditorViewModel editor) : base(editor)
     {
         _step = step;
     }
@@ -33,6 +34,7 @@ public class StretchItemViewModel : StepItemViewModel
             if (_step.Amount.Equals(value)) return;
             _step.Amount = value;
             OnPropertyChanged();
+            NotifyProtocolMutated();
         }
     }
 
@@ -47,6 +49,7 @@ public class StretchItemViewModel : StepItemViewModel
             if (_step.Duration == value) return;
             _step.Duration = value;
             OnPropertyChanged();
+            NotifyProtocolMutated();
         }
     }
 
@@ -61,6 +64,7 @@ public class StretchItemViewModel : StepItemViewModel
             if (_step.IsBalancedStretching == value) return;
             _step.IsBalancedStretching = value;
             OnPropertyChanged();
+            NotifyProtocolMutated();
         }
     }
 }
