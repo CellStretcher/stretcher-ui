@@ -21,11 +21,12 @@ public class LoopItemViewModel : StepItemViewModel
     ///     every entry in <see cref="LoopStep.Children"/> via <see cref="StepItemViewModel.Create"/>.
     /// </summary>
     /// <param name="step">The loop step to expose to the editor.</param>
-    public LoopItemViewModel(LoopStep step)
+    /// <param name="editor">Editor view model propagated to nested children and used to refresh dependent views after edits.</param>
+    public LoopItemViewModel(LoopStep step, EditorViewModel editor) : base(editor)
     {
         _step = step;
         Children = new ObservableCollection<StepItemViewModel>(
-            step.Children.Select(Create));
+            step.Children.Select(child => Create(child, editor)));
     }
 
     /// <summary>
@@ -39,6 +40,7 @@ public class LoopItemViewModel : StepItemViewModel
             if (_step.Iterations == value) return;
             _step.Iterations = value;
             OnPropertyChanged();
+            NotifyProtocolMutated();
         }
     }
 

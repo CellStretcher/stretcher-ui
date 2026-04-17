@@ -17,7 +17,8 @@ public class WaitItemViewModel : StepItemViewModel
     ///     Initializes the view model over the given <paramref name="step"/>.
     /// </summary>
     /// <param name="step">The wait step to expose to the editor.</param>
-    public WaitItemViewModel(WaitStep step)
+    /// <param name="editor">Editor view model used to refresh dependent views after edits.</param>
+    public WaitItemViewModel(WaitStep step, EditorViewModel editor) : base(editor)
     {
         _step = step;
     }
@@ -33,6 +34,7 @@ public class WaitItemViewModel : StepItemViewModel
             if (_step.Duration == value) return;
             _step.Duration = value;
             OnPropertyChanged();
+            NotifyProtocolMutated();
         }
     }
 }
