@@ -13,12 +13,12 @@
 
                 <!-- Static body: top bar -->
                 <Rectangle Canvas.Left="0" Canvas.Top="0"
-                           Width="{Binding TopBarWidth}" Height="{Binding TopBarHeight}"
+                           Width="{Binding CanvasWidth}" Height="{Binding TopBarHeight}"
                            Fill="{DynamicResource Accent}" />
 
                 <!-- Static body: pill track inside top bar -->
-                <Rectangle Canvas.Left="{Binding PillLeft}"
-                           Canvas.Top="{Binding PillTop}"
+                <Rectangle Canvas.Left="{Binding PillX}"
+                           Canvas.Top="{Binding PillY}"
                            Width="{Binding PillWidth}"
                            Height="{Binding PillHeight}"
                            Fill="#BDBDBD"
@@ -42,30 +42,30 @@
 
                 <!-- Left arm stem -->
                 <Rectangle Canvas.Left="{Binding LeftArmStemX}"
-                           Canvas.Top="{Binding StemTopY}"
+                           Canvas.Top="{Binding TopBarHeight}"
                            Width="{Binding StemWidth}"
                            Height="{Binding StemHeight}"
                            Fill="#BDBDBD" />
 
                 <!-- Right arm stem -->
                 <Rectangle Canvas.Left="{Binding RightArmStemX}"
-                           Canvas.Top="{Binding StemTopY}"
+                           Canvas.Top="{Binding TopBarHeight}"
                            Width="{Binding StemWidth}"
                            Height="{Binding StemHeight}"
                            Fill="#BDBDBD" />
 
                 <!-- Left motor block -->
-                <Rectangle Canvas.Left="{Binding LeftArmBlockX}"
-                           Canvas.Top="{Binding ArmBlockY}"
-                           Width="{Binding BracketWidth}"
+                <Rectangle Canvas.Left="{Binding LeftArmBracketX}"
+                           Canvas.Top="{Binding ArmY}"
+                           Width="{Binding LeftBracketWidth}"
                            Height="{Binding BracketHeight}"
                            Fill="{DynamicResource Accent}"
                            RadiusX="3" RadiusY="3" />
 
                 <!-- Right motor block -->
-                <Rectangle Canvas.Left="{Binding RightArmBlockX}"
-                           Canvas.Top="{Binding ArmBlockY}"
-                           Width="{Binding BracketWidth}"
+                <Rectangle Canvas.Left="{Binding RightArmBracketX}"
+                           Canvas.Top="{Binding ArmY}"
+                           Width="{Binding RightBracketWidth}"
                            Height="{Binding BracketHeight}"
                            Fill="{DynamicResource Accent}"
                            RadiusX="3" RadiusY="3" />

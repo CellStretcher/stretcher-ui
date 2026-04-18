@@ -16,27 +16,57 @@ public sealed class VisualizerViewModel : ViewModelBase
 {
     private StretcherConfig Config => _appContext.StretcherConfigManager.StretcherConfig;
 
-    private const double CanvasW = 656;
-    private const double CanvasWInMillimeters = 164;
-    private const double CanvasH = 274;
-
+    public static double CanvasWidth => 656;
+    private const double CanvasWidthInMillimeters = 164;
+    public static double CanvasHeight => 274;
     private const double TopBarH = 46;
+    public static double TopBarHeight => TopBarH;
+    public static double PillX => MillimetersToCanvas(2);
+    public static double PillY => 12;
+    public static double PillHeight => 24;
+    public static double PillWidth => MillimetersToCanvas(160);
 
-    private double PillX => MillimetersToCanvas(2);
-    private const double PillY = 12;
-    private const double PillH = 24;
-    private double PillW => MillimetersToCanvas(160);
-    private double BracketW => MillimetersToCanvas(20);
-    private double BracketH => MillimetersToCanvas(24);
-    private double StemW => MillimetersToCanvas(7.5);
-    public double MountCapHeight => 10;
+    public static double BracketHeight => MillimetersToCanvas(24);
+    private static double BracketOuterW => MillimetersToCanvas(10);
+    private double LeftBracketInnerW => MillimetersToCanvas(Config.LeftMembraneBracketSize / 1000.0);
+    private double RightBracketInnerW => MillimetersToCanvas(Config.LeftMembraneBracketSize / 1000.0);
+    public double LeftBracketWidth => BracketOuterW + LeftBracketInnerW;
+    public double RightBracketWidth => BracketOuterW + RightBracketInnerW;
 
-    private const double ArmBlockYMin = TopBarH + 14;
+    public double StemHeight => Math.Max(0, _armY - TopBarHeight);
+    public static double StemWidth => MillimetersToCanvas(7.5);
+    public double LeftArmStemX => _leftArmBracketX + BracketOuterW - StemWidth / 2.0;
+    public double RightArmStemX => _rightArmBracketX + RightBracketInnerW - StemWidth / 2.0;
 
-    private const double StemTopYConst = TopBarH;
-    private double MountCapYConst => PillY + (PillH - MountCapHeight) / 2.0;
+    public static double MountCapHeight => 10;
+    public static double MountCapY => PillY + (PillHeight - MountCapHeight) / 2.0;
+    public double LeftMountCapX => _leftArmBracketX + BracketOuterW - MountCapHeight / 2.0;
+    public double RightMountCapX => _rightArmBracketX + RightBracketInnerW - MountCapHeight / 2.0;
 
-    private const double LabelBlockWidth = 180;
+    public static double MembraneHeight => BracketHeight - 8;
+    public double MembraneWidth =>
+        Math.Max(0, _rightArmBracketX - (_leftArmBracketX + LeftBracketInnerW + BracketOuterW));
+    public double MembraneX => _leftArmBracketX + BracketOuterW + LeftBracketInnerW;
+    public double MembraneY => _armY + (BracketHeight - MembraneHeight) / 2.0;
+    public double MembraneCenterX => MembraneX + MembraneWidth / 2.0;
+
+    public static double CrosshairX => CanvasWidth / 2.0;
+    public double CrosshairY => MotorYToCanvasY((Config.YMin + Config.YMax)  / 2.0) + BracketHeight / 2.0;
+    public static double CrossHairLength => 10;
+    public static double CrossHairLengthOffset => -CrossHairLength / 2.0;
+    public static double CrossHairThickness => 2;
+    public static double CrossHairThicknessOffset => -CrossHairThickness / 2.0;
+
+    public static double MeasurementLineThickness => 2;
+    public static double MeasurementLineCapHeight => 8;
+    public double MeasurementLineY => _armY + BracketHeight + 14;
+    public double MeasurementCapY => MeasurementLineY - (MeasurementLineCapHeight - MeasurementLineThickness) / 2.0;
+    public double MeasurementEndCapX => _rightArmBracketX - MeasurementLineThickness;
+
+    public static double LabelWidth => 180;
+    public double LabelBlockLeftX => MembraneX + MembraneWidth / 2.0 - LabelWidth / 2.0;
+    public double PercentageLabelY => _armY + BracketHeight + 22;
+    public double MillimetersLabelY => _armY + BracketHeight + 44;
 
     private readonly SharedContext _appContext;
 
@@ -45,9 +75,9 @@ public sealed class VisualizerViewModel : ViewModelBase
     private int _motorRightX;
     private string _stretchPercentageDisplay = "0.0%";
     private string _stretchMillimetersDisplay = "0mm";
-    private double _leftArmBlockX;
-    private double _rightArmBlockX;
-    private double _armBlockY = ArmBlockYMin;
+    private double _leftArmBracketX;
+    private double _rightArmBracketX;
+    private double _armY = TopBarH + 14;
 
     public VisualizerViewModel(SharedContext appContext)
     {
@@ -57,7 +87,7 @@ public sealed class VisualizerViewModel : ViewModelBase
 
     private double MotorXToCanvasX(double steps, bool isLeftArm)
     {
-        var horizontalCanvasCenter = CanvasW / 2.0;
+        var horizontalCanvasCenter = CanvasWidth / 2.0;
         var distanceFromCenter =
             MillimetersToCanvas((steps * Config.MicrometersPerStep + Config.GapBetweenArmsRange / 2.0) / 1000);
         return horizontalCanvasCenter + (isLeftArm ? -distanceFromCenter : distanceFromCenter);
@@ -65,32 +95,15 @@ public sealed class VisualizerViewModel : ViewModelBase
 
     private double MotorYToCanvasY(double steps)
     {
-        var verticalTop = TopBarH + 20;
+        var verticalTop = TopBarHeight + 20;
         var distance = MillimetersToCanvas(steps * Config.MicrometersPerStep / 1000);
         return verticalTop + distance;
     }
 
-    private double MillimetersToCanvas(double mm)
+    private static double MillimetersToCanvas(double mm)
     {
-        return CanvasW / CanvasWInMillimeters * mm;
+        return CanvasWidth / CanvasWidthInMillimeters * mm;
     }
-
-    // --- Canvas and body (static) ---
-    public double CanvasWidth => CanvasW;
-    public double CanvasHeight => CanvasH;
-    public double TopBarWidth => CanvasW;
-    public double TopBarHeight => TopBarH;
-    public double PillLeft => PillX;
-    public double PillTop => PillY;
-    public double PillWidth => PillW;
-    public double PillHeight => PillH;
-
-    // --- Arm static metrics ---
-    public double BracketWidth => BracketW;
-    public double BracketHeight => BracketH;
-    public double StemWidth => StemW;
-    public double MountCapY => MountCapYConst;
-    public double StemTopY => StemTopYConst;
 
     // --- Motor values ---
     public int MotorY
@@ -123,87 +136,65 @@ public sealed class VisualizerViewModel : ViewModelBase
         private set => SetProperty(ref _stretchMillimetersDisplay, value);
     }
 
-    // --- Arm animated properties ---
-    public double LeftArmBlockX
+    public double LeftArmBracketX
     {
-        get => _leftArmBlockX;
+        get => _leftArmBracketX;
         private set
         {
-            if (SetProperty(ref _leftArmBlockX, value))
-            {
-                OnPropertyChanged(nameof(LeftArmStemX));
-                OnPropertyChanged(nameof(LeftMountCapX));
-                OnPropertyChanged(nameof(MembraneX));
-                OnPropertyChanged(nameof(MembraneWidth));
-                OnPropertyChanged(nameof(MembraneCenterX));
-                OnPropertyChanged(nameof(LabelBlockLeftX));
-            }
+            if (!SetProperty(ref _leftArmBracketX, value))
+                return;
+
+            OnPropertyChanged(nameof(LeftArmStemX));
+            OnPropertyChanged(nameof(LeftMountCapX));
+            OnPropertyChanged(nameof(LabelBlockLeftX));
+            OnPropertyChanged(nameof(LeftBracketInnerW));
+            OnPropertyChanged(nameof(RightBracketInnerW));
+            OnPropertyChanged(nameof(LeftBracketWidth));
+            OnPropertyChanged(nameof(RightBracketWidth));
+            OnPropertyChanged(nameof(MembraneX));
+            OnPropertyChanged(nameof(MembraneWidth));
+            OnPropertyChanged(nameof(MembraneCenterX));
         }
     }
 
-    public double RightArmBlockX
+    public double RightArmBracketX
     {
-        get => _rightArmBlockX;
+        get => _rightArmBracketX;
         private set
         {
-            if (SetProperty(ref _rightArmBlockX, value))
-            {
-                OnPropertyChanged(nameof(RightArmStemX));
-                OnPropertyChanged(nameof(RightMountCapX));
-                OnPropertyChanged(nameof(MembraneWidth));
-                OnPropertyChanged(nameof(MembraneCenterX));
-                OnPropertyChanged(nameof(MeasurementEndCapX));
-                OnPropertyChanged(nameof(LabelBlockLeftX));
-            }
+            if (!SetProperty(ref _rightArmBracketX, value))
+                return;
+
+            OnPropertyChanged(nameof(RightArmStemX));
+            OnPropertyChanged(nameof(RightMountCapX));
+            OnPropertyChanged(nameof(MeasurementEndCapX));
+            OnPropertyChanged(nameof(LabelBlockLeftX));
+            OnPropertyChanged(nameof(LeftBracketInnerW));
+            OnPropertyChanged(nameof(RightBracketInnerW));
+            OnPropertyChanged(nameof(LeftBracketWidth));
+            OnPropertyChanged(nameof(RightBracketWidth));
+            OnPropertyChanged(nameof(MembraneX));
+            OnPropertyChanged(nameof(MembraneWidth));
+            OnPropertyChanged(nameof(MembraneCenterX));
         }
     }
 
-    public double ArmBlockY
+    public double ArmY
     {
-        get => _armBlockY;
+        get => _armY;
         private set
         {
-            if (SetProperty(ref _armBlockY, value))
-            {
-                OnPropertyChanged(nameof(StemHeight));
-                OnPropertyChanged(nameof(MembraneY));
-                OnPropertyChanged(nameof(MeasurementLineY));
-                OnPropertyChanged(nameof(MeasurementCapY));
-                OnPropertyChanged(nameof(PercentageLabelY));
-                OnPropertyChanged(nameof(MillimetersLabelY));
-            }
+            if (!SetProperty(ref _armY, value))
+                return;
+
+            OnPropertyChanged(nameof(StemHeight));
+            OnPropertyChanged(nameof(MembraneY));
+            OnPropertyChanged(nameof(MeasurementLineY));
+            OnPropertyChanged(nameof(MeasurementCapY));
+            OnPropertyChanged(nameof(PercentageLabelY));
+            OnPropertyChanged(nameof(MillimetersLabelY));
         }
     }
-
-
-    public static double CrossHairLength => 10;
-    public static double CrossHairLengthOffset => -CrossHairLength / 2.0;
-    public static double CrossHairThickness => 2;
-    public static double CrossHairThicknessOffset => -CrossHairThickness / 2.0;
-    public double CrosshairX => CanvasW / 2.0;
-    public double CrosshairY => MotorYToCanvasY((Config.YMin + Config.YMax)  / 2.0) + BracketHeight / 2.0;
-    public double LeftArmStemX => _leftArmBlockX + (BracketW - StemW) / 2.0;
-    public double RightArmStemX => _rightArmBlockX + (BracketW - StemW) / 2.0;
-    public double LeftMountCapX => _leftArmBlockX + (BracketW - MountCapHeight) / 2.0;
-    public double RightMountCapX => _rightArmBlockX + (BracketW - MountCapHeight) / 2.0;
-    public double StemHeight => Math.Max(0, _armBlockY - StemTopYConst);
-
-    public double MembraneHeight => BracketHeight - 8;
-    public double MembraneWidth => Math.Max(0, _rightArmBlockX - (_leftArmBlockX + BracketW));
-    public double MembraneX => _leftArmBlockX + BracketW;
-    public double MembraneY => _armBlockY + (BracketHeight - MembraneHeight) / 2.0;
-    public double MembraneCenterX => MembraneX + MembraneWidth / 2.0;
-
-    public double MeasurementLineThickness => 2;
-    public double MeasurementLineCapHeight => 8;
-    public double MeasurementLineY => _armBlockY + BracketH + 14;
-    public double MeasurementCapY => MeasurementLineY - (MeasurementLineCapHeight - MeasurementLineThickness) / 2.0;
-    public double MeasurementEndCapX => _rightArmBlockX - MeasurementLineThickness;
-
-    public double LabelBlockLeftX => MembraneX + MembraneWidth / 2.0 - LabelBlockWidth / 2.0;
-    public double PercentageLabelY => _armBlockY + BracketH + 22;
-    public double MillimetersLabelY => _armBlockY + BracketH + 44;
-    public double LabelWidth => LabelBlockWidth;
 
     /// <summary>
     ///     Reads the current stretcher state and refreshes all arm-related display properties.
@@ -230,9 +221,9 @@ public sealed class VisualizerViewModel : ViewModelBase
             var stretchMm = stretcher.GetStretchableSteps() * config.MicrometersPerStep / 1000.0;
             StretchMillimetersDisplay = stretchMm.ToString("F1", CultureInfo.InvariantCulture) + "mm";
 
-            LeftArmBlockX = MotorXToCanvasX(MotorLeftX, true) - BracketW / 2.0;
-            RightArmBlockX = MotorXToCanvasX(MotorRightX, false) - BracketW / 2.0;
-            ArmBlockY = MotorYToCanvasY(MotorY);
+            LeftArmBracketX = MotorXToCanvasX(MotorLeftX, true) - BracketOuterW;
+            RightArmBracketX = MotorXToCanvasX(MotorRightX, false) - RightBracketInnerW;
+            ArmY = MotorYToCanvasY(MotorY);
         });
     }
 }
