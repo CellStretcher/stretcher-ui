@@ -14,17 +14,18 @@
                 <!-- Static body: top bar -->
                 <Rectangle Canvas.Left="0" Canvas.Top="0"
                            Width="{Binding CanvasWidth}" Height="{Binding TopBarHeight}"
-                           Fill="{DynamicResource Accent}" />
+                           Fill="{DynamicResource Accent}"
+                           RadiusX="2" RadiusY="2" />
 
-                <!-- Static body: pill track inside top bar -->
-                <Rectangle Canvas.Left="{Binding PillX}"
-                           Canvas.Top="{Binding PillY}"
-                           Width="{Binding PillWidth}"
-                           Height="{Binding PillHeight}"
+                <!-- Static body: omission inside top bar -->
+                <Rectangle Canvas.Left="{Binding OmissionX}"
+                           Canvas.Top="{Binding OmissionY}"
+                           Width="{Binding OmissionWidth}"
+                           Height="{Binding OmissionHeight}"
                            Fill="#BDBDBD"
                            RadiusX="12" RadiusY="12" />
 
-                <!-- Left mount cap (slides inside pill) -->
+                <!-- Left mount cap (slides inside omission) -->
                 <Rectangle Canvas.Left="{Binding LeftMountCapX}"
                            Canvas.Top="{Binding MountCapY}"
                            Width="{Binding MountCapHeight}"
@@ -32,7 +33,7 @@
                            Fill="{DynamicResource Accent}"
                            RadiusX="2" RadiusY="2" />
 
-                <!-- Right mount cap (slides inside pill) -->
+                <!-- Right mount cap (slides inside omission) -->
                 <Rectangle Canvas.Left="{Binding RightMountCapX}"
                            Canvas.Top="{Binding MountCapY}"
                            Width="{Binding MountCapHeight}"
@@ -54,7 +55,7 @@
                            Height="{Binding StemHeight}"
                            Fill="#BDBDBD" />
 
-                <!-- Left motor block -->
+                <!-- Left bracket -->
                 <Rectangle Canvas.Left="{Binding LeftArmBracketX}"
                            Canvas.Top="{Binding ArmY}"
                            Width="{Binding LeftBracketWidth}"
@@ -62,7 +63,7 @@
                            Fill="{DynamicResource Accent}"
                            RadiusX="3" RadiusY="3" />
 
-                <!-- Right motor block -->
+                <!-- Right bracket -->
                 <Rectangle Canvas.Left="{Binding RightArmBracketX}"
                            Canvas.Top="{Binding ArmY}"
                            Width="{Binding RightBracketWidth}"
@@ -70,14 +71,14 @@
                            Fill="{DynamicResource Accent}"
                            RadiusX="3" RadiusY="3" />
 
-                <!-- Membrane between blocks -->
+                <!-- Membrane between brackets -->
                 <Rectangle Canvas.Left="{Binding MembraneX}"
                            Canvas.Top="{Binding MembraneY}"
                            Width="{Binding MembraneWidth}"
                            Height="{Binding MembraneHeight}"
                            Fill="#D0D0D0"/>
 
-                <!-- Membrane center "+" marker -->
+                <!-- Center "+" marker -->
                 <Canvas Canvas.Left="{Binding CrosshairX}"
                         Canvas.Top="{Binding CrosshairY}">
                     <!-- vertical line -->
@@ -132,7 +133,7 @@
             </Canvas>
         </Viewbox>
 
-        <!-- Motor position readouts, below the sketch -->
+        <!-- Motor position readouts -->
         <StackPanel Grid.Row="2" Orientation="Horizontal"
                     HorizontalAlignment="Center" Spacing="24"
                     Margin="0,12,0,0">
