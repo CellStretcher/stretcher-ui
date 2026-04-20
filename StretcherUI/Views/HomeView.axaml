@@ -13,9 +13,8 @@
             <Border Grid.RowSpan="2" Grid.Column="1" Classes="VerticalDivider" />
 
             <!-- Top-left: Stretcher visualization -->
-            <StackPanel Grid.Row="0" Grid.Column="0" Margin="24,16">
-                <TextBlock Classes="Header" Text="Stretcher" />
-            </StackPanel>
+            <ContentControl Grid.Row="0" Grid.Column="0" Margin="24,16"
+                            Content="{Binding Visualizer}" />
 
             <!-- Top-right: Controls -->
             <Grid Grid.Row="0" Grid.Column="2" Margin="24,16"
@@ -23,7 +22,7 @@
                 <!-- Header -->
                 <TextBlock Grid.Row="0" Classes="Header" Text="Controls" />
 
-                <!-- Controls content (resolved via ViewLocator) -->
+                <!-- Controls content -->
                 <ContentControl Grid.Row="1" Content="{Binding Controls}" />
             </Grid>
 
@@ -38,7 +37,7 @@
             </StackPanel>
         </Grid>
 
-        <!-- Setup overlay (resolved via ViewLocator) -->
+        <!-- Setup overlay -->
         <ContentControl Content="{Binding Setup}" />
 
         <ui:ConfirmationOverlayView IsOpen="{Binding Controls.IsHundredPercentConfirmVisible}"
