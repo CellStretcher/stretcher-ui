@@ -165,6 +165,7 @@ public class ProtocolItemModel : ViewModelBase
             _protocol.Description = newDescription;
             _appContext.ProtocolManager.SaveProtocol(_protocol);
             OnPropertyChanged(nameof(Description));
+            OnPropertyChanged(nameof(DescriptionOrPlaceholder));
         }
 
         _editorViewModel.NotifyActiveProtocolChanged();

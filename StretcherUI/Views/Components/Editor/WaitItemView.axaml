@@ -26,12 +26,31 @@
                 <iconPacks:PackIconMaterial Kind="TimerOutline" Width="16" Height="16"
                                             Foreground="White"
                                             VerticalAlignment="Center"/>
-                <TextBox Width="88" VerticalAlignment="Center"
-                         Text="{Binding Duration, FallbackValue=1000}"
-                         ToolTip.Tip="The duration of the pause before the next step runs."
+                <TextBox Width="112" VerticalAlignment="Center"
+                         Text="{Binding DurationDisplayValue, FallbackValue=500}"
+                         ToolTip.Tip="Length of the pause before the next step runs, in the selected unit."
                          ToolTip.ShowDelay="200">
                     <TextBox.InnerRightContent>
-                        <TextBlock Classes="UnitLabel" Text="ms"/>
+                        <Button Classes="UnitDropdownButton" Focusable="False"
+                                ToolTip.Tip="Change duration unit."
+                                ToolTip.ShowDelay="200">
+                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                <TextBlock Classes="UnitLabel" Text="{Binding DurationUnitLabel}"/>
+                                <TextBlock Text="&#x25BE;" FontSize="10"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource SecondaryText}"/>
+                            </StackPanel>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="ms"
+                                              Command="{Binding SetDurationUnitCommand}"
+                                              CommandParameter="Milliseconds"/>
+                                    <MenuItem Header="s"
+                                              Command="{Binding SetDurationUnitCommand}"
+                                              CommandParameter="Seconds"/>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
                     </TextBox.InnerRightContent>
                 </TextBox>
             </StackPanel>
