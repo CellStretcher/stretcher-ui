@@ -21,10 +21,15 @@ public enum SetupStep
     Initialize,
 
     /// <summary>
-    ///     Displays the initialization warning and, after confirmation, stays visible
-    ///     while the device initializes, retrieves its version, and moves to the align position.
+    ///     Displays the initialization warning and waits for the user to acknowledge and confirm.
     /// </summary>
     InitializeWarning,
+
+    /// <summary>
+    ///     The initialize command has been sent; the warning screen remains visible while the
+    ///     device initializes and moves to the align position.
+    /// </summary>
+    Initializing,
 
     /// <summary>
     ///     The arms have reached the alignment position; the user can align or close.
