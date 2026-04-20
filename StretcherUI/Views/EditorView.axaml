@@ -15,8 +15,7 @@
                 <Grid ColumnDefinitions="Auto,*, Auto" DockPanel.Dock="Top">
                     <TextBlock Classes="Header" Text="Editor" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6"
-                                VerticalAlignment="Center"
-                                IsVisible="{Binding ActiveProtocol, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                VerticalAlignment="Center">
                         <Button Classes="NavbarActionButton"
                                 Command="{Binding RestoreCommand}"
                                 Content="Restore" />

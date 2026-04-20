@@ -23,6 +23,9 @@ public class WaitItemViewModel : StepItemViewModel
         _step = step;
     }
 
+    /// <inheritdoc />
+    public override ProtocolStep BackingStep => _step;
+
     /// <summary>
     ///     Pause length in milliseconds before execution continues to the next step.
     /// </summary>

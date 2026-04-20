@@ -9,7 +9,7 @@ namespace StretcherUI.ViewModels;
 ///     wrapping each child step as a <see cref="StepItemViewModel"/>. Mutations write through
 ///     to the underlying step.
 /// </summary>
-public class LoopItemViewModel : StepItemViewModel
+public class LoopItemViewModel : StepItemViewModel, IStepContainer
 {
     /// <summary>
     ///     Underlying step this view model wraps. Property setters mutate it directly.
@@ -27,7 +27,12 @@ public class LoopItemViewModel : StepItemViewModel
         _step = step;
         Children = new ObservableCollection<StepItemViewModel>(
             step.Children.Select(child => Create(child, editor)));
+        foreach (var child in Children)
+            child.Parent = this;
     }
+
+    /// <inheritdoc />
+    public override ProtocolStep BackingStep => _step;
 
     /// <summary>
     ///     Number of times <see cref="Children"/> is executed in sequence.
@@ -49,4 +54,45 @@ public class LoopItemViewModel : StepItemViewModel
     ///     editor's <c>ItemsControl</c> so nested loops render recursively.
     /// </summary>
     public ObservableCollection<StepItemViewModel> Children { get; }
+
+    /// <inheritdoc />
+    ObservableCollection<StepItemViewModel> IStepContainer.Items => Children;
+
+    /// <inheritdoc />
+    EditorViewModel IStepContainer.Editor => OwnerEditor!;
+
+    /// <inheritdoc />
+    public void InsertAt(int index, StepItemViewModel vm)
+    {
+        if (vm.BackingStep is null) return;
+        Children.Insert(index, vm);
+        _step.Children.Insert(index, vm.BackingStep);
+        vm.Parent = this;
+        NotifyProtocolMutated();
+    }
+
+    /// <inheritdoc />
+    public void RemoveAt(int index)
+    {
+        var vm = Children[index];
+        Children.RemoveAt(index);
+        _step.Children.RemoveAt(index);
+        if (vm.Parent == this) vm.Parent = null;
+        NotifyProtocolMutated();
+    }
+
+    /// <summary>
+    ///     True when <paramref name="vm"/> is this loop or appears anywhere in its children
+    ///     recursively. Used by drag-and-drop to reject drops that would create a cycle..
+    /// </summary>
+    public bool ContainsRecursively(StepItemViewModel vm)
+    {
+        if (ReferenceEquals(vm, this)) return true;
+        foreach (var child in Children)
+        {
+            if (ReferenceEquals(child, vm)) return true;
+            if (child is LoopItemViewModel nested && nested.ContainsRecursively(vm)) return true;
+        }
+        return false;
+    }
 }

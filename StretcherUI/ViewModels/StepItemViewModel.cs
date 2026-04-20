@@ -9,18 +9,53 @@ namespace StretcherUI.ViewModels;
 public abstract class StepItemViewModel : ViewModelBase
 {
     /// <summary>
-    ///     Editor view model this step belongs to; used by subclasses to notify the active
-    ///     protocol has been mutated so dependent views (e.g. the preview graph) refresh.
+    ///     Backing field for <see cref="IsBeingDragged"/>.
     /// </summary>
-    private readonly EditorViewModel _editor;
+    private bool _isBeingDragged;
 
     /// <summary>
     ///     Initializes the base with the owning <paramref name="editor" />.
     /// </summary>
-    /// <param name="editor">Editor view model whose active protocol contains this step.</param>
-    protected StepItemViewModel(EditorViewModel editor)
+    /// <param name="editor">
+    ///     Editor view model whose active protocol contains this step, or <c>null</c> for
+    ///     the drop placeholder.
+    /// </param>
+    protected StepItemViewModel(EditorViewModel? editor)
     {
-        _editor = editor;
+        OwnerEditor = editor;
+    }
+
+    /// <summary>
+    ///     The underlying <see cref="ProtocolStep" /> this view model wraps. <c>null</c> only
+    ///     for the drop placeholder, which has no model. Concrete step VMs override this to
+    ///     expose their backing step so the drag-and-drop machinery can move it between
+    ///     containers without re-creating the model.
+    /// </summary>
+    public virtual ProtocolStep? BackingStep => null;
+
+    /// <summary>
+    ///     The owning editor view model. Exposed for container implementations that need to
+    ///     forward it (e.g. <see cref="LoopItemViewModel"/> implementing
+    ///     <see cref="IStepContainer.Editor"/>); <c>null</c> only on the drop placeholder.
+    /// </summary>
+    protected EditorViewModel? OwnerEditor { get; }
+
+    /// <summary>
+    ///     Container that currently owns this step. Set by <see cref="IStepContainer.InsertAt"/>
+    ///     and during initial wrapping in the constructors of container view models. Lets
+    ///     drop handlers locate and remove the source from its origin without having to walk
+    ///     the editor tree.
+    /// </summary>
+    public IStepContainer? Parent { get; internal set; }
+
+    /// <summary>
+    ///     True while the user is actively dragging this item. Bound to a <c>dragging</c> CSS
+    ///     class on the item view's root border so the dragged source dims in place.
+    /// </summary>
+    public bool IsBeingDragged
+    {
+        get => _isBeingDragged;
+        set => SetProperty(ref _isBeingDragged, value);
     }
 
     /// <summary>
@@ -30,10 +65,12 @@ public abstract class StepItemViewModel : ViewModelBase
     ///     the underlying <see cref="ProtocolStep" /> in a property setter when the edit
     ///     affects what the preview graph renders.
     /// </summary>
-    protected void NotifyProtocolMutated()
+    protected internal void NotifyProtocolMutated()
     {
-        _editor.NotifyActiveProtocolChanged();
-        _editor.MarkActiveProtocolDirty();
+        if (OwnerEditor is null) return;
+        
+        OwnerEditor.NotifyActiveProtocolChanged();
+        OwnerEditor.MarkActiveProtocolDirty();
     }
 
     /// <summary>
@@ -43,7 +80,7 @@ public abstract class StepItemViewModel : ViewModelBase
     /// </summary>
     protected void MarkDirty()
     {
-        _editor.MarkActiveProtocolDirty();
+        OwnerEditor?.MarkActiveProtocolDirty();
     }
 
     /// <summary>
