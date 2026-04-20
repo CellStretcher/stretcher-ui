@@ -46,7 +46,7 @@ sealed class Program
             "[{Timestamp:yyyy-MM-dd HH:mm:ss}] [{Level:u3}] {Tag}{Message:lj}{NewLine}{Exception}";
 
         Log.Logger = new LoggerConfiguration()
-            .MinimumLevel.Information()
+            .MinimumLevel.Verbose()
             .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
             .MinimumLevel.Override("Avalonia", LogEventLevel.Warning)
             .Enrich.FromLogContext()
@@ -59,6 +59,7 @@ sealed class Program
     private static void ConfigureApiLogging()
     {
         var apiLoggerConfig = new LoggerConfiguration()
+            .MinimumLevel.Verbose()
             .Enrich.WithProperty("Tag", "[API] ")
             .WriteTo.Logger(Log.Logger);
         ApiLog.SetLogger(apiLoggerConfig);

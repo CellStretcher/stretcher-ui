@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
+using Serilog;
 using Stretcher.Models;
 using Stretcher.Utils;
 using StretcherUI.Models;
@@ -135,7 +136,7 @@ public sealed class SetupViewModel : ViewModelBase
     /// <summary>
     ///     True when the initialization warning / loading step is active.
     /// </summary>
-    public bool IsWarningStepVisible => CurrentStep == SetupStep.InitializeWarning;
+    public bool IsWarningStepVisible => CurrentStep is SetupStep.InitializeWarning or SetupStep.Initializing;
 
     /// <summary>
     ///     True when the arms have reached the align position and the user can proceed.
@@ -319,7 +320,11 @@ public sealed class SetupViewModel : ViewModelBase
     /// </summary>
     private async Task ConnectAsync()
     {
-        if (SelectedPort == null) return;
+        if (SelectedPort == null)
+        {
+            Log.Error("Selected port is not set");
+            return;
+        }
 
         var portName = SelectedPort.Value.Key;
         IsBusy = true;
@@ -329,24 +334,41 @@ public sealed class SetupViewModel : ViewModelBase
         {
             await Task.Run(() =>
             {
-                _appContext.Stretcher.Connect(portName);
+                try
+                {
+                    _appContext.Stretcher.Connect(portName);
+                }
+                catch (Exception e)
+                {
+                    Log.Error("Failed to connect to stretcher on port {Port}: {Error}", portName, e.Message);
+                    return;
+                }
 
-                // Query status after connecting so a previously-initialized device is detected —
-                // this lets us skip the init flow when the UI restarted mid-session or the hardware
+                // Query status after connecting so a previously-initialized device is detected,
+                // this skips the init flow when the UI restarted mid-session or the hardware
                 // disconnected briefly without losing its initialized state.
                 if (_appContext.Stretcher.State.OperationalState >= OperationalState.Connected)
+                {
+                    // order of execution is important otherwise a short delay is needed or the
+                    // health check gets lost (likely a firmware issue)
                     _appContext.Stretcher.GetStatus();
+                    _appContext.Stretcher.GetStatus(false);
+                }
             });
 
             var stopWatch = System.Diagnostics.Stopwatch.StartNew();
             while (_appContext.Stretcher.State.OperationalState is not OperationalState.Initialized)
             {
-                if (stopWatch.Elapsed > TimeSpan.FromMilliseconds(100))
+                // Wait slightly longer than the 250ms timeout to ensure smooth screen transitions
+                if (stopWatch.Elapsed > TimeSpan.FromMilliseconds(275))
                     break;
                 
                 Task.Delay(1).Wait();
             }
-            
+
+            if (_appContext.Stretcher.State.OperationalState < OperationalState.Connected)
+                return;
+
             _appContext.Stretcher.GetVersion();
 
             if (_appContext.Stretcher.State.OperationalState == OperationalState.Connected)
@@ -379,6 +401,7 @@ public sealed class SetupViewModel : ViewModelBase
     private async Task ConfirmInitializeAsync()
     {
         IsBusy = true;
+        CurrentStep = SetupStep.Initializing;
 
         await Task.Run(() => _appContext.Stretcher.Initialize());
     }
@@ -496,18 +519,18 @@ public sealed class SetupViewModel : ViewModelBase
                     break;
 
                 // Initialization finished — move to the alignment position.
-                // Condition: user is on the initialize/warning step, device reached Initialized, and no move is pending or in flight.
-                case SetupStep.Initialize or SetupStep.InitializeWarning
+                // Condition: user is on the Initializing step, device reached Initialized, and no move is pending or in flight.
+                case SetupStep.Initializing
                     when state >= OperationalState.Initialized && !_moveCommandSent:
                     IsBusy = true;
                     _moveCommandSent = true;
                     _ = MoveToAlignPositionAsync();
                     break;
 
-                // Alignment move completed — clear busy state and advance to AlignReady.
-                // Condition: user is on the initialize/warning step, the move command was sent, and the device is no longer Moving.
-                case SetupStep.Initialize or SetupStep.InitializeWarning
-                    when _moveCommandSent && state is not OperationalState.Moving:
+                // First Case: Initialization and alignment move completed
+                // Second Case: The status request returns that the stretcher is already initialized
+                case SetupStep.Initializing when _moveCommandSent && state is not OperationalState.Moving:
+                case SetupStep.Initialize or SetupStep.InitializeWarning when state is OperationalState.Initialized:
                     IsBusy = false;
                     _moveCommandSent = false;
                     CurrentStep = SetupStep.AlignReady;
