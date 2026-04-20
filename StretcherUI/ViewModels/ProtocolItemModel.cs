@@ -52,6 +52,12 @@ public class ProtocolItemModel : ViewModelBase
         DuplicateCommand = new RelayCommand(DuplicateProtocol);
         ExportCommand = new AsyncRelayCommand(ExportProtocol);
         RenameCommand = new RelayCommand(() => _editorViewModel.RenameOverlay.Show(this));
+
+        _editorViewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(EditorViewModel.ActiveProtocol))
+                OnPropertyChanged(nameof(IsActive));
+        };
     }
 
     /// <summary>
@@ -90,8 +96,23 @@ public class ProtocolItemModel : ViewModelBase
             if (_protocol.Description == value) return;
             _protocol.Description = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(DescriptionOrPlaceholder));
         }
     }
+
+    /// <summary>
+    ///     Description surfaced in the row's hover tooltip. Falls back to "No description"
+    ///     when <see cref="Description"/> is null or whitespace so the tooltip always carries
+    ///     useful text.
+    /// </summary>
+    public string DescriptionOrPlaceholder =>
+        string.IsNullOrWhiteSpace(_protocol.Description) ? "No description" : _protocol.Description;
+
+    /// <summary>
+    ///     True when this item's protocol is the editor's active protocol. Drives the
+    ///     active-row highlight in the protocol list.
+    /// </summary>
+    public bool IsActive => ReferenceEquals(_editorViewModel.ActiveProtocol, _protocol);
 
     /// <summary>
     ///     Selects this protocol as the editor's active protocol so it is shown in the preview pane.
@@ -144,17 +165,20 @@ public class ProtocolItemModel : ViewModelBase
             _protocol.Description = newDescription;
             _appContext.ProtocolManager.SaveProtocol(_protocol);
             OnPropertyChanged(nameof(Description));
+            OnPropertyChanged(nameof(DescriptionOrPlaceholder));
         }
 
         _editorViewModel.NotifyActiveProtocolChanged();
     }
 
     /// <summary>
-    ///     Sets this item's protocol as the editor's active protocol, displaying it in the preview pane.
+    ///     Routes selection through <see cref="EditorViewModel.RequestActivate"/> so the
+    ///     switch-guard overlay can prompt for confirmation when the current protocol has
+    ///     unsaved step edits.
     /// </summary>
     private void PreviewProtocol()
     {
-        _editorViewModel.ActiveProtocol = _protocol;
+        _editorViewModel.RequestActivate(_protocol);
     }
 
     /// <summary>

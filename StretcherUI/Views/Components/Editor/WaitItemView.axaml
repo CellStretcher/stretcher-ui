@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:StretcherUI.ViewModels"
+             xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
+             x:DataType="vm:WaitItemViewModel"
+             x:Class="StretcherUI.Views.Components.Editor.WaitItemView">
+    <Border Width="460"
+            HorizontalAlignment="Left"
+            Background="#FF6200"
+            CornerRadius="6"
+            Padding="14,8"
+            Classes.dragging="{Binding IsBeingDragged}"
+            PointerPressed="OnPointerPressed"
+            PointerMoved="OnPointerMoved"
+            PointerReleased="OnPointerReleased">
+        <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Text="Wait" Width="60"
+                           Foreground="White"
+                           VerticalAlignment="Center"/>
+                <Rectangle Width="1" Height="24" Fill="White" Opacity="0.5"
+                           Margin="0,0,8,0" VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <iconPacks:PackIconMaterial Kind="TimerOutline" Width="16" Height="16"
+                                            Foreground="White"
+                                            VerticalAlignment="Center"/>
+                <TextBox Width="112" VerticalAlignment="Center"
+                         Text="{Binding DurationDisplayValue, FallbackValue=500}"
+                         ToolTip.Tip="Length of the pause before the next step runs, in the selected unit."
+                         ToolTip.ShowDelay="200">
+                    <TextBox.InnerRightContent>
+                        <Button Classes="UnitDropdownButton" Focusable="False"
+                                ToolTip.Tip="Change duration unit."
+                                ToolTip.ShowDelay="200">
+                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                <TextBlock Classes="UnitLabel" Text="{Binding DurationUnitLabel}"/>
+                                <TextBlock Text="&#x25BE;" FontSize="10"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource SecondaryText}"/>
+                            </StackPanel>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="ms"
+                                              Command="{Binding SetDurationUnitCommand}"
+                                              CommandParameter="Milliseconds"/>
+                                    <MenuItem Header="s"
+                                              Command="{Binding SetDurationUnitCommand}"
+                                              CommandParameter="Seconds"/>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </TextBox.InnerRightContent>
+                </TextBox>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

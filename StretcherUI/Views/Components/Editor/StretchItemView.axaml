@@ -1,0 +1,108 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:StretcherUI.ViewModels"
+             xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
+             x:DataType="vm:StretchItemViewModel"
+             x:Class="StretcherUI.Views.Components.Editor.StretchItemView">
+    <Border Width="460"
+            HorizontalAlignment="Left"
+            Background="#007848"
+            CornerRadius="6"
+            Padding="14,8"
+            Classes.dragging="{Binding IsBeingDragged}"
+            PointerPressed="OnPointerPressed"
+            PointerMoved="OnPointerMoved"
+            PointerReleased="OnPointerReleased">
+        <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Text="Stretch" Width="60"
+                           Foreground="White"
+                           VerticalAlignment="Center"/>
+                <Rectangle Width="1" Height="24" Fill="White" Opacity="0.5"
+                           Margin="0,0,8,0" VerticalAlignment="Center"/>
+                <iconPacks:PackIconMaterial Kind="ScaleBalance" Width="16" Height="16"
+                                            Foreground="White"
+                                            VerticalAlignment="Center"/>
+                <ToggleSwitch Classes="GeneralToggle" VerticalAlignment="Center"
+                              IsChecked="{Binding IsBalancedStretching, FallbackValue=False}"
+                              OnContent="" OffContent=""
+                              Margin="0,-4,0,-4"
+                              ToolTip.Tip="Whether balanced stretching mode is enabled."
+                              ToolTip.ShowDelay="200"/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                <iconPacks:PackIconMaterial Kind="ArrowExpandHorizontal" Width="16" Height="16"
+                                            Foreground="White"
+                                            VerticalAlignment="Center"/>
+                <TextBox Width="96" VerticalAlignment="Center"
+                         Text="{Binding AmountDisplayValue, FallbackValue=100}"
+                         ToolTip.Tip="Target membrane position this step will reach, expressed in the selected unit."
+                         ToolTip.ShowDelay="200">
+                    <TextBox.InnerRightContent>
+                        <Button Classes="UnitDropdownButton" Focusable="False"
+                                ToolTip.Tip="Change amount unit."
+                                ToolTip.ShowDelay="200">
+                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                <TextBlock Classes="UnitLabel" Text="{Binding AmountUnitLabel}"/>
+                                <TextBlock Text="&#x25BE;" FontSize="10"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource SecondaryText}"/>
+                            </StackPanel>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="%"
+                                              Command="{Binding SetAmountUnitCommand}"
+                                              CommandParameter="Percent"/>
+                                    <MenuItem Header="mm"
+                                              Command="{Binding SetAmountUnitCommand}"
+                                              CommandParameter="Millimeter"/>
+                                    <MenuItem Header="µm"
+                                              Command="{Binding SetAmountUnitCommand}"
+                                              CommandParameter="Micrometer"/>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </TextBox.InnerRightContent>
+                </TextBox>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <iconPacks:PackIconMaterial Kind="{Binding DurationIconKind}" Width="16" Height="16"
+                                            Foreground="White"
+                                            VerticalAlignment="Center"/>
+                <TextBox Width="112" VerticalAlignment="Center"
+                         Text="{Binding DurationDisplayValue, FallbackValue=1000}"
+                         ToolTip.Tip="{Binding DurationTooltip}"
+                         ToolTip.ShowDelay="200">
+                    <TextBox.InnerRightContent>
+                        <Button Classes="UnitDropdownButton" Focusable="False"
+                                ToolTip.Tip="Switch between absolute duration (ms/s) and speed (%)."
+                                ToolTip.ShowDelay="200">
+                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                <TextBlock Classes="UnitLabel" Text="{Binding DurationUnitLabel}"/>
+                                <TextBlock Text="&#x25BE;" FontSize="10"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource SecondaryText}"/>
+                            </StackPanel>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="ms"
+                                              Command="{Binding SetDurationUnitCommand}"
+                                              CommandParameter="Milliseconds"/>
+                                    <MenuItem Header="s"
+                                              Command="{Binding SetDurationUnitCommand}"
+                                              CommandParameter="Seconds"/>
+                                    <MenuItem Header="%"
+                                              Command="{Binding SetDurationUnitCommand}"
+                                              CommandParameter="SpeedPercent"/>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </TextBox.InnerRightContent>
+                </TextBox>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

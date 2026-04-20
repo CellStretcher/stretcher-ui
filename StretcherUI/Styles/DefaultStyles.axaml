@@ -297,6 +297,54 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Destructive}" />
     </Style>
 
+    <Style Selector="Border.ProtocolListItem">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="4,2" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+
+    <Style Selector="Border.ProtocolListItem:pointerover">
+        <Setter Property="Background" Value="#14FFFFFF" />
+    </Style>
+
+    <Style Selector="Border.ProtocolListItem.active">
+        <Setter Property="Background" Value="#1FFFFFFF" />
+    </Style>
+
+    <Style Selector="Button.ProtocolRowAction">
+        <Style.Resources>
+            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="ButtonBackgroundPressed">#28FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="PrimaryText" />
+            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="PrimaryText" />
+        </Style.Resources>
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
+    </Style>
+
+    <Style Selector="Button.ProtocolRowAction:pointerover">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
+    <Style Selector="Button.ProtocolRowAction:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
+    <Style Selector="Button.ProtocolRowAction:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
     <Style Selector="RepeatButton.NavbarActionButton">
         <Style.Resources>
             <SolidColorBrush x:Key="RepeatButtonBackgroundPointerOver">#1FFFFFFF</SolidColorBrush>
@@ -450,6 +498,67 @@
         <Setter Property="Opacity" Value="0.5" />
     </Style>
 
+    <Style Selector="ScrollBar:horizontal">
+        <Setter Property="Height" Value="14" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="Transparent" Height="14" VerticalAlignment="Bottom">
+                    <Panel>
+                        <Border Name="RailVisual"
+                                CornerRadius="3"
+                                Background="{DynamicResource Accent}"
+                                Margin="2,8,2,1"
+                                Opacity="0.3" />
+                        <Track Name="PART_Track"
+                               Minimum="{TemplateBinding Minimum}"
+                               Maximum="{TemplateBinding Maximum}"
+                               Value="{TemplateBinding Value, Mode=TwoWay}"
+                               ViewportSize="{TemplateBinding ViewportSize}"
+                               Orientation="Horizontal">
+                            <Track.DecreaseButton>
+                                <RepeatButton>
+                                    <RepeatButton.Template>
+                                        <ControlTemplate>
+                                            <Border Background="Transparent" />
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.DecreaseButton>
+                            <Track.IncreaseButton>
+                                <RepeatButton>
+                                    <RepeatButton.Template>
+                                        <ControlTemplate>
+                                            <Border Background="Transparent" />
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.IncreaseButton>
+                            <Thumb MinWidth="24">
+                                <Thumb.Template>
+                                    <ControlTemplate>
+                                        <Border Name="ThumbVisual"
+                                                CornerRadius="3"
+                                                Background="{DynamicResource Accent}"
+                                                Margin="2,8,2,1"
+                                                Opacity="0.6" />
+                                    </ControlTemplate>
+                                </Thumb.Template>
+                            </Thumb>
+                        </Track>
+                    </Panel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="ScrollBar:horizontal:pointerover /template/ Thumb /template/ Border#ThumbVisual">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <Style Selector="ScrollBar:horizontal:pointerover /template/ Border#RailVisual">
+        <Setter Property="Opacity" Value="0.5" />
+    </Style>
+
     <Style Selector="MenuFlyoutPresenter.flush">
         <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -472,5 +581,44 @@
     </Style>
     <Style Selector="MenuItem.destructive:pressed /template/ ContentPresenter#PART_HeaderPresenter">
         <Setter Property="Foreground" Value="{DynamicResource Destructive}" />
+    </Style>
+
+    <Style Selector="Border.StepBlock">
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="14,8" />
+        <Setter Property="MinWidth" Value="72" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Border.StepBlock TextBlock">
+        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Border.StepBlock.Loop">
+        <Setter Property="Background" Value="#2A46FF" />
+    </Style>
+    <Style Selector="Border.StepBlock.Loop:pointerover">
+        <Setter Property="Background" Value="#4664FF" />
+    </Style>
+
+    <Style Selector="Border.StepBlock.Stretch">
+        <Setter Property="Background" Value="#007848" />
+    </Style>
+    <Style Selector="Border.StepBlock.Stretch:pointerover">
+        <Setter Property="Background" Value="#1F9464" />
+    </Style>
+
+    <Style Selector="Border.StepBlock.Wait">
+        <Setter Property="Background" Value="#FF6200" />
+    </Style>
+    <Style Selector="Border.StepBlock.Wait:pointerover">
+        <Setter Property="Background" Value="#FF8A33" />
+    </Style>
+
+    <Style Selector=":is(Control).dragging">
+        <Setter Property="Opacity" Value="0.3" />
     </Style>
 </Styles>

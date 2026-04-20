@@ -113,7 +113,19 @@ public class ProtocolManager
             return;
         }
 
-        var protocol = JsonConvert.DeserializeObject<Protocol>(json, JsonConfig.SerializerSettings);
+        Protocol? protocol;
+        try
+        {
+            protocol = JsonConvert.DeserializeObject<Protocol>(json, JsonConfig.SerializerSettings);
+        }
+        catch (JsonException e)
+        {
+            if (!isInternal) throw;
+            Log.Warning(e, "Protocol at '{Path}' failed to deserialize. Deleting.", path);
+            File.Delete(path);
+            return;
+        }
+
         if (protocol != null && !Protocols.Contains(protocol))
             Protocols.Add(protocol);
     }

@@ -16,21 +16,19 @@
             <ItemsControl ItemsSource="{Binding Protocols}" Margin="0,0,16,0">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ProtocolItemModel">
-                        <Grid ColumnDefinitions="Auto,*,Auto" Margin="0 6 0 0">
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6">
-                                <Button Classes="NavbarActionButton"
-                                        Width="28" Height="28" Padding="0"
-                                        BorderThickness="0"
-                                        VerticalAlignment="Center"
-                                        Command="{Binding PreviewCommand}"
-                                        ToolTip.Tip="{Binding Description}"
-                                        ToolTip.ShowDelay="200">
-                                    <iconPacks:PackIconMaterial Kind="Eye" Width="16" Height="16"
-                                                                Foreground="{DynamicResource PrimaryText}" />
-                                </Button>
+                        <Border Classes="ProtocolListItem"
+                                Classes.active="{Binding IsActive}"
+                                Margin="0 6 0 0"
+                                ToolTip.Tip="{Binding DescriptionOrPlaceholder}"
+                                ToolTip.ShowDelay="200">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Button Classes="ProtocolRowAction"
+                                    Command="{Binding PreviewCommand}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left">
                                 <TextBlock Text="{Binding Name}" FontSize="14" VerticalAlignment="Center" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                            </Button>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
                                 <Button Classes="NavbarActionButton"
                                         Width="28" Height="28" Padding="0"
                                         Cursor="Hand"
@@ -71,6 +69,7 @@
                                 </Button>
                             </StackPanel>
                         </Grid>
+                        </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

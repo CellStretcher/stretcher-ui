@@ -1,0 +1,96 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:StretcherUI.ViewModels"
+             xmlns:editor="clr-namespace:StretcherUI.Views.Components.Editor"
+             xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
+             x:DataType="vm:LoopItemViewModel"
+             x:Class="StretcherUI.Views.Components.Editor.LoopItemView">
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:LoopItemViewModel">
+            <editor:LoopItemView/>
+        </DataTemplate>
+        <DataTemplate DataType="vm:StretchItemViewModel">
+            <editor:StretchItemView/>
+        </DataTemplate>
+        <DataTemplate DataType="vm:WaitItemViewModel">
+            <editor:WaitItemView/>
+        </DataTemplate>
+        <DataTemplate DataType="vm:DropPlaceholderViewModel">
+            <Border Width="{Binding Width}" Height="{Binding Height}"
+                    Background="Transparent"
+                    BorderBrush="#2A46FF"
+                    BorderThickness="2"
+                    CornerRadius="6"/>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+    <Grid HorizontalAlignment="Left"
+          RowDefinitions="Auto,*,Auto"
+          ColumnDefinitions="Auto,Auto"
+          Classes.dragging="{Binding IsBeingDragged}">
+
+        <!-- Top arm: header with label and iteration count. Acts as the loop's drag handle. -->
+        <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2"
+                Background="#2A46FF"
+                CornerRadius="6,6,0,0"
+                Padding="14,8"
+                PointerPressed="OnHeaderPointerPressed"
+                PointerMoved="OnHeaderPointerMoved"
+                PointerReleased="OnHeaderPointerReleased">
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                <TextBlock Text="Loop" Grid.Column="0" Width="60"
+                           Foreground="White"
+                           VerticalAlignment="Center"/>
+                <Rectangle Grid.Column="1" Width="1" Height="24" Fill="White" Opacity="0.5"
+                           Margin="8,0,16,0" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <iconPacks:PackIconMaterial Kind="Repeat" Width="16" Height="16"
+                                                Foreground="White"
+                                                VerticalAlignment="Center"/>
+                    <NumericUpDown Minimum="1" FormatString="0"
+                                   Value="{Binding Iterations, FallbackValue=1}"
+                                   ToolTip.Tip="The number of times the child-steps are executed."
+                                   ToolTip.ShowDelay="200">
+                            <NumericUpDown.Styles>
+                            <Style Selector="NumericUpDown /template/ TextBox">
+                                <Setter Property="MinWidth" Value="0"/>
+                                <Setter Property="Width" Value="44"/>
+                            </Style>
+                        </NumericUpDown.Styles>
+                    </NumericUpDown>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Left loop indicator -->
+        <Border Grid.Row="1" Grid.Column="0"
+                Background="#2A46FF"
+                Width="20"/>
+
+        <!-- Body: nested child steps. Drop target for nested children. MinWidth ensures the
+             body always offers a sizeable drop area even when the loop has no children yet.
+             Background=Transparent is required for hit-testing — without it, drag events
+             don't fire on the body's empty regions. -->
+        <Border Grid.Row="1" Grid.Column="1"
+                MinHeight="100"
+                MinWidth="460"
+                Padding="12,12,0,12"
+                Background="Transparent"
+                DragDrop.AllowDrop="True"
+                DragDrop.DragOver="OnChildrenDragOver"
+                DragDrop.Drop="OnChildrenDrop">
+            <ItemsControl Name="ChildrenItems" ItemsSource="{Binding Children}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Vertical" Spacing="8"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+        </Border>
+
+        <!-- Bottom arm -->
+        <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2"
+                Background="#2A46FF"
+                CornerRadius="0,0,6,6"
+                Height="20"/>
+    </Grid>
+</UserControl>

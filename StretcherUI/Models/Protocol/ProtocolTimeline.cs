@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Stretcher.Models;
+using Stretcher.Utils;
 
 namespace StretcherUI.Models.Protocol;
 
@@ -11,8 +13,9 @@ public static class ProtocolTimeline
 {
     /// <summary>
     ///     Position the membrane is assumed to be at before the first step runs.
-    ///     <see cref="StretchStep.Duration"/> is documented as the ramp from the current
-    ///     position, so the polyline must start somewhere; 100 % (rest) is that somewhere.
+    ///     <see cref="StretchStep.DurationValue"/> for <see cref="DurationKind.Time"/> steps
+    ///     is documented as the ramp from the current position, so the polyline must start
+    ///     somewhere; 100 % (rest) is that somewhere.
     /// </summary>
     private const double StartingPosition = 100.0;
 
@@ -20,15 +23,18 @@ public static class ProtocolTimeline
     ///     Builds the timeline for <paramref name="protocol"/>. Returns an empty list when the
     ///     protocol is null or has no steps. <see cref="LoopStep"/> iterations are expanded
     ///     inline, so the returned time axis equals real execution time.
+    ///     Pass <paramref name="speedContext"/> so <see cref="DurationKind.SpeedPercent"/>
+    ///     steps can be resolved to wall-clock milliseconds via the stretcher firmware model;
+    ///     when <c>null</c> those steps contribute zero time (a vertical jump in the graph).
     /// </summary>
-    public static IReadOnlyList<TimelinePoint> Build(Protocol? protocol)
+    public static IReadOnlyList<TimelinePoint> Build(Protocol? protocol, SpeedPercentContext? speedContext = null)
     {
         if (protocol is null || protocol.Steps.Count == 0)
             return [];
 
         var points = new List<TimelinePoint> { new(0, StartingPosition) };
         var state = new BuilderState { TimeMs = 0, CurrentAmount = StartingPosition };
-        AppendSteps(protocol.Steps, points, state);
+        AppendSteps(protocol.Steps, points, state, speedContext);
         return points;
     }
 
@@ -42,18 +48,20 @@ public static class ProtocolTimeline
     /// <param name="steps">Ordered steps to flatten (either a protocol's top-level steps or a loop's children).</param>
     /// <param name="points">Point buffer that accumulates the resulting polyline vertices.</param>
     /// <param name="state">Running cursor updated in place as steps are processed.</param>
+    /// <param name="speedContext">Firmware model used to resolve <see cref="DurationKind.SpeedPercent"/> steps.</param>
     /// <exception cref="NotSupportedException">Thrown when a <see cref="ProtocolStep"/> subtype is not recognized.</exception>
     private static void AppendSteps(
         IReadOnlyList<ProtocolStep> steps,
         List<TimelinePoint> points,
-        BuilderState state)
+        BuilderState state,
+        SpeedPercentContext? speedContext)
     {
         foreach (var step in steps)
         {
             switch (step)
             {
                 case StretchStep s:
-                    state.TimeMs += s.Duration;
+                    state.TimeMs += ResolveStretchDurationMs(s, state.CurrentAmount, speedContext);
                     state.CurrentAmount = s.Amount;
                     points.Add(new TimelinePoint(state.TimeMs, state.CurrentAmount));
                     break;
@@ -66,7 +74,7 @@ public static class ProtocolTimeline
                 case LoopStep l:
                     for (var i = 0; i < l.Iterations; i++)
                     {
-                        AppendSteps(l.Children, points, state);
+                        AppendSteps(l.Children, points, state, speedContext);
                     }
                     break;
 
@@ -74,5 +82,60 @@ public static class ProtocolTimeline
                     throw new NotSupportedException($"Unknown protocol step type: {step.GetType()}");
             }
         }
+    }
+
+    /// <summary>
+    ///     Returns the wall-clock milliseconds a <see cref="StretchStep"/> will take given
+    ///     the membrane's current amount. For <see cref="DurationKind.Time"/> steps this is
+    ///     the stored value; for <see cref="DurationKind.SpeedPercent"/> steps it's the
+    ///     resolved duration from the firmware model, or zero when no context is supplied
+    ///     or the device's 100 % reference has not been set.
+    /// </summary>
+    private static double ResolveStretchDurationMs(
+        StretchStep step, double currentAmountPercent, SpeedPercentContext? speedContext)
+    {
+        if (step.DurationKind == DurationKind.Time)
+            return step.DurationValue;
+
+        if (speedContext is null || speedContext.StepsInHundredPercent <= 0)
+            return 0;
+
+        var deltaPercent = Math.Abs(step.Amount - currentAmountPercent);
+        var deltaSteps = (int)Math.Round(deltaPercent / 100.0 * speedContext.StepsInHundredPercent);
+        if (deltaSteps <= 0) return 0;
+
+        var config = speedContext.Config;
+        var minMs = StretcherUtils.GetMaxSpeedTime(deltaSteps, config, true);
+        var maxMs = StretcherUtils.GetMinSpeedTime(deltaSteps, true, config, true);
+        var time = Time.FromSpeedPercentage((float)step.DurationValue);
+        return time.Resolve(minMs, maxMs, config);
+    }
+
+    /// <summary>
+    ///     Firmware context needed to convert a <see cref="DurationKind.SpeedPercent"/> step
+    ///     into wall-clock milliseconds for the timeline preview.
+    /// </summary>
+    public sealed class SpeedPercentContext
+    {
+        /// <summary>
+        ///     Initializes the context with the firmware config and the number of motor steps
+        ///     the device considers to be 100 % stretch.
+        /// </summary>
+        public SpeedPercentContext(StretcherConfig config, int stepsInHundredPercent)
+        {
+            Config = config;
+            StepsInHundredPercent = stepsInHundredPercent;
+        }
+
+        /// <summary>
+        ///     Firmware configuration used by the stretcher SDK to derive min/max movement times.
+        /// </summary>
+        public StretcherConfig Config { get; }
+
+        /// <summary>
+        ///     Number of motor steps equivalent to 100 % stretch on the currently homed device.
+        ///     A non-positive value indicates the device has not been homed yet.
+        /// </summary>
+        public int StepsInHundredPercent { get; }
     }
 }

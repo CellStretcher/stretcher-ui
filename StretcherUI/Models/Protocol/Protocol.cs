@@ -53,7 +53,8 @@ public class Protocol
         StretchStep s => new StretchStep
         {
             Amount = s.Amount,
-            Duration = s.Duration,
+            DurationValue = s.DurationValue,
+            DurationKind = s.DurationKind,
             IsBalancedStretching = s.IsBalancedStretching
         },
         WaitStep w => new WaitStep { Duration = w.Duration },

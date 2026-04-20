@@ -1,8 +1,9 @@
 using System;
-using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using Stretcher.Models;
 using StretcherUI.Models;
+using StretcherUI.Models.Units;
+using StretcherUI.Util;
 
 namespace StretcherUI.ViewModels;
 
@@ -27,9 +28,9 @@ public sealed class ControlsViewModel : ViewModelBase
     private double _stepSizeValue;
 
     /// <summary>
-    ///     Backing field for <see cref="StepSizeUnitIndex"/>.
+    ///     Backing field for <see cref="StepSizeUnit"/>.
     /// </summary>
-    private int _stepSizeUnitIndex;
+    private DistanceUnit _stepSizeUnit;
 
     /// <summary>
     ///     Backing field for <see cref="SpeedValue"/>.
@@ -37,9 +38,9 @@ public sealed class ControlsViewModel : ViewModelBase
     private double _speedValue;
 
     /// <summary>
-    ///     Backing field for <see cref="SpeedUnitIndex"/>.
+    ///     Backing field for <see cref="SpeedUnit"/>.
     /// </summary>
-    private int _speedUnitIndex;
+    private TimeUnit _speedUnit;
 
     /// <summary>
     ///     Backing field for <see cref="IsBalancedStretching"/>.
@@ -61,9 +62,9 @@ public sealed class ControlsViewModel : ViewModelBase
 
         var config = _appContext.ConfigManager.Config;
         _stepSizeValue = config.DefaultStepSize;
-        _stepSizeUnitIndex = 0;
+        _stepSizeUnit = DistanceUnit.Steps;
         _speedValue = config.DefaultSpeed;
-        _speedUnitIndex = 0;
+        _speedUnit = TimeUnit.SpeedPercent;
         _isBalancedStretching = config.AlwaysStretchBalanced;
         _appContext.Stretcher.Rotation = config.DefaultRotation;
 
@@ -77,8 +78,8 @@ public sealed class ControlsViewModel : ViewModelBase
         ConfirmSetHundredPercentCommand = new RelayCommand(ConfirmSetHundredPercent);
         CancelSetHundredPercentCommand = new RelayCommand(() => IsHundredPercentConfirmVisible = false);
         GoToHundredPercentCommand = new RelayCommand(GoToHundredPercent);
-        SetStepSizeUnitCommand = new RelayCommand<string>(s => StepSizeUnitIndex = int.Parse(s!, CultureInfo.InvariantCulture));
-        SetSpeedUnitCommand = new RelayCommand<string>(s => SpeedUnitIndex = int.Parse(s!, CultureInfo.InvariantCulture));
+        SetStepSizeUnitCommand = new RelayCommand<string>(s => StepSizeUnit = Enum.Parse<DistanceUnit>(s!));
+        SetSpeedUnitCommand = new RelayCommand<string>(s => SpeedUnit = Enum.Parse<TimeUnit>(s!));
     }
 
     /// <summary>
@@ -91,14 +92,9 @@ public sealed class ControlsViewModel : ViewModelBase
     }
 
     /// <summary>
-    ///     Available units for the step size dropdown.
-    /// </summary>
-    private string[] StepSizeUnits { get; } = ["steps", "µm", "mm", "%"];
-
-    /// <summary>
     ///     Display label for the currently selected step size unit.
     /// </summary>
-    public string StepSizeSelectedUnit => StepSizeUnits[StepSizeUnitIndex];
+    public string StepSizeSelectedUnit => UnitFormatter.Label(_stepSizeUnit);
 
     /// <summary>
     ///     Step size value in the currently selected unit.
@@ -110,8 +106,7 @@ public sealed class ControlsViewModel : ViewModelBase
         {
             var clamped = Math.Max(value, StepSizeSliderMin);
 
-            // In µm mode, snap to nearest multiple of MicrometersPerStep
-            if (_stepSizeUnitIndex == 1)
+            if (_stepSizeUnit == DistanceUnit.Micrometer)
             {
                 var step = _appContext.StretcherConfigManager.StretcherConfig.MicrometersPerStep;
                 if (step > 0)
@@ -124,17 +119,18 @@ public sealed class ControlsViewModel : ViewModelBase
     }
 
     /// <summary>
-    ///     Index of the current step size unit: 0 = steps, 1 = µm, 2 = mm, 3 = %.
+    ///     Current step size unit. Setting switches slider bounds/snapping and converts the
+    ///     current value into the new unit via its steps-canonical intermediate.
     /// </summary>
-    private int StepSizeUnitIndex
+    private DistanceUnit StepSizeUnit
     {
-        get => _stepSizeUnitIndex;
+        get => _stepSizeUnit;
         set
         {
-            if (value == _stepSizeUnitIndex) return;
+            if (value == _stepSizeUnit) return;
 
             var oldSteps = StepSizeInSteps;
-            SetProperty(ref _stepSizeUnitIndex, value);
+            SetProperty(ref _stepSizeUnit, value);
             OnPropertyChanged(nameof(StepSizeSliderMin));
             OnPropertyChanged(nameof(StepSizeSliderMax));
             OnPropertyChanged(nameof(StepSizeTickFrequency));
@@ -142,13 +138,12 @@ public sealed class ControlsViewModel : ViewModelBase
             OnPropertyChanged(nameof(StepSizeDisplayValue));
             OnPropertyChanged(nameof(StepSizeSelectedUnit));
 
-            // Convert the current value to the new unit
             var micrometersPerStep = _appContext.StretcherConfigManager.StretcherConfig.MicrometersPerStep;
-            StepSizeValue = _stepSizeUnitIndex switch
+            StepSizeValue = _stepSizeUnit switch
             {
-                1 => Math.Round(oldSteps * micrometersPerStep, 1),
-                2 => Math.Round(oldSteps * micrometersPerStep / 1000.0),
-                3 => _appContext.Stretcher.StepsInHundredPercent > 0
+                DistanceUnit.Micrometer => Math.Round(oldSteps * micrometersPerStep, 1),
+                DistanceUnit.Millimeter => Math.Round(oldSteps * micrometersPerStep / 1000.0),
+                DistanceUnit.Percent => _appContext.Stretcher.StepsInHundredPercent > 0
                     ? Math.Round(oldSteps * 100.0 / _appContext.Stretcher.StepsInHundredPercent, 1)
                     : 0,
                 _ => oldSteps
@@ -159,36 +154,36 @@ public sealed class ControlsViewModel : ViewModelBase
     /// <summary>
     ///     Minimum value for the step size slider based on the current unit.
     /// </summary>
-    public double StepSizeSliderMin => _stepSizeUnitIndex switch
+    public double StepSizeSliderMin => _stepSizeUnit switch
     {
-        1 => Math.Round(_appContext.StretcherConfigManager.StretcherConfig.MicrometersPerStep, 1),
-        2 => 1,
-        3 => 0.1,
+        DistanceUnit.Micrometer => Math.Round(_appContext.StretcherConfigManager.StretcherConfig.MicrometersPerStep, 1),
+        DistanceUnit.Millimeter => 1,
+        DistanceUnit.Percent => 0.1,
         _ => 1
     };
 
     /// <summary>
     ///     Tick frequency for the step size slider. In µm mode, snaps to multiples of MicrometersPerStep.
     /// </summary>
-    public double StepSizeTickFrequency => _stepSizeUnitIndex switch
+    public double StepSizeTickFrequency => _stepSizeUnit switch
     {
-        1 => Math.Round(_appContext.StretcherConfigManager.StretcherConfig.MicrometersPerStep, 1),
+        DistanceUnit.Micrometer => Math.Round(_appContext.StretcherConfigManager.StretcherConfig.MicrometersPerStep, 1),
         _ => 1
     };
 
     /// <summary>
     ///     Whether the step size slider should snap to ticks.
     /// </summary>
-    public bool IsStepSizeSnapToTick => _stepSizeUnitIndex == 1;
+    public bool IsStepSizeSnapToTick => _stepSizeUnit == DistanceUnit.Micrometer;
 
     /// <summary>
     ///     Maximum value for the step size slider based on the current unit.
     /// </summary>
-    public double StepSizeSliderMax => _stepSizeUnitIndex switch
+    public double StepSizeSliderMax => _stepSizeUnit switch
     {
-        1 => 2000,
-        2 => 2000,
-        3 => 100,
+        DistanceUnit.Micrometer => 2000,
+        DistanceUnit.Millimeter => 2000,
+        DistanceUnit.Percent => 100,
         _ => 20000
     };
 
@@ -197,56 +192,53 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     public string StepSizeDisplayValue
     {
-        get => _stepSizeUnitIndex switch
+        get => _stepSizeUnit switch
         {
-            1 or 3 => StepSizeValue.ToString("F1", CultureInfo.InvariantCulture),
-            _ => ((int)StepSizeValue).ToString(CultureInfo.InvariantCulture)
+            DistanceUnit.Micrometer or DistanceUnit.Percent => StepSizeValue.ToString("F1",
+                System.Globalization.CultureInfo.InvariantCulture),
+            _ => ((int)StepSizeValue).ToString(System.Globalization.CultureInfo.InvariantCulture)
         };
         set
         {
-            if (double.TryParse(value, NumberStyles.Float,
-                    CultureInfo.CurrentCulture, out var parsed) ||
-                double.TryParse(value, NumberStyles.Float,
-                    CultureInfo.InvariantCulture, out parsed))
-            {
+            if (UnitFormatter.TryParseDouble(value, out var parsed))
                 StepSizeValue = parsed;
-            }
         }
     }
 
     /// <summary>
     ///     Converts the current step size value to a <see cref="Distance"/>.
     /// </summary>
-    private Distance StepSizeDistance => _stepSizeUnitIndex switch
+    private Distance StepSizeDistance => _stepSizeUnit switch
     {
-        1 => Distance.FromSteps((int)Math.Round(StepSizeValue * _appContext.StretcherConfigManager.StretcherConfig.StepsPerMicrometer)),
-        2 => Distance.FromSteps((int)Math.Round(StepSizeValue * 1000 * _appContext.StretcherConfigManager.StretcherConfig.StepsPerMicrometer)),
-        3 => Distance.FromPercentage((float)StepSizeValue),
+        DistanceUnit.Micrometer => Distance.FromSteps(
+            (int)Math.Round(StepSizeValue * _appContext.StretcherConfigManager.StretcherConfig.StepsPerMicrometer)),
+        DistanceUnit.Millimeter => Distance.FromSteps(
+            (int)Math.Round(StepSizeValue * 1000 * _appContext.StretcherConfigManager.StretcherConfig.StepsPerMicrometer)),
+        DistanceUnit.Percent => Distance.FromPercentage((float)StepSizeValue),
         _ => Distance.FromSteps((int)StepSizeValue)
     };
 
     /// <summary>
     ///     Converts the current step size value to steps (for unit conversion).
     /// </summary>
-    private int StepSizeInSteps => _stepSizeUnitIndex switch
+    private int StepSizeInSteps => _stepSizeUnit switch
     {
-        1 => (int)Math.Round(StepSizeValue * _appContext.StretcherConfigManager.StretcherConfig.StepsPerMicrometer),
-        2 => (int)Math.Round(StepSizeValue * 1000 * _appContext.StretcherConfigManager.StretcherConfig.StepsPerMicrometer),
-        3 => _appContext.Stretcher.StepsInHundredPercent > 0
+        DistanceUnit.Micrometer => (int)Math.Round(StepSizeValue *
+                                                   _appContext.StretcherConfigManager.StretcherConfig
+                                                       .StepsPerMicrometer),
+        DistanceUnit.Millimeter => (int)Math.Round(StepSizeValue * 1000 *
+                                                   _appContext.StretcherConfigManager.StretcherConfig
+                                                       .StepsPerMicrometer),
+        DistanceUnit.Percent => _appContext.Stretcher.StepsInHundredPercent > 0
             ? (int)Math.Round(StepSizeValue / 100.0 * _appContext.Stretcher.StepsInHundredPercent)
             : 0,
         _ => (int)StepSizeValue
     };
 
     /// <summary>
-    ///     Available units for the speed dropdown.
-    /// </summary>
-    public string[] SpeedUnits { get; } = ["%", "ms"];
-
-    /// <summary>
     ///     Display label for the currently selected speed unit.
     /// </summary>
-    public string SpeedSelectedUnit => SpeedUnits[SpeedUnitIndex];
+    public string SpeedSelectedUnit => UnitFormatter.Label(_speedUnit);
 
     /// <summary>
     ///     Speed value in the currently selected unit.
@@ -263,25 +255,26 @@ public sealed class ControlsViewModel : ViewModelBase
     }
 
     /// <summary>
-    ///     Index of the current speed unit: 0 = %, 1 = ms.
+    ///     Current speed unit. Setting resets the slider to a sensible default because the
+    ///     absolute-time and speed-percent domains do not share a canonical scale.
     /// </summary>
-    private int SpeedUnitIndex
+    private TimeUnit SpeedUnit
     {
-        get => _speedUnitIndex;
+        get => _speedUnit;
         set
         {
-            if (value == _speedUnitIndex) return;
-            SetProperty(ref _speedUnitIndex, value);
+            if (value == _speedUnit) return;
+            SetProperty(ref _speedUnit, value);
             OnPropertyChanged(nameof(SpeedSliderMin));
             OnPropertyChanged(nameof(SpeedSliderMax));
             OnPropertyChanged(nameof(SpeedDisplayValue));
             OnPropertyChanged(nameof(SpeedSelectedUnit));
 
-            // Reset to a sensible default for the new unit
-            SpeedValue = _speedUnitIndex switch
+            SpeedValue = _speedUnit switch
             {
-                1 => 1000, // ms default
-                _ => 50    // % default
+                TimeUnit.Milliseconds => 1000,
+                TimeUnit.Seconds => 1,
+                _ => 50
             };
         }
     }
@@ -289,18 +282,20 @@ public sealed class ControlsViewModel : ViewModelBase
     /// <summary>
     ///     Minimum value for the speed slider based on the current unit.
     /// </summary>
-    public double SpeedSliderMin => _speedUnitIndex switch
+    public double SpeedSliderMin => _speedUnit switch
     {
-        1 => 1,
+        TimeUnit.Milliseconds => 1,
+        TimeUnit.Seconds => 0.001,
         _ => IsAutoDistance ? 0.1 : 0
     };
 
     /// <summary>
     ///     Maximum value for the speed slider based on the current unit.
     /// </summary>
-    public double SpeedSliderMax => _speedUnitIndex switch
+    public double SpeedSliderMax => _speedUnit switch
     {
-        1 => 20000,
+        TimeUnit.Milliseconds => 20000,
+        TimeUnit.Seconds => 20,
         _ => 100
     };
 
@@ -309,15 +304,15 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     public string SpeedDisplayValue
     {
-        get => _speedUnitIndex switch
+        get => _speedUnit switch
         {
-            1 => ((int)SpeedValue).ToString(CultureInfo.InvariantCulture),
-            _ => SpeedValue.ToString("F1", CultureInfo.InvariantCulture)
+            TimeUnit.Milliseconds => ((int)SpeedValue).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            TimeUnit.Seconds => SpeedValue.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
+            _ => SpeedValue.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)
         };
         set
         {
-            if (double.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out var parsed) ||
-                double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsed))
+            if (UnitFormatter.TryParseDouble(value, out var parsed))
                 SpeedValue = parsed;
         }
     }
@@ -325,9 +320,10 @@ public sealed class ControlsViewModel : ViewModelBase
     /// <summary>
     ///     Converts the current speed value to a <see cref="Time"/> for motor commands.
     /// </summary>
-    private Time EffectiveTime => _speedUnitIndex switch
+    private Time EffectiveTime => _speedUnit switch
     {
-        1 => Time.FromMilliseconds((int)SpeedValue),
+        TimeUnit.Milliseconds => Time.FromMilliseconds((int)SpeedValue),
+        TimeUnit.Seconds => Time.FromMilliseconds((int)Math.Round(SpeedValue * 1000.0)),
         _ => Time.FromSpeedPercentage((float)SpeedValue)
     };
 
@@ -412,12 +408,14 @@ public sealed class ControlsViewModel : ViewModelBase
     public IRelayCommand GoToHundredPercentCommand { get; }
 
     /// <summary>
-    ///     Changes the step size unit by index (invoked from the unit dropdown).
+    ///     Changes the step size unit (invoked from the unit dropdown; parameter is a
+    ///     <see cref="DistanceUnit"/> member name).
     /// </summary>
     public IRelayCommand<string> SetStepSizeUnitCommand { get; }
 
     /// <summary>
-    ///     Changes the speed unit by index (invoked from the unit dropdown).
+    ///     Changes the speed unit (invoked from the unit dropdown; parameter is a
+    ///     <see cref="TimeUnit"/> member name).
     /// </summary>
     public IRelayCommand<string> SetSpeedUnitCommand { get; }
 

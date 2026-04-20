@@ -1,0 +1,143 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:StretcherUI.ViewModels"
+             xmlns:editor="clr-namespace:StretcherUI.Views.Components.Editor"
+             xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
+             x:DataType="vm:ProtocolEditorViewModel"
+             x:Class="StretcherUI.Views.Components.Editor.ProtocolEditorView">
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:LoopItemViewModel">
+            <editor:LoopItemView/>
+        </DataTemplate>
+        <DataTemplate DataType="vm:StretchItemViewModel">
+            <editor:StretchItemView/>
+        </DataTemplate>
+        <DataTemplate DataType="vm:WaitItemViewModel">
+            <editor:WaitItemView/>
+        </DataTemplate>
+        <DataTemplate DataType="vm:DropPlaceholderViewModel">
+            <Border Width="{Binding Width}" Height="{Binding Height}"
+                    Background="Transparent"
+                    BorderBrush="#2A46FF"
+                    BorderThickness="2"
+                    CornerRadius="6"/>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+    <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="*,Auto">
+        <!-- Palette: spawn sources for new steps. Top-left. -->
+        <StackPanel Grid.Row="0" Grid.Column="0"
+                    Orientation="Horizontal" Spacing="8"
+                    VerticalAlignment="Center"
+                    Margin="0,0,0,12">
+            <Border Classes="StepBlock Loop"
+                    Tag="Loop"
+                    PointerPressed="OnPalettePointerPressed"
+                    PointerMoved="OnPalettePointerMoved"
+                    PointerReleased="OnPalettePointerReleased">
+                <TextBlock Text="Loop"/>
+            </Border>
+            <Border Classes="StepBlock Stretch"
+                    Tag="Stretch"
+                    PointerPressed="OnPalettePointerPressed"
+                    PointerMoved="OnPalettePointerMoved"
+                    PointerReleased="OnPalettePointerReleased">
+                <TextBlock Text="Stretch"/>
+            </Border>
+            <Border Classes="StepBlock Wait"
+                    Tag="Wait"
+                    PointerPressed="OnPalettePointerPressed"
+                    PointerMoved="OnPalettePointerMoved"
+                    PointerReleased="OnPalettePointerReleased">
+                <TextBlock Text="Wait"/>
+            </Border>
+        </StackPanel>
+
+        <!-- Trash: top-right, sized to a single step item, vertically aligned with the
+             palette row so it sits directly below the EditorView's Restore/Apply buttons.
+             Spans both columns so the right column's Auto width is decided only by the
+             vertical scrollbar — keeping the canvas Border as wide as possible. -->
+        <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2"
+                Width="48" Height="48"
+                Margin="16,0,0,12"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                Background="Transparent"
+                BorderBrush="{DynamicResource Border}"
+                BorderThickness="1"
+                CornerRadius="8"
+                DragDrop.AllowDrop="True"
+                DragDrop.DragOver="OnTrashDragOver"
+                DragDrop.DragLeave="OnTrashDragLeave"
+                DragDrop.Drop="OnTrashDrop"
+                Name="TrashZone">
+            <Border.Styles>
+                <Style Selector="Border#TrashZone.over">
+                    <Setter Property="Background" Value="#22FF3333"/>
+                    <Setter Property="BorderBrush" Value="#FF3333"/>
+                </Style>
+            </Border.Styles>
+            <iconPacks:PackIconMaterial Kind="TrashCanOutline"
+                                        Width="24" Height="24"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Foreground="{DynamicResource SecondaryText}"/>
+        </Border>
+
+        <!-- Editor canvas. The visible Border is the outer frame (always shown, doesn't
+             scroll); the ScrollViewer inside hides its own bars; external ScrollBars sit to
+             the right and below the Border so the frame stays unobstructed. Padding on the
+             Border (not the ScrollViewer) gives a clean 8px inset between border line and
+             content, and keeps Viewport/Extent accurate so horizontal scroll triggers
+             exactly when content overflows. -->
+        <Border Grid.Row="1" Grid.Column="0"
+                Background="Transparent"
+                BorderBrush="{DynamicResource Border}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="8"
+                ClipToBounds="True"
+                DragDrop.AllowDrop="True"
+                DragDrop.DragOver="OnStepsDragOver"
+                DragDrop.Drop="OnStepsDrop">
+            <ScrollViewer Name="EditorScroll"
+                          HorizontalScrollBarVisibility="Hidden"
+                          VerticalScrollBarVisibility="Hidden"
+                          ScrollChanged="OnEditorScrollChanged">
+                <Grid HorizontalAlignment="Left"
+                      MinWidth="{Binding #EditorScroll.Viewport.Width}"
+                      MinHeight="{Binding #EditorScroll.Viewport.Height}">
+                    <ItemsControl Name="StepsItems"
+                                  ItemsSource="{Binding Steps}"
+                                  IsVisible="{Binding !ShowPlaceholder}"
+                                  HorizontalAlignment="Left">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Vertical" Spacing="8"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <TextBlock IsVisible="{Binding ShowPlaceholder}"
+                               Text="{Binding PlaceholderMessage}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource SecondaryText}"
+                               FontSize="14"/>
+                </Grid>
+            </ScrollViewer>
+        </Border>
+
+        <!-- External vertical scrollbar, right of the canvas border. -->
+        <ScrollBar Name="EditorVScrollBar"
+                   Grid.Row="1" Grid.Column="1"
+                   Orientation="Vertical"
+                   Margin="4,0,0,0"
+                   Scroll="OnEditorVerticalScroll"/>
+
+        <!-- External horizontal scrollbar, below the canvas border. -->
+        <ScrollBar Name="EditorHScrollBar"
+                   Grid.Row="2" Grid.Column="0"
+                   Orientation="Horizontal"
+                   Margin="0,4,0,0"
+                   Scroll="OnEditorHorizontalScroll"/>
+    </Grid>
+</UserControl>

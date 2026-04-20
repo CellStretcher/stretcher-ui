@@ -6,10 +6,13 @@
         <lvc:CartesianChart Name="Chart"
                             ZoomMode="X"
                             AnimationsSpeed="0:0:0.3" />
-        <TextBlock Name="Placeholder"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center"
-                   Foreground="{DynamicResource SecondaryText}"
-                   FontSize="14" />
+        <Border Name="PlaceholderOverlay"
+                Background="{DynamicResource PrimaryBackground}">
+            <TextBlock Name="Placeholder"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource SecondaryText}"
+                       FontSize="14" />
+        </Border>
     </Grid>
 </UserControl>
