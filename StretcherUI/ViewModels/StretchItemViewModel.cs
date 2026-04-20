@@ -23,6 +23,9 @@ public class StretchItemViewModel : StepItemViewModel
         _step = step;
     }
 
+    /// <inheritdoc />
+    public override ProtocolStep BackingStep => _step;
+
     /// <summary>
     ///     Target stretch/contract value in percent of the rest position.
     /// </summary>

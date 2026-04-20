@@ -10,7 +10,7 @@ namespace StretcherUI.ViewModels;
 ///     <see cref="EditorViewModel.ActiveProtocol"/> changes so the editor stays in sync
 ///     with the selection in the protocol list.
 /// </summary>
-public class ProtocolEditorViewModel : ViewModelBase
+public class ProtocolEditorViewModel : ViewModelBase, IStepContainer
 {
     /// <summary>
     ///     Source view model whose <see cref="EditorViewModel.ActiveProtocol"/> drives
@@ -42,6 +42,7 @@ public class ProtocolEditorViewModel : ViewModelBase
     {
         _editor = editor;
         Steps = [];
+        Steps.CollectionChanged += (_, _) => OnPropertyChanged(nameof(ShowPlaceholder));
         _editor.PropertyChanged += OnEditorPropertyChanged;
         RebuildFromActiveProtocol();
     }
@@ -70,8 +71,44 @@ public class ProtocolEditorViewModel : ViewModelBase
 
     /// <summary>
     ///     True when the centered placeholder should be shown instead of the step list.
+    ///     Suppressed while the step list contains anything (including a transient
+    ///     <see cref="DropPlaceholderViewModel"/>) so dragging from the palette into an
+    ///     initially empty protocol reveals the drop gap immediately.
     /// </summary>
-    public bool ShowPlaceholder => _placeholderMessage is not null;
+    public bool ShowPlaceholder => _placeholderMessage is not null && Steps.Count == 0;
+
+    /// <inheritdoc />
+    ObservableCollection<StepItemViewModel> IStepContainer.Items => Steps;
+
+    /// <inheritdoc />
+    EditorViewModel IStepContainer.Editor => _editor;
+
+    /// <inheritdoc />
+    public void InsertAt(int index, StepItemViewModel vm)
+    {
+        var protocol = _editor.ActiveProtocol;
+        if (protocol is null || vm.BackingStep is null) return;
+        Steps.Insert(index, vm);
+        protocol.Steps.Insert(index, vm.BackingStep);
+        vm.Parent = this;
+        if (PlaceholderMessage is not null) PlaceholderMessage = null;
+        _editor.NotifyActiveProtocolChanged();
+        _editor.MarkActiveProtocolDirty();
+    }
+
+    /// <inheritdoc />
+    public void RemoveAt(int index)
+    {
+        var protocol = _editor.ActiveProtocol;
+        if (protocol is null) return;
+        var vm = Steps[index];
+        Steps.RemoveAt(index);
+        protocol.Steps.RemoveAt(index);
+        if (vm.Parent == this) vm.Parent = null;
+        if (Steps.Count == 0) PlaceholderMessage = "Protocol has no steps";
+        _editor.NotifyActiveProtocolChanged();
+        _editor.MarkActiveProtocolDirty();
+    }
 
     /// <summary>
     ///     Rebuilds <see cref="Steps"/> whenever the editor's active protocol reference
@@ -112,7 +149,11 @@ public class ProtocolEditorViewModel : ViewModelBase
         }
 
         foreach (var step in protocol.Steps)
-            Steps.Add(StepItemViewModel.Create(step, _editor));
+        {
+            var vm = StepItemViewModel.Create(step, _editor);
+            vm.Parent = this;
+            Steps.Add(vm);
+        }
         PlaceholderMessage = null;
     }
 }

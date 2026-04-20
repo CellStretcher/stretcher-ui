@@ -498,6 +498,67 @@
         <Setter Property="Opacity" Value="0.5" />
     </Style>
 
+    <Style Selector="ScrollBar:horizontal">
+        <Setter Property="Height" Value="14" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="Transparent" Height="14" VerticalAlignment="Bottom">
+                    <Panel>
+                        <Border Name="RailVisual"
+                                CornerRadius="3"
+                                Background="{DynamicResource Accent}"
+                                Margin="2,8,2,1"
+                                Opacity="0.3" />
+                        <Track Name="PART_Track"
+                               Minimum="{TemplateBinding Minimum}"
+                               Maximum="{TemplateBinding Maximum}"
+                               Value="{TemplateBinding Value, Mode=TwoWay}"
+                               ViewportSize="{TemplateBinding ViewportSize}"
+                               Orientation="Horizontal">
+                            <Track.DecreaseButton>
+                                <RepeatButton>
+                                    <RepeatButton.Template>
+                                        <ControlTemplate>
+                                            <Border Background="Transparent" />
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.DecreaseButton>
+                            <Track.IncreaseButton>
+                                <RepeatButton>
+                                    <RepeatButton.Template>
+                                        <ControlTemplate>
+                                            <Border Background="Transparent" />
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.IncreaseButton>
+                            <Thumb MinWidth="24">
+                                <Thumb.Template>
+                                    <ControlTemplate>
+                                        <Border Name="ThumbVisual"
+                                                CornerRadius="3"
+                                                Background="{DynamicResource Accent}"
+                                                Margin="2,8,2,1"
+                                                Opacity="0.6" />
+                                    </ControlTemplate>
+                                </Thumb.Template>
+                            </Thumb>
+                        </Track>
+                    </Panel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="ScrollBar:horizontal:pointerover /template/ Thumb /template/ Border#ThumbVisual">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <Style Selector="ScrollBar:horizontal:pointerover /template/ Border#RailVisual">
+        <Setter Property="Opacity" Value="0.5" />
+    </Style>
+
     <Style Selector="MenuFlyoutPresenter.flush">
         <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -555,5 +616,9 @@
     </Style>
     <Style Selector="Border.StepBlock.Wait:pointerover">
         <Setter Property="Background" Value="#FF8A33" />
+    </Style>
+
+    <Style Selector=":is(Control).dragging">
+        <Setter Property="Opacity" Value="0.3" />
     </Style>
 </Styles>
