@@ -182,7 +182,12 @@ internal static class EditorDropTarget
     /// </summary>
     private static ProtocolStep CreateStep(StepKind kind) => kind switch
     {
-        StepKind.Stretch => new StretchStep { Amount = 100, Duration = 1000 },
+        StepKind.Stretch => new StretchStep
+        {
+            Amount = 100,
+            DurationValue = 1000,
+            DurationKind = DurationKind.Time
+        },
         StepKind.Wait => new WaitStep { Duration = 500 },
         StepKind.Loop => new LoopStep { Iterations = 2, Children = [] },
         _ => throw new NotSupportedException($"Unknown step kind: {kind}")

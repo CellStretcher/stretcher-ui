@@ -64,6 +64,15 @@ public sealed class ProtocolVisualizationViewModel : ViewModelBase
     private void Rebuild()
     {
         var protocol = _editor.ActiveProtocol;
-        Points = protocol is null ? null : ProtocolTimeline.Build(protocol);
+        if (protocol is null)
+        {
+            Points = null;
+            return;
+        }
+
+        var context = new ProtocolTimeline.SpeedPercentContext(
+            _editor.AppContext.StretcherConfigManager.StretcherConfig,
+            _editor.AppContext.Stretcher.StepsInHundredPercent);
+        Points = ProtocolTimeline.Build(protocol, context);
     }
 }

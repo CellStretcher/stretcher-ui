@@ -128,16 +128,16 @@
                                     <MenuFlyout Placement="BottomEdgeAlignedRight">
                                         <MenuItem Header="steps"
                                                   Command="{Binding SetStepSizeUnitCommand}"
-                                                  CommandParameter="0" />
+                                                  CommandParameter="Steps" />
                                         <MenuItem Header="µm"
                                                   Command="{Binding SetStepSizeUnitCommand}"
-                                                  CommandParameter="1" />
+                                                  CommandParameter="Micrometer" />
                                         <MenuItem Header="mm"
                                                   Command="{Binding SetStepSizeUnitCommand}"
-                                                  CommandParameter="2" />
+                                                  CommandParameter="Millimeter" />
                                         <MenuItem Header="%"
                                                   Command="{Binding SetStepSizeUnitCommand}"
-                                                  CommandParameter="3" />
+                                                  CommandParameter="Percent" />
                                     </MenuFlyout>
                                 </Button.Flyout>
                             </Button>
@@ -178,10 +178,13 @@
                                     <MenuFlyout Placement="BottomEdgeAlignedRight">
                                         <MenuItem Header="%"
                                                   Command="{Binding SetSpeedUnitCommand}"
-                                                  CommandParameter="0" />
+                                                  CommandParameter="SpeedPercent" />
                                         <MenuItem Header="ms"
                                                   Command="{Binding SetSpeedUnitCommand}"
-                                                  CommandParameter="1" />
+                                                  CommandParameter="Milliseconds" />
+                                        <MenuItem Header="s"
+                                                  Command="{Binding SetSpeedUnitCommand}"
+                                                  CommandParameter="Seconds" />
                                     </MenuFlyout>
                                 </Button.Flyout>
                             </Button>
