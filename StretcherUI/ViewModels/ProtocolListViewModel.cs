@@ -61,10 +61,16 @@ public class ProtocolListViewModel : ViewModelBase
         Protocols = new ObservableCollection<ProtocolItemModel>(
             appContext.ProtocolManager.Protocols.Select(p => new ProtocolItemModel(appContext, editorViewModel, p))
         );
+        Protocols.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
 
         NewCommand = new RelayCommand(NewProtocol);
         ImportCommand = new AsyncRelayCommand(ImportProtocol);
     }
+
+    /// <summary>
+    ///     True when <see cref="Protocols"/> is empty. Drives the "No protocols loaded" placeholder.
+    /// </summary>
+    public bool IsEmpty => Protocols.Count == 0;
 
     /// <summary>
     ///     Reconciles <see cref="Protocols"/> with the protocol manager: removes rows whose names no
