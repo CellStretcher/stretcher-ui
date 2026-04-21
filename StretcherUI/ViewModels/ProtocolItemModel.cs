@@ -51,7 +51,8 @@ public class ProtocolItemModel : ViewModelBase
         DeleteCommand = new RelayCommand(() => _editorViewModel.RequestDelete(this));
         DuplicateCommand = new RelayCommand(DuplicateProtocol);
         ExportCommand = new AsyncRelayCommand(ExportProtocol);
-        RenameCommand = new RelayCommand(() => _editorViewModel.RenameOverlay.Show(this));
+        RenameCommand = new RelayCommand(() =>
+            _editorViewModel.RenameOverlay.Show("Rename Protocol", Name, Description, ApplyRename));
 
         _editorViewModel.PropertyChanged += (_, e) =>
         {
