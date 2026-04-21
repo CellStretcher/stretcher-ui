@@ -32,9 +32,8 @@
             </StackPanel>
 
             <!-- Bottom-right: Saved Points -->
-            <StackPanel Grid.Row="1" Grid.Column="2" Margin="24,16">
-                <TextBlock Classes="Header" Text="Saved Points" />
-            </StackPanel>
+            <ContentControl Grid.Row="1" Grid.Column="2" Margin="24,16"
+                            Content="{Binding SavedPoints}" />
         </Grid>
 
         <!-- Setup overlay -->
@@ -59,5 +58,27 @@
                 </StackPanel>
             </ui:ConfirmationOverlayView.Body>
         </ui:ConfirmationOverlayView>
+
+        <ui:ConfirmationOverlayView IsOpen="{Binding SavedPoints.IsDeleteConfirmVisible}"
+                                    Title="Delete saved point?"
+                                    ConfirmText="Delete"
+                                    IsDestructive="True"
+                                    ConfirmCommand="{Binding SavedPoints.ConfirmDeleteCommand}"
+                                    CancelCommand="{Binding SavedPoints.CancelDeleteCommand}">
+            <ui:ConfirmationOverlayView.Body>
+                <StackPanel Spacing="4">
+                    <TextBlock Foreground="{DynamicResource SecondaryText}"
+                               HorizontalAlignment="Center"
+                               TextWrapping="Wrap"
+                               Text="{Binding SavedPoints.PendingDeleteName, StringFormat='&quot;{0}&quot; will be removed.'}" />
+                    <TextBlock Foreground="{DynamicResource SecondaryText}"
+                               HorizontalAlignment="Center"
+                               TextWrapping="Wrap"
+                               Text="This action cannot be undone." />
+                </StackPanel>
+            </ui:ConfirmationOverlayView.Body>
+        </ui:ConfirmationOverlayView>
+
+        <ui:EditOverlayView DataContext="{Binding SavedPoints.RenameOverlay}" />
     </Grid>
 </UserControl>

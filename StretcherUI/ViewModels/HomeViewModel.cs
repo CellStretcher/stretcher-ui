@@ -27,9 +27,11 @@ public sealed class HomeViewModel : ViewModelBase
         Setup = new SetupViewModel(appContext);
         Controls = new ControlsViewModel(appContext);
         Visualizer = new VisualizerViewModel(appContext);
+        SavedPoints = new SavedPointsViewModel(appContext);
 
         Setup.PropertyChanged += OnChildPropertyChanged;
         Controls.PropertyChanged += OnChildPropertyChanged;
+        SavedPoints.PropertyChanged += OnChildPropertyChanged;
 
         appContext.Stretcher.DataUpdateHandler += Setup.UpdateStatus;
         appContext.Stretcher.DataUpdateHandler += Visualizer.UpdateStatus;
@@ -64,9 +66,18 @@ public sealed class HomeViewModel : ViewModelBase
     public VisualizerViewModel Visualizer { get; }
 
     /// <summary>
+    ///     Child view model for the bottom-right saved points list.
+    /// </summary>
+    public SavedPointsViewModel SavedPoints { get; }
+
+    /// <summary>
     ///     True when any overlay is visible. Used to apply the blur effect to main content.
     /// </summary>
-    public bool IsAnyOverlayVisible => Setup.IsOverlayVisible || Controls.IsHundredPercentConfirmVisible;
+    public bool IsAnyOverlayVisible =>
+        Setup.IsOverlayVisible
+        || Controls.IsHundredPercentConfirmVisible
+        || SavedPoints.IsDeleteConfirmVisible
+        || SavedPoints.IsRenameOverlayVisible;
 
     /// <summary>
     ///     Listens for overlay-related property changes on child view models and
@@ -75,7 +86,9 @@ public sealed class HomeViewModel : ViewModelBase
     private void OnChildPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(SetupViewModel.IsOverlayVisible)
-                           or nameof(ControlsViewModel.IsHundredPercentConfirmVisible))
+                           or nameof(ControlsViewModel.IsHundredPercentConfirmVisible)
+                           or nameof(SavedPointsViewModel.IsDeleteConfirmVisible)
+                           or nameof(SavedPointsViewModel.IsRenameOverlayVisible))
         {
             OnPropertyChanged(nameof(IsAnyOverlayVisible));
         }

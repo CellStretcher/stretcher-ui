@@ -1,0 +1,118 @@
+using CommunityToolkit.Mvvm.Input;
+using Stretcher.Models;
+using StretcherUI.Models;
+
+namespace StretcherUI.ViewModels;
+
+/// <summary>
+///     View model wrapping a single <see cref="SavedPoint"/> for display in the saved points list.
+///     Exposes bindable name/description accessors and the per-row commands (edit, move, delete)
+///     that the saved points row template wires into its buttons.
+/// </summary>
+public class SavedPointItemModel : ViewModelBase
+{
+    /// <summary>
+    ///     Application-wide shared context used to reach the stretcher for <see cref="MoveCommand"/>.
+    /// </summary>
+    private readonly SharedContext _appContext;
+
+    /// <summary>
+    ///     Underlying point model this item wraps.
+    /// </summary>
+    private readonly SavedPoint _point;
+
+    /// <summary>
+    ///     Initializes a new item wrapping <paramref name="point"/> and wires up its per-row commands.
+    /// </summary>
+    /// <param name="appContext">Shared context used by the move command to drive the stretcher.</param>
+    /// <param name="parent">Owning view model; hosts the shared rename and delete overlays.</param>
+    /// <param name="point">The point model this item wraps.</param>
+    public SavedPointItemModel(SharedContext appContext, SavedPointsViewModel parent, SavedPoint point)
+    {
+        _appContext = appContext;
+        var parent1 = parent;
+        _point = point;
+
+        StartEditCommand = new RelayCommand(() =>
+            parent1.RenameOverlay.Show("Edit Saved Point", Name, Description, ApplyEdit));
+        MoveCommand = new RelayCommand(Move);
+        DeleteCommand = new RelayCommand(() => parent1.RequestDelete(this));
+    }
+
+    /// <summary>
+    ///     Bindable point name. Reads pass through to <see cref="SavedPoint.Name"/>;
+    ///     the setter short-circuits when unchanged and raises <c>PropertyChanged</c> otherwise.
+    /// </summary>
+    public string Name
+    {
+        get => _point.Name;
+        set
+        {
+            if (_point.Name == value) return;
+            _point.Name = value;
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>
+    ///     Bindable point description. Reads pass through to <see cref="SavedPoint.Description"/>;
+    ///     the setter short-circuits when unchanged and raises <c>PropertyChanged</c> otherwise.
+    /// </summary>
+    public string Description
+    {
+        get => _point.Description;
+        set
+        {
+            if (_point.Description == value) return;
+            _point.Description = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(DescriptionOrPlaceholder));
+        }
+    }
+
+    /// <summary>
+    ///     Description surfaced in the row's hover tooltip. Falls back to "No description" when
+    ///     <see cref="Description"/> is null or whitespace so the tooltip always carries useful text.
+    /// </summary>
+    public string DescriptionOrPlaceholder =>
+        string.IsNullOrWhiteSpace(_point.Description) ? "No description" : _point.Description;
+
+    /// <summary>
+    ///     Opens the shared rename-and-describe overlay targeting this item.
+    /// </summary>
+    public RelayCommand StartEditCommand { get; }
+
+    /// <summary>
+    ///     Drives the stretcher to the captured <see cref="SavedPoint.XRatio"/>/<see cref="SavedPoint.YRatio"/>
+    ///     at full speed.
+    /// </summary>
+    public RelayCommand MoveCommand { get; }
+
+    /// <summary>
+    ///     Requests deletion of this item through the parent, which opens the confirmation overlay.
+    /// </summary>
+    public RelayCommand DeleteCommand { get; }
+
+    /// <summary>
+    ///     Gets the name for display inside the confirmation overlay without exposing the wrapped point.
+    /// </summary>
+    internal string PointName => _point.Name;
+
+    /// <summary>
+    ///     Applies the edited values from the rename overlay to the underlying point.
+    ///     Passed to the overlay as the apply callback.
+    /// </summary>
+    private void ApplyEdit(string name, string description)
+    {
+        Name = name;
+        Description = description;
+    }
+
+    /// <summary>
+    ///     Executes the move: sends the captured ratios to the stretcher at 100% speed.
+    /// </summary>
+    private void Move()
+    {
+        _appContext.Stretcher.GoTo(_point.XRatio, _point.YRatio, Time.FromSpeedPercentage(100));
+    }
+}
