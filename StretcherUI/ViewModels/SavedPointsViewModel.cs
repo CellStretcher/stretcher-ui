@@ -1,8 +1,9 @@
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.Input;
 using StretcherUI.Models;
+using StretcherUI.Util;
 
 namespace StretcherUI.ViewModels;
 
@@ -13,8 +14,8 @@ namespace StretcherUI.ViewModels;
 public sealed partial class SavedPointsViewModel : ViewModelBase
 {
     /// <summary>
-    ///     Matches the auto-generated "Point N" name so <see cref="NextFreeNumber"/> can pick the
-    ///     lowest unused integer across current items.
+    ///     Matches the auto-generated "Point N" name so <see cref="NameCounter.NextFreeNumber"/>
+    ///     can pick the lowest unused integer across current items.
     /// </summary>
     private static readonly Regex DefaultNamePattern = PointRegex();
 
@@ -136,32 +137,14 @@ public sealed partial class SavedPointsViewModel : ViewModelBase
     private void AddPoint()
     {
         var (xRatio, yRatio) = _appContext.Stretcher.GetCurrentPositionRatio();
+        var number = NameCounter.NextFreeNumber(DefaultNamePattern, Points.Select(p => p.Name));
         var point = new SavedPoint
         {
-            Name = $"Point {NextFreeNumber()}",
+            Name = $"Point {number}",
             XRatio = xRatio,
             YRatio = yRatio
         };
         Points.Add(new SavedPointItemModel(_appContext, this, point));
-    }
-
-    /// <summary>
-    ///     Returns the lowest positive integer N such that no existing point is named "Point N".
-    /// </summary>
-    private int NextFreeNumber()
-    {
-        var used = new HashSet<int>();
-        foreach (var item in Points)
-        {
-            var match = DefaultNamePattern.Match(item.Name);
-            if (match.Success && int.TryParse(match.Groups[1].Value, out var n))
-                used.Add(n);
-        }
-
-        var next = 1;
-        while (used.Contains(next))
-            next++;
-        return next;
     }
 
     /// <summary>

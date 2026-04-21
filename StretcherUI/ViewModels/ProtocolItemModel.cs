@@ -1,4 +1,5 @@
-using System;
+using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -6,6 +7,7 @@ using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.Input;
 using StretcherUI.Models;
 using StretcherUI.Models.Protocol;
+using StretcherUI.Util;
 
 namespace StretcherUI.ViewModels;
 
@@ -198,13 +200,21 @@ public class ProtocolItemModel : ViewModelBase
     }
 
     /// <summary>
-    ///     Deep-clones the underlying protocol, appends a uniquifying suffix to the name, persists it
-    ///     through the protocol manager, selects the new copy as active, and refreshes the list.
+    ///     Deep-clones the underlying protocol, names it "&lt;source&gt; - Copy N" where N is the
+    ///     lowest unused positive integer for that source, persists it through the protocol
+    ///     manager, selects the new copy as active, and refreshes the list.
     /// </summary>
     private void DuplicateProtocol()
     {
+        var pattern = new Regex(
+            "^" + Regex.Escape(_protocol.Name) + @" - Copy (\d+)$",
+            RegexOptions.Compiled);
+        var number = NameCounter.NextFreeNumber(
+            pattern,
+            _appContext.ProtocolManager.Protocols.Select(p => p.Name));
+
         var newProtocol = _protocol.Clone();
-        newProtocol.Name += $" - Copy {DateTime.Now:fff}";
+        newProtocol.Name = $"{_protocol.Name} - Copy {number}";
         _appContext.ProtocolManager.SaveProtocol(newProtocol);
         _editorViewModel.ActiveProtocol = newProtocol;
         _editorViewModel.ProtocolList.UpdateProtocols();
