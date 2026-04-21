@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:StretcherUI.ViewModels"
              xmlns:ui="clr-namespace:StretcherUI.Views.Components.UI"
+             xmlns:home="clr-namespace:StretcherUI.Views.Components.Home"
              x:Class="StretcherUI.Views.HomeView"
              x:DataType="vm:HomeViewModel">
     <Grid>
@@ -32,8 +33,8 @@
             </StackPanel>
 
             <!-- Bottom-right: Saved Points -->
-            <ContentControl Grid.Row="1" Grid.Column="2" Margin="24,16"
-                            Content="{Binding SavedPoints}" />
+            <home:SavedPointsView Grid.Row="1" Grid.Column="2" Margin="24,16"
+                                  DataContext="{Binding SavedPoints}" />
         </Grid>
 
         <!-- Setup overlay -->
