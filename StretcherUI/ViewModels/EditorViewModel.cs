@@ -62,10 +62,10 @@ public sealed class EditorViewModel : ViewModelBase
     public EditorViewModel(SharedContext appContext)
     {
         AppContext = appContext;
-        RenameOverlay = new RenameProtocolOverlayViewModel();
+        RenameOverlay = new EditOverlayViewModel();
         RenameOverlay.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(RenameProtocolOverlayViewModel.IsVisible))
+            if (e.PropertyName == nameof(EditOverlayViewModel.IsVisible))
                 OnPropertyChanged(nameof(IsAnyOverlayVisible));
         };
         ConfirmDeleteCommand = new RelayCommand(ConfirmDelete);
@@ -102,7 +102,7 @@ public sealed class EditorViewModel : ViewModelBase
     /// <summary>
     ///     The rename overlay shown on top of the editor when renaming a protocol.
     /// </summary>
-    public RenameProtocolOverlayViewModel RenameOverlay { get; }
+    public EditOverlayViewModel RenameOverlay { get; }
 
     /// <summary>
     ///     True when any overlay is visible. Used to apply the blur effect to main content.

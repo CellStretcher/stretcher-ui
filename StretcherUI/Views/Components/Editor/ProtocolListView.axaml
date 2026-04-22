@@ -12,7 +12,24 @@
                 <Button Content="Import" Classes="NavbarActionButton save" Command="{Binding ImportCommand}" />
             </StackPanel>
         </Grid>
-        <ScrollViewer VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled">
+        <Grid>
+            <StackPanel HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="4"
+                        IsVisible="{Binding IsEmpty}">
+                <TextBlock Text="No protocols loaded"
+                           FontSize="14"
+                           Foreground="{DynamicResource SecondaryText}"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="Create a new protocol or import an existing one"
+                           FontSize="12"
+                           Foreground="{DynamicResource SecondaryText}"
+                           Opacity="0.7"
+                           HorizontalAlignment="Center" />
+            </StackPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Visible"
+                          HorizontalScrollBarVisibility="Disabled"
+                          IsVisible="{Binding !IsEmpty}">
             <ItemsControl ItemsSource="{Binding Protocols}" Margin="0,0,16,0">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ProtocolItemModel">
@@ -73,6 +90,7 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-        </ScrollViewer>
+            </ScrollViewer>
+        </Grid>
     </DockPanel>
 </UserControl>

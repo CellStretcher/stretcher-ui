@@ -83,6 +83,6 @@
             </ui:ConfirmationOverlayView.Body>
         </ui:ConfirmationOverlayView>
 
-        <editor:RenameProtocolOverlayView DataContext="{Binding RenameOverlay}" />
+        <ui:EditOverlayView DataContext="{Binding RenameOverlay}" />
     </Panel>
 </UserControl>

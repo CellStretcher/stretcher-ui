@@ -320,7 +320,7 @@ public sealed class ControlsViewModel : ViewModelBase
     /// <summary>
     ///     Converts the current speed value to a <see cref="Time"/> for motor commands.
     /// </summary>
-    private Time EffectiveTime => _speedUnit switch
+    internal Time EffectiveTime => _speedUnit switch
     {
         TimeUnit.Milliseconds => Time.FromMilliseconds((int)SpeedValue),
         TimeUnit.Seconds => Time.FromMilliseconds((int)Math.Round(SpeedValue * 1000.0)),

@@ -1,4 +1,7 @@
 using System;
+    using System.Collections.ObjectModel;
+    using System.Collections.Specialized;
+    using System.ComponentModel;
     using System.Globalization;
     using Avalonia.Threading;
     using Stretcher.Models;
@@ -16,6 +19,11 @@ using System;
         ///     Shared application context providing current stretcher instance and configuration.
         /// </summary>
         private readonly SharedContext _appContext;
+
+        /// <summary>
+        ///     Diameter of the saved-point dot rendered on the membrane, in canvas pixels.
+        /// </summary>
+        public static double SavedPointMarkerSize => 6;
 
         /// <summary>
         ///     Gets the active stretcher configuration from the shared application context.
@@ -419,10 +427,150 @@ using System;
         /// <param name="appContext">
         ///     Shared context containing stretcher state and configuration services.
         /// </param>
-        public VisualizerViewModel(SharedContext appContext)
+        /// <param name="savedPoints">
+        ///     Saved points view model whose items drive the markers overlaid on the membrane.
+        /// </param>
+        public VisualizerViewModel(SharedContext appContext, SavedPointsViewModel savedPoints)
         {
             _appContext = appContext;
+
+            Markers = [];
+            HighlightedMarkers = [];
+            foreach (var item in savedPoints.Points)
+                AddMarkerFor(item);
+            savedPoints.Points.CollectionChanged += OnSavedPointsChanged;
+
             UpdateStatus();
+        }
+
+        /// <summary>
+        ///     Bindable markers rendered on top of the membrane for non-highlighted saved points.
+        ///     Rendered beneath the crosshair and measurement line in XAML order.
+        /// </summary>
+        public ObservableCollection<SavedPointMarkerViewModel> Markers { get; }
+
+        /// <summary>
+        ///     Bindable markers for the currently highlighted (selected or hovered) saved points.
+        ///     Rendered as the last children of the outer canvas so they sit above every other element.
+        /// </summary>
+        public ObservableCollection<SavedPointMarkerViewModel> HighlightedMarkers { get; }
+
+        /// <summary>
+        ///     Keeps <see cref="Markers"/> in sync with <see cref="SavedPointsViewModel.Points"/>.
+        /// </summary>
+        private void OnSavedPointsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            switch (e.Action)
+            {
+                case NotifyCollectionChangedAction.Add when e.NewItems is not null:
+                    foreach (SavedPointItemModel item in e.NewItems)
+                        AddMarkerFor(item);
+                    break;
+                case NotifyCollectionChangedAction.Remove when e.OldItems is not null:
+                    foreach (SavedPointItemModel item in e.OldItems)
+                        RemoveMarkerFor(item);
+                    break;
+                case NotifyCollectionChangedAction.Reset:
+                    foreach (var marker in Markers)
+                        marker.Item.PropertyChanged -= OnItemPropertyChanged;
+                    foreach (var marker in HighlightedMarkers)
+                        marker.Item.PropertyChanged -= OnItemPropertyChanged;
+                    Markers.Clear();
+                    HighlightedMarkers.Clear();
+                    break;
+            }
+        }
+
+        /// <summary>
+        ///     Creates a marker for <paramref name="item"/>, places it in the collection matching its
+        ///     current highlight state, and subscribes to its highlight changes.
+        /// </summary>
+        private void AddMarkerFor(SavedPointItemModel item)
+        {
+            var marker = new SavedPointMarkerViewModel(item);
+            UpdateMarkerPosition(marker);
+            item.PropertyChanged += OnItemPropertyChanged;
+            (item.IsHighlighted ? HighlightedMarkers : Markers).Add(marker);
+        }
+
+        /// <summary>
+        ///     Removes the marker wrapping <paramref name="item"/> from whichever collection holds it
+        ///     and unsubscribes from its property changes.
+        /// </summary>
+        private void RemoveMarkerFor(SavedPointItemModel item)
+        {
+            item.PropertyChanged -= OnItemPropertyChanged;
+            if (!TryRemove(Markers, item))
+                TryRemove(HighlightedMarkers, item);
+        }
+
+        /// <summary>
+        ///     Tries to remove the first marker whose underlying saved-point item matches the given item reference.
+        /// </summary>
+        /// <param name="collection">The marker collection to search and modify.</param>
+        /// <param name="item">The saved-point item instance to match by reference identity.</param>
+        /// <returns>
+        /// <c>true</c> if a matching marker was found and removed; otherwise, <c>false</c>.
+        /// </returns>
+        private static bool TryRemove(ObservableCollection<SavedPointMarkerViewModel> collection, SavedPointItemModel item)
+        {
+            for (var i = 0; i < collection.Count; i++)
+            {
+                if (!ReferenceEquals(collection[i].Item, item)) continue;
+                collection.RemoveAt(i);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        ///     Moves a marker between <see cref="Markers"/> and <see cref="HighlightedMarkers"/> whenever
+        ///     its underlying item's <see cref="SavedPointItemModel.IsHighlighted"/> changes.
+        /// </summary>
+        private void OnItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName != nameof(SavedPointItemModel.IsHighlighted))
+                return;
+
+            var item = (SavedPointItemModel)sender!;
+            var from = item.IsHighlighted ? Markers : HighlightedMarkers;
+            var to = item.IsHighlighted ? HighlightedMarkers : Markers;
+            for (var i = 0; i < from.Count; i++)
+            {
+                if (!ReferenceEquals(from[i].Item, item)) continue;
+                var marker = from[i];
+                from.RemoveAt(i);
+                to.Add(marker);
+                return;
+            }
+        }
+
+        /// <summary>
+        ///     Recomputes canvas coordinates for every marker.
+        /// </summary>
+        private void RecomputeMarkerPositions()
+        {
+            foreach (var marker in Markers)
+                UpdateMarkerPosition(marker);
+            foreach (var marker in HighlightedMarkers)
+                UpdateMarkerPosition(marker);
+        }
+
+        /// <summary>
+        ///     Maps a marker's saved ratios to the current canvas coordinates.
+        /// </summary>
+        private void UpdateMarkerPosition(SavedPointMarkerViewModel marker)
+        {
+            var xRatio = marker.Item.XRatio;
+            var yRatio = marker.Item.YRatio;
+
+            var x = MembraneX + xRatio * MembraneWidth;
+            var yMinPx = MotorYToCanvasY(Config.YMin);
+            var yMaxPx = MotorYToCanvasY(Config.YMax);
+            var y = ArmY + BracketHeight / 2.0 + (0.5 - yRatio) * (yMaxPx - yMinPx);
+
+            marker.CanvasX = x - SavedPointMarkerSize / 2.0;
+            marker.CanvasY = y - SavedPointMarkerSize / 2.0;
         }
 
         /// <summary>
@@ -452,6 +600,8 @@ using System;
                 LeftArmBracketX = MotorXToCanvasX(MotorLeftX, true) - BracketOuterW;
                 RightArmBracketX = MotorXToCanvasX(MotorRightX, false) - RightBracketInnerW;
                 ArmY = MotorYToCanvasY(MotorY);
+
+                RecomputeMarkerPositions();
             });
         }
 

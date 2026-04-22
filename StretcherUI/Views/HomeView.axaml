@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:StretcherUI.ViewModels"
              xmlns:ui="clr-namespace:StretcherUI.Views.Components.UI"
+             xmlns:home="clr-namespace:StretcherUI.Views.Components.Home"
              x:Class="StretcherUI.Views.HomeView"
              x:DataType="vm:HomeViewModel">
     <Grid>
@@ -32,9 +33,8 @@
             </StackPanel>
 
             <!-- Bottom-right: Saved Points -->
-            <StackPanel Grid.Row="1" Grid.Column="2" Margin="24,16">
-                <TextBlock Classes="Header" Text="Saved Points" />
-            </StackPanel>
+            <home:SavedPointsView Grid.Row="1" Grid.Column="2" Margin="24,16"
+                                  DataContext="{Binding SavedPoints}" />
         </Grid>
 
         <!-- Setup overlay -->
@@ -59,5 +59,27 @@
                 </StackPanel>
             </ui:ConfirmationOverlayView.Body>
         </ui:ConfirmationOverlayView>
+
+        <ui:ConfirmationOverlayView IsOpen="{Binding SavedPoints.IsDeleteConfirmVisible}"
+                                    Title="Delete saved point?"
+                                    ConfirmText="Delete"
+                                    IsDestructive="True"
+                                    ConfirmCommand="{Binding SavedPoints.ConfirmDeleteCommand}"
+                                    CancelCommand="{Binding SavedPoints.CancelDeleteCommand}">
+            <ui:ConfirmationOverlayView.Body>
+                <StackPanel Spacing="4">
+                    <TextBlock Foreground="{DynamicResource SecondaryText}"
+                               HorizontalAlignment="Center"
+                               TextWrapping="Wrap"
+                               Text="{Binding SavedPoints.PendingDeleteName, StringFormat='&quot;{0}&quot; will be removed.'}" />
+                    <TextBlock Foreground="{DynamicResource SecondaryText}"
+                               HorizontalAlignment="Center"
+                               TextWrapping="Wrap"
+                               Text="This action cannot be undone." />
+                </StackPanel>
+            </ui:ConfirmationOverlayView.Body>
+        </ui:ConfirmationOverlayView>
+
+        <ui:EditOverlayView DataContext="{Binding SavedPoints.RenameOverlay}" />
     </Grid>
 </UserControl>

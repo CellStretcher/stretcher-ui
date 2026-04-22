@@ -1,7 +1,7 @@
-using System;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -10,6 +10,7 @@ using CommunityToolkit.Mvvm.Input;
 using Serilog;
 using StretcherUI.Models;
 using StretcherUI.Models.Protocol;
+using StretcherUI.Util;
 
 namespace StretcherUI.ViewModels;
 
@@ -18,8 +19,14 @@ namespace StretcherUI.ViewModels;
 ///     Mirrors the protocols owned by <see cref="Services.ProtocolManager"/> into a bindable
 ///     observable collection and exposes commands for creating and importing protocols.
 /// </summary>
-public class ProtocolListViewModel : ViewModelBase
+public partial class ProtocolListViewModel : ViewModelBase
 {
+    /// <summary>
+    ///     Matches the auto-generated "New Protocol N" name so <see cref="NameCounter.NextFreeNumber"/>
+    ///     can pick the lowest unused integer across currently tracked protocols.
+    /// </summary>
+    private static readonly Regex DefaultNamePattern = NewProtocolRegex();
+
     /// <summary>
     ///     Application-wide shared context used for saving config to disk.
     /// </summary>
@@ -61,10 +68,16 @@ public class ProtocolListViewModel : ViewModelBase
         Protocols = new ObservableCollection<ProtocolItemModel>(
             appContext.ProtocolManager.Protocols.Select(p => new ProtocolItemModel(appContext, editorViewModel, p))
         );
+        Protocols.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
 
         NewCommand = new RelayCommand(NewProtocol);
         ImportCommand = new AsyncRelayCommand(ImportProtocol);
     }
+
+    /// <summary>
+    ///     True when <see cref="Protocols"/> is empty. Drives the "No protocols loaded" placeholder.
+    /// </summary>
+    public bool IsEmpty => Protocols.Count == 0;
 
     /// <summary>
     ///     Reconciles <see cref="Protocols"/> with the protocol manager: removes rows whose names no
@@ -89,20 +102,27 @@ public class ProtocolListViewModel : ViewModelBase
     }
 
     /// <summary>
-    ///     Creates a new empty protocol with a timestamp-disambiguated default name, persists it
-    ///     through the protocol manager, selects it as active, and refreshes the list.
+    ///     Creates a new empty protocol named "New Protocol N" where N is the lowest unused
+    ///     positive integer across currently tracked protocols, persists it through the
+    ///     protocol manager, selects it as active, and refreshes the list.
     /// </summary>
     private void NewProtocol()
     {
+        var number = NameCounter.NextFreeNumber(
+            DefaultNamePattern,
+            _appContext.ProtocolManager.Protocols.Select(p => p.Name));
         var protocol = new Protocol
         {
-            Name = $"New Protocol - {DateTime.Now:fff}"
+            Name = $"New Protocol {number}"
         };
 
         _appContext.ProtocolManager.SaveProtocol(protocol);
         _editorViewModel.ActiveProtocol = protocol;
         UpdateProtocols();
     }
+
+    [GeneratedRegex(@"^New Protocol (\d+)$", RegexOptions.Compiled)]
+    private static partial Regex NewProtocolRegex();
 
     /// <summary>
     ///     Shows a native open-file picker, loads the selected protocol JSON through the protocol

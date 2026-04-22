@@ -1,14 +1,14 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:StretcherUI.ViewModels"
-             x:Class="StretcherUI.Views.Components.Editor.RenameProtocolOverlayView"
-             x:DataType="vm:RenameProtocolOverlayViewModel">
+             x:Class="StretcherUI.Views.Components.UI.EditOverlayView"
+             x:DataType="vm:EditOverlayViewModel">
     <Border Classes="SettingsBindingOverlay"
             IsVisible="{Binding IsVisible}">
         <Border Classes="RenameDialog"
                 HorizontalAlignment="Center" VerticalAlignment="Center">
             <StackPanel Spacing="14" Width="420">
-                <TextBlock Classes="Header" FontSize="22" Text="Rename Protocol" />
+                <TextBlock Classes="Header" FontSize="22" Text="{Binding Title}" />
 
                 <StackPanel Spacing="4">
                     <TextBlock Text="Title" FontSize="13" Opacity="0.7" />
