@@ -34,10 +34,9 @@ public sealed class EditorViewModel : ViewModelBase
     private ProtocolItemModel? _pendingDeleteTarget;
 
     /// <summary>
-    ///     Protocol queued for activation while the switch-confirmation overlay is open; null
-    ///     when no switch is pending.
+    ///     Action queued while the switch-confirmation overlay is open; null when no switch is pending.
     /// </summary>
-    private Protocol? _pendingActivateTarget;
+    private Action? _pendingSwitchAction;
 
     /// <summary>
     ///     Backing field for <see cref="IsDeleteConfirmVisible"/>.
@@ -188,8 +187,8 @@ public sealed class EditorViewModel : ViewModelBase
     public RelayCommand RestoreCommand { get; }
 
     /// <summary>
-    ///     Confirms discarding the current protocol's unsaved edits and switches to
-    ///     <see cref="_pendingActivateTarget"/>.
+    ///     Confirms discarding the current protocol's unsaved edits and runs the queued
+    ///     <see cref="_pendingSwitchAction"/>.
     /// </summary>
     public RelayCommand ConfirmSwitchCommand { get; }
 
@@ -240,15 +239,28 @@ public sealed class EditorViewModel : ViewModelBase
     public void RequestActivate(Protocol target)
     {
         if (ReferenceEquals(target, _activeProtocol)) return;
+        RequestSwitch(() => ActiveProtocol = target);
+    }
 
+    /// <summary>
+    ///     Shared gate for any operation that replaces the active protocol (activation,
+    ///     new-protocol creation, import). When there are unsaved step edits, queues
+    ///     <paramref name="performSwitch"/> behind the switch-guard overlay so the user
+    ///     can Apply or Discard first. Otherwise runs it immediately.
+    /// </summary>
+    /// <param name="performSwitch">
+    ///     The side-effectful work to perform on confirmation. which should mutate <see cref="ActiveProtocol"/>.
+    /// </param>
+    public void RequestSwitch(Action performSwitch)
+    {
         if (HasUnsavedChanges)
         {
-            _pendingActivateTarget = target;
+            _pendingSwitchAction = performSwitch;
             IsSwitchConfirmVisible = true;
             return;
         }
 
-        ActiveProtocol = target;
+        performSwitch();
     }
 
     /// <summary>
@@ -348,19 +360,19 @@ public sealed class EditorViewModel : ViewModelBase
 
     /// <summary>
     ///     Handles the user confirming the switch: discards the current protocol's unsaved
-    ///     edits (restoring it to its snapshot) and activates the pending target.
+    ///     edits (restoring it to its snapshot) and runs the queued switch action.
     /// </summary>
     private void ConfirmSwitch()
     {
-        var target = _pendingActivateTarget;
+        var action = _pendingSwitchAction;
         CloseSwitchOverlay();
-        if (target is null) return;
+        if (action is null) return;
 
         RestoreStepsFromSnapshot();
         HasUnsavedChanges = false;
         ProtocolEditorViewModel.RebuildFromActiveProtocol();
 
-        ActiveProtocol = target;
+        action();
     }
 
     /// <summary>
@@ -370,11 +382,11 @@ public sealed class EditorViewModel : ViewModelBase
     private void CancelSwitch() => CloseSwitchOverlay();
 
     /// <summary>
-    ///     Hides the switch overlay and clears the pending target.
+    ///     Hides the switch overlay and clears the pending action.
     /// </summary>
     private void CloseSwitchOverlay()
     {
         IsSwitchConfirmVisible = false;
-        _pendingActivateTarget = null;
+        _pendingSwitchAction = null;
     }
 }
