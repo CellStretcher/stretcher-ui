@@ -53,7 +53,7 @@ public partial class ProtocolListViewModel : ViewModelBase
     ///     Prompts the user for a protocol JSON file, loads it through the protocol manager,
     ///     persists it, and selects it as the active protocol.
     /// </summary>
-    public AsyncRelayCommand ImportCommand { get; }
+    public RelayCommand ImportCommand { get; }
 
     /// <summary>
     ///     Initializes the list from the protocol manager's current contents and wires up the
@@ -71,7 +71,7 @@ public partial class ProtocolListViewModel : ViewModelBase
         Protocols.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
 
         NewCommand = new RelayCommand(NewProtocol);
-        ImportCommand = new AsyncRelayCommand(ImportProtocol);
+        ImportCommand = new RelayCommand(ImportProtocol);
     }
 
     /// <summary>
@@ -102,11 +102,21 @@ public partial class ProtocolListViewModel : ViewModelBase
     }
 
     /// <summary>
+    ///     Entry point for the "New" button. Routes through
+    ///     <see cref="EditorViewModel.RequestSwitch"/> so the switch-guard overlay prompts
+    ///     for confirmation when the current protocol has unsaved step edits.
+    /// </summary>
+    private void NewProtocol()
+    {
+        _editorViewModel.RequestSwitch(CreateNewProtocol);
+    }
+
+    /// <summary>
     ///     Creates a new empty protocol named "New Protocol N" where N is the lowest unused
     ///     positive integer across currently tracked protocols, persists it through the
     ///     protocol manager, selects it as active, and refreshes the list.
     /// </summary>
-    private void NewProtocol()
+    private void CreateNewProtocol()
     {
         var number = NameCounter.NextFreeNumber(
             DefaultNamePattern,
@@ -125,11 +135,21 @@ public partial class ProtocolListViewModel : ViewModelBase
     private static partial Regex NewProtocolRegex();
 
     /// <summary>
-    ///     Shows a native open-file picker, loads the selected protocol JSON through the protocol
-    ///     manager, persists the imported copy into the managed directory, selects it as active,
-    ///     and refreshes the list. No-ops if the main window is unavailable or the user cancels.
+    ///     Entry point for the "Import" button. Routes through
+    ///     <see cref="EditorViewModel.RequestSwitch"/> so the switch-guard overlay prompts
+    ///     for confirmation when the current protocol has unsaved step edits.
     /// </summary>
-    private async Task ImportProtocol()
+    private void ImportProtocol()
+    {
+        _editorViewModel.RequestSwitch(() => _ = PickAndImportProtocol());
+    }
+
+    /// <summary>
+    ///     Shows a native open-file picker and, if the user picks a file, loads it through
+    ///     <see cref="LoadImportedProtocol"/>. No-ops if the main window is unavailable or
+    ///     the user cancels the picker.
+    /// </summary>
+    private async Task PickAndImportProtocol()
     {
         var mainWindow = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
         if (mainWindow is null) return;
@@ -146,14 +166,24 @@ public partial class ProtocolListViewModel : ViewModelBase
 
         if (files.Count == 0) return;
 
+        LoadImportedProtocol(files[0].Path.LocalPath);
+    }
+
+    /// <summary>
+    ///     Loads the protocol JSON at <paramref name="path"/> through the protocol manager,
+    ///     persists the imported copy into the managed directory, selects it as active,
+    ///     and refreshes the list.
+    /// </summary>
+    private void LoadImportedProtocol(string path)
+    {
         var countBefore = _appContext.ProtocolManager.Protocols.Count;
         try
         {
-            _appContext.ProtocolManager.LoadProtocol(files[0].Path.LocalPath);
+            _appContext.ProtocolManager.LoadProtocol(path);
         }
         catch (InvalidDataException e)
         {
-            Log.Warning(e, "Failed to import protocol from {Path}.", files[0].Path.LocalPath);
+            Log.Warning(e, "Failed to import protocol from {Path}.", path);
             return;
         }
 

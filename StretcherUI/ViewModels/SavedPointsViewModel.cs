@@ -45,6 +45,21 @@ public sealed partial class SavedPointsViewModel : ViewModelBase
     private SavedPointItemModel? _pendingDelete;
 
     /// <summary>
+    ///     Backing field for <see cref="IsMoveConfirmVisible"/>.
+    /// </summary>
+    private bool _isMoveConfirmVisible;
+
+    /// <summary>
+    ///     Backing field for <see cref="PendingMoveName"/>.
+    /// </summary>
+    private string _pendingMoveName = string.Empty;
+
+    /// <summary>
+    ///     Item currently queued for a move pending user confirmation. Null when no overlay is open.
+    /// </summary>
+    private SavedPointItemModel? _pendingMove;
+
+    /// <summary>
     ///     Initializes the empty points collection and the add/confirm/cancel commands.
     /// </summary>
     /// <param name="appContext">Shared context providing access to the stretcher.</param>
@@ -65,6 +80,8 @@ public sealed partial class SavedPointsViewModel : ViewModelBase
         AddCommand = new RelayCommand(AddPoint);
         ConfirmDeleteCommand = new RelayCommand(ConfirmDelete);
         CancelDeleteCommand = new RelayCommand(CancelDelete);
+        ConfirmMoveCommand = new RelayCommand(ConfirmMove);
+        CancelMoveCommand = new RelayCommand(CancelMove);
     }
 
     /// <summary>
@@ -106,6 +123,16 @@ public sealed partial class SavedPointsViewModel : ViewModelBase
     public RelayCommand CancelDeleteCommand { get; }
 
     /// <summary>
+    ///     Confirms the pending move, drives the stretcher to the captured position, and closes the overlay.
+    /// </summary>
+    public RelayCommand ConfirmMoveCommand { get; }
+
+    /// <summary>
+    ///     Cancels the pending move and closes the overlay without moving.
+    /// </summary>
+    public RelayCommand CancelMoveCommand { get; }
+
+    /// <summary>
     ///     Controls visibility of the delete confirmation overlay. Bound to
     ///     <c>ConfirmationOverlayView.IsOpen</c> on <c>HomeView</c>.
     /// </summary>
@@ -123,6 +150,26 @@ public sealed partial class SavedPointsViewModel : ViewModelBase
     {
         get => _pendingDeleteName;
         set => SetProperty(ref _pendingDeleteName, value);
+    }
+
+    /// <summary>
+    ///     Controls visibility of the move confirmation overlay. Bound to
+    ///     <c>ConfirmationOverlayView.IsOpen</c> on <c>HomeView</c>.
+    /// </summary>
+    public bool IsMoveConfirmVisible
+    {
+        get => _isMoveConfirmVisible;
+        set => SetProperty(ref _isMoveConfirmVisible, value);
+    }
+
+    /// <summary>
+    ///     Name of the point queued for a move. Surfaced in the overlay body while
+    ///     <see cref="IsMoveConfirmVisible"/> is true.
+    /// </summary>
+    public string PendingMoveName
+    {
+        get => _pendingMoveName;
+        set => SetProperty(ref _pendingMoveName, value);
     }
 
     /// <summary>
@@ -161,6 +208,18 @@ public sealed partial class SavedPointsViewModel : ViewModelBase
         _pendingDelete = item;
         PendingDeleteName = item.PointName;
         IsDeleteConfirmVisible = true;
+    }
+
+    /// <summary>
+    ///     Opens the move confirmation overlay targeting <paramref name="item"/>.
+    ///     The actual movement runs only when the user confirms; see <see cref="ConfirmMove"/>.
+    /// </summary>
+    /// <param name="item">The item the user asked to move to.</param>
+    internal void RequestMove(SavedPointItemModel item)
+    {
+        _pendingMove = item;
+        PendingMoveName = item.PointName;
+        IsMoveConfirmVisible = true;
     }
 
     /// <summary>
@@ -204,6 +263,23 @@ public sealed partial class SavedPointsViewModel : ViewModelBase
     }
 
     /// <summary>
+    ///     Drives the stretcher to the pending item's captured position and closes the overlay.
+    /// </summary>
+    private void ConfirmMove()
+    {
+        _pendingMove?.ExecuteMove();
+        CloseMoveOverlay();
+    }
+
+    /// <summary>
+    ///     Closes the move overlay without driving the stretcher.
+    /// </summary>
+    private void CancelMove()
+    {
+        CloseMoveOverlay();
+    }
+
+    /// <summary>
     ///     Clears the pending target and hides the overlay.
     /// </summary>
     private void CloseOverlay()
@@ -211,6 +287,16 @@ public sealed partial class SavedPointsViewModel : ViewModelBase
         _pendingDelete = null;
         PendingDeleteName = string.Empty;
         IsDeleteConfirmVisible = false;
+    }
+
+    /// <summary>
+    ///     Clears the pending move target and hides the move overlay.
+    /// </summary>
+    private void CloseMoveOverlay()
+    {
+        _pendingMove = null;
+        PendingMoveName = string.Empty;
+        IsMoveConfirmVisible = false;
     }
 
     [GeneratedRegex(@"^Point (\d+)$", RegexOptions.Compiled)]

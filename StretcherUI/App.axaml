@@ -2,29 +2,64 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="StretcherUI.App"
              xmlns:local="using:StretcherUI"
-             RequestedThemeVariant="Default">
-             <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
-
+             RequestedThemeVariant="Dark">
     <Application.DataTemplates>
         <local:ViewLocator/>
     </Application.DataTemplates>
-  
+
     <Application.Styles>
         <FluentTheme />
         <StyleInclude Source="avares://IconPacks.Avalonia.Material/Material.axaml" />
         <StyleInclude Source="Styles/DefaultStyles.axaml"></StyleInclude>
     </Application.Styles>
-             
+
      <Application.Resources>
-         <SolidColorBrush x:Key="PrimaryBackground">#121212</SolidColorBrush>
-         <SolidColorBrush x:Key="PrimaryText">#E0E0E0</SolidColorBrush>
-         <SolidColorBrush x:Key="SecondaryText">#B0B0B0</SolidColorBrush>
-         <SolidColorBrush x:Key="Border">#444444</SolidColorBrush>
-         <SolidColorBrush x:Key="Accent">#888888</SolidColorBrush>
-         <SolidColorBrush x:Key="Destructive">#D90B0B</SolidColorBrush>
-         <SolidColorBrush x:Key="Success">#23A92C</SolidColorBrush>
-         <SolidColorBrush x:Key="Warning">#FF9215</SolidColorBrush>
-         
-         <FontFamily x:Key="Manrope">avares://StretcherUI/Assets/Fonts#Manrope</FontFamily>
+         <ResourceDictionary>
+             <ResourceDictionary.MergedDictionaries>
+                 <!-- Override Fluent's system accent -->
+                 <ResourceDictionary>
+                     <ResourceDictionary.ThemeDictionaries>
+                         <ResourceDictionary x:Key="Default">
+                             <Color x:Key="SystemAccentColor">#2563EB</Color>
+                             <Color x:Key="SystemAccentColorLight1">#3B82F6</Color>
+                             <Color x:Key="SystemAccentColorLight2">#60A5FA</Color>
+                             <Color x:Key="SystemAccentColorLight3">#93C5FD</Color>
+                             <Color x:Key="SystemAccentColorDark1">#1D4ED8</Color>
+                             <Color x:Key="SystemAccentColorDark2">#1E40AF</Color>
+                             <Color x:Key="SystemAccentColorDark3">#1E3A8A</Color>
+                         </ResourceDictionary>
+                         <ResourceDictionary x:Key="Dark">
+                             <Color x:Key="SystemAccentColor">#2563EB</Color>
+                             <Color x:Key="SystemAccentColorLight1">#3B82F6</Color>
+                             <Color x:Key="SystemAccentColorLight2">#60A5FA</Color>
+                             <Color x:Key="SystemAccentColorLight3">#93C5FD</Color>
+                             <Color x:Key="SystemAccentColorDark1">#1D4ED8</Color>
+                             <Color x:Key="SystemAccentColorDark2">#1E40AF</Color>
+                             <Color x:Key="SystemAccentColorDark3">#1E3A8A</Color>
+                         </ResourceDictionary>
+                         <ResourceDictionary x:Key="Light">
+                             <Color x:Key="SystemAccentColor">#2563EB</Color>
+                             <Color x:Key="SystemAccentColorLight1">#3B82F6</Color>
+                             <Color x:Key="SystemAccentColorLight2">#60A5FA</Color>
+                             <Color x:Key="SystemAccentColorLight3">#93C5FD</Color>
+                             <Color x:Key="SystemAccentColorDark1">#1D4ED8</Color>
+                             <Color x:Key="SystemAccentColorDark2">#1E40AF</Color>
+                             <Color x:Key="SystemAccentColorDark3">#1E3A8A</Color>
+                         </ResourceDictionary>
+                     </ResourceDictionary.ThemeDictionaries>
+                 </ResourceDictionary>
+             </ResourceDictionary.MergedDictionaries>
+
+             <SolidColorBrush x:Key="PrimaryBackground">#121212</SolidColorBrush>
+             <SolidColorBrush x:Key="PrimaryText">#E0E0E0</SolidColorBrush>
+             <SolidColorBrush x:Key="SecondaryText">#B0B0B0</SolidColorBrush>
+             <SolidColorBrush x:Key="Border">#444444</SolidColorBrush>
+             <SolidColorBrush x:Key="Accent">#888888</SolidColorBrush>
+             <SolidColorBrush x:Key="Destructive">#D90B0B</SolidColorBrush>
+             <SolidColorBrush x:Key="Success">#23A92C</SolidColorBrush>
+             <SolidColorBrush x:Key="Warning">#FF9215</SolidColorBrush>
+
+             <FontFamily x:Key="Manrope">avares://StretcherUI/Assets/Fonts#Manrope</FontFamily>
+         </ResourceDictionary>
      </Application.Resources>
 </Application>

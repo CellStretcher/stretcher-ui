@@ -186,7 +186,35 @@
                 </StackPanel>
             </StackPanel>
 
-            <!-- Step 5: Insert membrane -->
+            <!-- Step 5: Remove alignment tools warning -->
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                        IsVisible="{Binding IsRemoveAlignmentToolsWarningVisible}">
+                <TextBlock Classes="SettingsBindingOverlayText"
+                           HorizontalAlignment="Center"
+                           Text="Warning" />
+                <TextBlock Foreground="{DynamicResource SecondaryText}"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center"
+                           Margin="0,4,0,16"
+                           Text="Before proceeding the alignment tool must be&#x0a;removed from the stretcher." />
+                <ToggleSwitch Classes="GeneralToggle"
+                              HorizontalAlignment="Center"
+                              Margin="0,0,0,16"
+                              OnContent="I have removed the alignment tool"
+                              OffContent="I have removed the alignment tool"
+                              IsChecked="{Binding IsAlignmentToolsRemovedAcknowledged}" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12">
+                    <Button Classes="NavbarActionButton"
+                            Command="{Binding CancelRemoveAlignmentToolsCommand}"
+                            Content="Back" />
+                    <Button Classes="NavbarActionButton save"
+                            Command="{Binding ConfirmRemoveAlignmentToolsCommand}"
+                            IsEnabled="{Binding CanConfirmRemoveAlignmentTools}"
+                            Content="Continue" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Step 6: Insert membrane -->
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
                         IsVisible="{Binding IsInsertMembraneVisible}">
                 <TextBlock Classes="SettingsBindingOverlayText"
