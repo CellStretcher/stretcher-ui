@@ -51,7 +51,7 @@ public class SavedPointItemModel : ViewModelBase
 
         StartEditCommand = new RelayCommand(() =>
             parent1.RenameOverlay.Show("Edit Saved Point", Name, Description, ApplyEdit));
-        MoveCommand = new RelayCommand(Move);
+        MoveCommand = new RelayCommand(() => parent1.RequestMove(this));
         DeleteCommand = new RelayCommand(() => parent1.RequestDelete(this));
         SelectCommand = new RelayCommand(() => parent1.ToggleSelection(this));
     }
@@ -138,8 +138,8 @@ public class SavedPointItemModel : ViewModelBase
     public RelayCommand StartEditCommand { get; }
 
     /// <summary>
-    ///     Drives the stretcher to the captured <see cref="SavedPoint.XRatio"/>/<see cref="SavedPoint.YRatio"/>
-    ///     using the speed currently selected in the controls section.
+    ///     Requests a move to this item through the parent, which opens the confirmation overlay.
+    ///     The actual stretcher command runs only after the user confirms; see <see cref="ExecuteMove"/>.
     /// </summary>
     public RelayCommand MoveCommand { get; }
 
@@ -175,9 +175,10 @@ public class SavedPointItemModel : ViewModelBase
 
     /// <summary>
     ///     Executes the move: sends the captured ratios to the stretcher using the speed
-    ///     currently selected in the controls section.
+    ///     currently selected in the controls section. Called by the parent view model once
+    ///     the user has confirmed the move in the overlay.
     /// </summary>
-    private void Move()
+    internal void ExecuteMove()
     {
         _appContext.Stretcher.GoTo(_point.XRatio, _point.YRatio, _controls.EffectiveTime);
     }

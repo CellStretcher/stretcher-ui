@@ -80,6 +80,22 @@
             </ui:ConfirmationOverlayView.Body>
         </ui:ConfirmationOverlayView>
 
+        <ui:ConfirmationOverlayView IsOpen="{Binding SavedPoints.IsMoveConfirmVisible}"
+                                    Title="Move to saved point?"
+                                    ConfirmText="Move"
+                                    IsDestructive="True"
+                                    ConfirmCommand="{Binding SavedPoints.ConfirmMoveCommand}"
+                                    CancelCommand="{Binding SavedPoints.CancelMoveCommand}">
+            <ui:ConfirmationOverlayView.Body>
+                <StackPanel Spacing="4">
+                    <TextBlock Foreground="{DynamicResource SecondaryText}"
+                               HorizontalAlignment="Center"
+                               TextWrapping="Wrap"
+                               Text="{Binding SavedPoints.PendingMoveName, StringFormat='The stretcher will move to &quot;{0}&quot;.'}" />
+                </StackPanel>
+            </ui:ConfirmationOverlayView.Body>
+        </ui:ConfirmationOverlayView>
+
         <ui:EditOverlayView DataContext="{Binding SavedPoints.RenameOverlay}" />
     </Grid>
 </UserControl>

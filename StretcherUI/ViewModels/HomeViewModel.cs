@@ -77,6 +77,7 @@ public sealed class HomeViewModel : ViewModelBase
         Setup.IsOverlayVisible
         || Controls.IsHundredPercentConfirmVisible
         || SavedPoints.IsDeleteConfirmVisible
+        || SavedPoints.IsMoveConfirmVisible
         || SavedPoints.IsRenameOverlayVisible;
 
     /// <summary>
@@ -88,6 +89,7 @@ public sealed class HomeViewModel : ViewModelBase
         if (e.PropertyName is nameof(SetupViewModel.IsOverlayVisible)
                            or nameof(ControlsViewModel.IsHundredPercentConfirmVisible)
                            or nameof(SavedPointsViewModel.IsDeleteConfirmVisible)
+                           or nameof(SavedPointsViewModel.IsMoveConfirmVisible)
                            or nameof(SavedPointsViewModel.IsRenameOverlayVisible))
         {
             OnPropertyChanged(nameof(IsAnyOverlayVisible));
