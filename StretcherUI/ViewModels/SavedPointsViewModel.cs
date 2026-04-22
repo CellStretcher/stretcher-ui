@@ -25,6 +25,11 @@ public sealed partial class SavedPointsViewModel : ViewModelBase
     private readonly SharedContext _appContext;
 
     /// <summary>
+    ///     Controls view model used to read the operator-selected speed when moving to a saved point.
+    /// </summary>
+    private readonly ControlsViewModel _controls;
+
+    /// <summary>
     ///     Backing field for <see cref="IsDeleteConfirmVisible"/>.
     /// </summary>
     private bool _isDeleteConfirmVisible;
@@ -43,9 +48,11 @@ public sealed partial class SavedPointsViewModel : ViewModelBase
     ///     Initializes the empty points collection and the add/confirm/cancel commands.
     /// </summary>
     /// <param name="appContext">Shared context providing access to the stretcher.</param>
-    public SavedPointsViewModel(SharedContext appContext)
+    /// <param name="controls">Controls view model whose selected speed is reused when moving to a saved point.</param>
+    public SavedPointsViewModel(SharedContext appContext, ControlsViewModel controls)
     {
         _appContext = appContext;
+        _controls = controls;
         Points = [];
         Points.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
         RenameOverlay = new EditOverlayViewModel();
@@ -144,7 +151,7 @@ public sealed partial class SavedPointsViewModel : ViewModelBase
             XRatio = xRatio,
             YRatio = yRatio
         };
-        Points.Add(new SavedPointItemModel(_appContext, this, point));
+        Points.Add(new SavedPointItemModel(_appContext, _controls, this, point));
     }
 
     /// <summary>

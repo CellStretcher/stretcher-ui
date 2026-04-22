@@ -17,6 +17,11 @@ public class SavedPointItemModel : ViewModelBase
     private readonly SharedContext _appContext;
 
     /// <summary>
+    ///     Controls view model whose selected speed is reused by <see cref="MoveCommand"/>.
+    /// </summary>
+    private readonly ControlsViewModel _controls;
+
+    /// <summary>
     ///     Underlying point model this item wraps.
     /// </summary>
     private readonly SavedPoint _point;
@@ -25,11 +30,13 @@ public class SavedPointItemModel : ViewModelBase
     ///     Initializes a new item wrapping <paramref name="point"/> and wires up its per-row commands.
     /// </summary>
     /// <param name="appContext">Shared context used by the move command to drive the stretcher.</param>
+    /// <param name="controls">Controls view model to get the selected movement speed.</param>
     /// <param name="parent">Owning view model; hosts the shared rename and delete overlays.</param>
     /// <param name="point">The point model this item wraps.</param>
-    public SavedPointItemModel(SharedContext appContext, SavedPointsViewModel parent, SavedPoint point)
+    public SavedPointItemModel(SharedContext appContext, ControlsViewModel controls, SavedPointsViewModel parent, SavedPoint point)
     {
         _appContext = appContext;
+        _controls = controls;
         var parent1 = parent;
         _point = point;
 
@@ -84,7 +91,7 @@ public class SavedPointItemModel : ViewModelBase
 
     /// <summary>
     ///     Drives the stretcher to the captured <see cref="SavedPoint.XRatio"/>/<see cref="SavedPoint.YRatio"/>
-    ///     at full speed.
+    ///     using the speed currently selected in the controls section.
     /// </summary>
     public RelayCommand MoveCommand { get; }
 
@@ -109,10 +116,11 @@ public class SavedPointItemModel : ViewModelBase
     }
 
     /// <summary>
-    ///     Executes the move: sends the captured ratios to the stretcher at 100% speed.
+    ///     Executes the move: sends the captured ratios to the stretcher using the speed
+    ///     currently selected in the controls section.
     /// </summary>
     private void Move()
     {
-        _appContext.Stretcher.GoTo(_point.XRatio, _point.YRatio, Time.FromSpeedPercentage(100));
+        _appContext.Stretcher.GoTo(_point.XRatio, _point.YRatio, _controls.EffectiveTime);
     }
 }
