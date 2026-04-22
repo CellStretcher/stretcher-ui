@@ -91,7 +91,7 @@
                     <TextBlock Foreground="{DynamicResource SecondaryText}"
                                HorizontalAlignment="Center"
                                TextWrapping="Wrap"
-                               Text="{Binding SavedPoints.PendingMoveName, StringFormat='The stretcher will move to &quot;{0}&quot;.'}" />
+                               Text="{Binding SavedPoints.PendingMoveName, StringFormat='The stretcher will move to &quot;{0}&quot;'}" />
                 </StackPanel>
             </ui:ConfirmationOverlayView.Body>
         </ui:ConfirmationOverlayView>
