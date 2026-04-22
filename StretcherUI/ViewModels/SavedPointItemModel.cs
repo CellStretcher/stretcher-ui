@@ -1,5 +1,4 @@
 using CommunityToolkit.Mvvm.Input;
-using Stretcher.Models;
 using StretcherUI.Models;
 
 namespace StretcherUI.ViewModels;
