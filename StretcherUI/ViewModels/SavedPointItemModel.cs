@@ -27,6 +27,16 @@ public class SavedPointItemModel : ViewModelBase
     private readonly SavedPoint _point;
 
     /// <summary>
+    ///     Backing field for <see cref="IsSelected"/>.
+    /// </summary>
+    private bool _isSelected;
+
+    /// <summary>
+    ///     Backing field for <see cref="IsHovered"/>.
+    /// </summary>
+    private bool _isHovered;
+
+    /// <summary>
     ///     Initializes a new item wrapping <paramref name="point"/> and wires up its per-row commands.
     /// </summary>
     /// <param name="appContext">Shared context used by the move command to drive the stretcher.</param>
@@ -44,7 +54,46 @@ public class SavedPointItemModel : ViewModelBase
             parent1.RenameOverlay.Show("Edit Saved Point", Name, Description, ApplyEdit));
         MoveCommand = new RelayCommand(Move);
         DeleteCommand = new RelayCommand(() => parent1.RequestDelete(this));
+        SelectCommand = new RelayCommand(() => parent1.ToggleSelection(this));
     }
+
+    /// <summary>
+    ///     True when this item is a currently highlighted saved point.
+    /// </summary>
+    public bool IsSelected
+    {
+        get => _isSelected;
+        internal set
+        {
+            if (SetProperty(ref _isSelected, value))
+                OnPropertyChanged(nameof(IsHighlighted));
+        }
+    }
+
+    /// <summary>
+    ///     True while the pointer is over either the list row or the membrane marker for this item.
+    ///     Used for bidirectional hover sync: hovering one representation highlights the other.
+    /// </summary>
+    public bool IsHovered
+    {
+        get => _isHovered;
+        internal set
+        {
+            if (SetProperty(ref _isHovered, value))
+                OnPropertyChanged(nameof(IsHighlighted));
+        }
+    }
+
+    /// <summary>
+    ///     True when the item is either selected or hovered.
+    /// </summary>
+    public bool IsHighlighted => _isSelected || _isHovered;
+
+    /// <summary>
+    ///     Toggles this item as the current selection via the parent view model, ensuring only
+    ///     one item is selected at a time. Invoked by both the list row and the membrane marker.
+    /// </summary>
+    public RelayCommand SelectCommand { get; }
 
     /// <summary>
     ///     Bindable point name. Reads pass through to <see cref="SavedPoint.Name"/>;

@@ -308,6 +308,10 @@
         <Setter Property="Background" Value="#14FFFFFF" />
     </Style>
 
+    <Style Selector="Border.ProtocolListItem.hover">
+        <Setter Property="Background" Value="#14FFFFFF" />
+    </Style>
+
     <Style Selector="Border.ProtocolListItem.active">
         <Setter Property="Background" Value="#1FFFFFFF" />
     </Style>

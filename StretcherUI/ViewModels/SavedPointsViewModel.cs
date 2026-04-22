@@ -126,6 +126,32 @@ public sealed partial class SavedPointsViewModel : ViewModelBase
     }
 
     /// <summary>
+    ///     Currently selected item, or null when nothing is selected.
+    /// </summary>
+    private SavedPointItemModel? _selected;
+
+    /// <summary>
+    ///     Toggles <paramref name="item"/> as the current selection: clicking an unselected item
+    ///     selects it (and clears any prior selection); clicking the already-selected item clears it.
+    /// </summary>
+    /// <param name="item">The item the user clicked in either the list or on the membrane.</param>
+    internal void ToggleSelection(SavedPointItemModel item)
+    {
+        if (ReferenceEquals(_selected, item))
+        {
+            item.IsSelected = false;
+            _selected = null;
+            return;
+        }
+
+        if (_selected is not null)
+            _selected.IsSelected = false;
+
+        item.IsSelected = true;
+        _selected = item;
+    }
+
+    /// <summary>
     ///     Opens the delete confirmation overlay targeting <paramref name="item"/>.
     ///     The actual removal runs only when the user confirms; see <see cref="ConfirmDelete"/>.
     /// </summary>
@@ -160,7 +186,11 @@ public sealed partial class SavedPointsViewModel : ViewModelBase
     private void ConfirmDelete()
     {
         if (_pendingDelete is not null)
+        {
+            if (ReferenceEquals(_selected, _pendingDelete))
+                _selected = null;
             Points.Remove(_pendingDelete);
+        }
 
         CloseOverlay();
     }
