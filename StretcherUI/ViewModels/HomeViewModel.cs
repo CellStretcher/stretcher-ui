@@ -26,8 +26,8 @@ public sealed class HomeViewModel : ViewModelBase
         AppContext = appContext;
         Setup = new SetupViewModel(appContext);
         Controls = new ControlsViewModel(appContext);
-        Visualizer = new VisualizerViewModel(appContext);
-        SavedPoints = new SavedPointsViewModel(appContext);
+        SavedPoints = new SavedPointsViewModel(appContext, Controls);
+        Visualizer = new VisualizerViewModel(appContext, SavedPoints);
 
         Setup.PropertyChanged += OnChildPropertyChanged;
         Controls.PropertyChanged += OnChildPropertyChanged;

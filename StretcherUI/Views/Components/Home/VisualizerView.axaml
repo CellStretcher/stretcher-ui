@@ -78,6 +78,50 @@
                            Height="{Binding MembraneHeight}"
                            Fill="#D0D0D0"/>
 
+                <!-- Saved point markers overlaid on the membrane -->
+                <ItemsControl ItemsSource="{Binding Markers}"
+                              Width="{Binding CanvasWidth}"
+                              Height="{Binding CanvasHeight}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <Canvas />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.Styles>
+                        <Style Selector="ItemsControl > ContentPresenter">
+                            <Setter Property="Canvas.Left" Value="{ReflectionBinding CanvasX}" />
+                            <Setter Property="Canvas.Top" Value="{ReflectionBinding CanvasY}" />
+                        </Style>
+                        <Style Selector="Button.marker:pointerover /template/ ContentPresenter">
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderBrush" Value="Transparent" />
+                        </Style>
+                        <Style Selector="Button.marker:pressed /template/ ContentPresenter">
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderBrush" Value="Transparent" />
+                        </Style>
+                    </ItemsControl.Styles>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:SavedPointMarkerViewModel">
+                            <Button Classes="marker"
+                                    Width="6"
+                                    Height="6"
+                                    Padding="0" BorderThickness="0"
+                                    Background="Transparent"
+                                    Cursor="Hand"
+                                    Command="{Binding Item.SelectCommand}"
+                                    PointerEntered="OnMarkerPointerEntered"
+                                    PointerExited="OnMarkerPointerExited">
+                                <Ellipse Width="6"
+                                         Height="6"
+                                         Fill="#6e0909"
+                                         HorizontalAlignment="Center"
+                                         VerticalAlignment="Center" />
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
                 <!-- Center "+" marker -->
                 <Canvas Canvas.Left="{Binding CrosshairX}"
                         Canvas.Top="{Binding CrosshairY}">

@@ -106,6 +106,16 @@ public class SavedPointItemModel : ViewModelBase
     internal string PointName => _point.Name;
 
     /// <summary>
+    ///     Captured horizontal position ratio, exposed for marker placement on the visualizer.
+    /// </summary>
+    internal float XRatio => _point.XRatio;
+
+    /// <summary>
+    ///     Captured vertical position ratio, exposed for marker placement on the visualizer.
+    /// </summary>
+    internal float YRatio => _point.YRatio;
+
+    /// <summary>
     ///     Applies the edited values from the rename overlay to the underlying point.
     ///     Passed to the overlay as the apply callback.
     /// </summary>
