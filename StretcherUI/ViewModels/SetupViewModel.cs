@@ -54,6 +54,11 @@ public sealed class SetupViewModel : ViewModelBase
     private bool _isWarningAcknowledged;
 
     /// <summary>
+    ///     Backing field for <see cref="IsAlignmentToolsRemovedAcknowledged"/>.
+    /// </summary>
+    private bool _isAlignmentToolsRemovedAcknowledged;
+
+    /// <summary>
     ///     Set to <c>true</c> after the Move command has been sent; used by
     ///     <see cref="UpdateStatus"/> to wait for <c>IsMoveInProgress</c> to clear
     ///     before transitioning to <see cref="SetupStep.AlignReady"/>.
@@ -86,6 +91,8 @@ public sealed class SetupViewModel : ViewModelBase
         StretchCommand = new RelayCommand(Stretch);
         ContractCommand = new RelayCommand(Contract);
         FinishAlignCommand = new RelayCommand(FinishAlign);
+        ConfirmRemoveAlignmentToolsCommand = new RelayCommand(ConfirmRemoveAlignmentTools);
+        CancelRemoveAlignmentToolsCommand = new RelayCommand(CancelRemoveAlignmentTools);
     }
 
     /// <summary>
@@ -114,6 +121,7 @@ public sealed class SetupViewModel : ViewModelBase
             OnPropertyChanged(nameof(IsInitializeStepVisible));
             OnPropertyChanged(nameof(IsWarningStepVisible));
             OnPropertyChanged(nameof(IsAlignReadyVisible));
+            OnPropertyChanged(nameof(IsRemoveAlignmentToolsWarningVisible));
             OnPropertyChanged(nameof(IsInsertMembraneVisible));
         }
     }
@@ -142,6 +150,12 @@ public sealed class SetupViewModel : ViewModelBase
     ///     True when the arms have reached the align position and the user can proceed.
     /// </summary>
     public bool IsAlignReadyVisible => CurrentStep == SetupStep.AlignReady;
+
+    /// <summary>
+    ///     True when the alignment-tool removal warning is active.
+    /// </summary>
+    public bool IsRemoveAlignmentToolsWarningVisible =>
+        CurrentStep == SetupStep.RemoveAlignmentToolsWarning;
 
     /// <summary>
     ///     True when the membrane insertion controls are active.
@@ -205,6 +219,20 @@ public sealed class SetupViewModel : ViewModelBase
     }
 
     /// <summary>
+    ///     Bound to the alignment-tool-removal toggle; must be true before the user can
+    ///     proceed from the alignment step to membrane insertion.
+    /// </summary>
+    public bool IsAlignmentToolsRemovedAcknowledged
+    {
+        get => _isAlignmentToolsRemovedAcknowledged;
+        set
+        {
+            if (SetProperty(ref _isAlignmentToolsRemovedAcknowledged, value))
+                OnPropertyChanged(nameof(CanConfirmRemoveAlignmentTools));
+        }
+    }
+
+    /// <summary>
     ///     Speed percentage (1–100) used for stretch and contract operations during membrane insertion.
     /// </summary>
     public int MembraneSliderValue
@@ -217,6 +245,11 @@ public sealed class SetupViewModel : ViewModelBase
     ///     True when the user has acknowledged the warning and no operation is running.
     /// </summary>
     public bool CanConfirmInitialize => IsWarningAcknowledged && !IsBusy;
+
+    /// <summary>
+    ///     True when the user has confirmed the alignment tools have been removed.
+    /// </summary>
+    public bool CanConfirmRemoveAlignmentTools => IsAlignmentToolsRemovedAcknowledged;
 
     /// <summary>
     ///     Evaluates device state and enters the appropriate setup step.
@@ -272,6 +305,16 @@ public sealed class SetupViewModel : ViewModelBase
     ///     Saves the current position as 100% reference and closes the overlay.
     /// </summary>
     public IRelayCommand FinishAlignCommand { get; }
+
+    /// <summary>
+    ///     Advances from the alignment-tool removal warning to the membrane insertion step.
+    /// </summary>
+    public IRelayCommand ConfirmRemoveAlignmentToolsCommand { get; }
+
+    /// <summary>
+    ///     Returns from the alignment-tool removal warning to the align-ready step.
+    /// </summary>
+    public IRelayCommand CancelRemoveAlignmentToolsCommand { get; }
 
     /// <summary>
     ///     Determines the current device state and navigates to the appropriate setup step.
@@ -442,11 +485,28 @@ public sealed class SetupViewModel : ViewModelBase
     }
 
     /// <summary>
-    ///     Advances from the align-ready step to the insert-membrane step.
+    ///     Advances from the align-ready step to the alignment-tool removal warning step.
     /// </summary>
     private void AlignContinue()
     {
+        IsAlignmentToolsRemovedAcknowledged = false;
+        CurrentStep = SetupStep.RemoveAlignmentToolsWarning;
+    }
+
+    /// <summary>
+    ///     Advances from the alignment-tool removal warning to the insert-membrane step.
+    /// </summary>
+    private void ConfirmRemoveAlignmentTools()
+    {
         CurrentStep = SetupStep.InsertMembrane;
+    }
+
+    /// <summary>
+    ///     Returns from the alignment-tool removal warning to the align-ready step.
+    /// </summary>
+    private void CancelRemoveAlignmentTools()
+    {
+        CurrentStep = SetupStep.AlignReady;
     }
 
     /// <summary>

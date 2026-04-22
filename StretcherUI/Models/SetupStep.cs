@@ -33,8 +33,14 @@ public enum SetupStep
 
     /// <summary>
     ///     The arms have reached the alignment position; the user can align or close.
-    /// </summary>
+    /// </summary>w
     AlignReady,
+
+    /// <summary>
+    ///     Displays the alignment-tool removal warning and waits for the user to acknowledge
+    ///     and confirm before proceeding to membrane insertion.
+    /// </summary>
+    RemoveAlignmentToolsWarning,
 
     /// <summary>
     ///     The user inserts and adjusts the membrane with stretch/contract controls.
