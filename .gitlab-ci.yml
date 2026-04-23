@@ -1,5 +1,6 @@
 stages:
   - lint
+  - test
   - build
 
 default:
@@ -28,6 +29,24 @@ default:
         </packageSourceMapping>
       </configuration>
       EOF
+
+test: # The test stage runs the unit tests and generates the code coverage report.
+  image: mcr.microsoft.com/dotnet/sdk:9.0
+  stage: test
+  script:
+    - dotnet tool restore
+    - dotnet test --collect="XPlat Code Coverage" --logger:junit\;LogFilePath=result.xml
+    - dotnet tool run reportgenerator -reports:"**/coverage.cobertura.xml" -targetdir:"./StretcherUI.Tests/coverage" --reporttypes:"Cobertura;HtmlInline;TextSummary"
+    - sed -n '/Summary/,/^$/p' StretcherUI.Tests/coverage/Summary.txt
+  artifacts:
+    reports:
+      junit:
+        - "./StretcherUI.Tests/result.xml"
+      coverage_report:
+        coverage_format: cobertura
+        path: "./StretcherUI.Tests/coverage/Cobertura.xml"
+  coverage: '/Line coverage: \d+(?:\.\d+)?/'
+  allow_failure: false
 
 lint: # The lint stage checks for code quality issues in the codebase using roslynator.
   image: mcr.microsoft.com/dotnet/sdk:9.0
