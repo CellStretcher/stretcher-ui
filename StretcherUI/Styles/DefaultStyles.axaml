@@ -625,4 +625,8 @@
     <Style Selector=":is(Control).dragging">
         <Setter Property="Opacity" Value="0.3" />
     </Style>
+
+    <Style Selector=":is(ContentControl) /template/ Button#PART_CloseButton:pointerover">
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
 </Styles>
