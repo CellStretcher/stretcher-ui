@@ -16,9 +16,9 @@ namespace StretcherUI.Services;
 public class ConfigManager
 {
     /// <summary>
-    ///     Absolute path to the configuration file, located in <see cref="AppPaths.ConfigsDirectory"/>.
+    ///     Default path to the configuration file, located in <see cref="AppPaths.ConfigsDirectory"/>.
     /// </summary>
-    private static readonly string ConfigFilePath =
+    private static readonly string DefaultConfigFilePath =
         Path.Combine(AppPaths.ConfigsDirectory, "stretcher_ui_config.json");
 
     /// <summary>
@@ -28,11 +28,20 @@ public class ConfigManager
         NewtonsoftJsonSchemaGenerator.FromType<Config>(JsonConfig.SchemaGeneratorSettings);
 
     /// <summary>
+    ///     Absolute path to the configuration file used by this instance.
+    /// </summary>
+    private readonly string _configFilePath;
+
+    /// <summary>
     ///     Initializes a new instance of the <see cref="ConfigManager" /> class.
     ///     Loads the configuration during initialization.
     /// </summary>
-    public ConfigManager()
+    /// <param name="configFilePath">
+    ///     Optional path to the configuration file. Defaults to the standard application config path.
+    /// </param>
+    public ConfigManager(string? configFilePath = null)
     {
+        _configFilePath = configFilePath ?? DefaultConfigFilePath;
         Config = LoadConfig();
     }
 
@@ -75,16 +84,16 @@ public class ConfigManager
 
         try
         {
-            File.WriteAllText(ConfigFilePath, configJson);
+            File.WriteAllText(_configFilePath, configJson);
         }
         catch (Exception e)
         {
-            Log.Error(e, "Error saving UI config file at {Path}.", ConfigFilePath);
+            Log.Error(e, "Error saving UI config file at {Path}.", _configFilePath);
             throw;
         }
 
         Config = config;
-        Log.Information("UI config successfully saved to {Path}.", ConfigFilePath);
+        Log.Information("UI config successfully saved to {Path}.", _configFilePath);
     }
 
     /// <summary>
@@ -92,38 +101,38 @@ public class ConfigManager
     ///     If the file does not exist or is invalid, loads the default configuration.
     /// </summary>
     /// <returns>The loaded <see cref="Config" />.</returns>
-    private static Config LoadConfig()
+    private Config LoadConfig()
     {
         EnsureConfigDirectoryExists();
 
         var defaultConfig = new Config();
-        if (!File.Exists(ConfigFilePath))
+        if (!File.Exists(_configFilePath))
         {
-            Log.Warning("UI config file not found at {Path}. Loading default configuration.", ConfigFilePath);
+            Log.Warning("UI config file not found at {Path}. Loading default configuration.", _configFilePath);
 
             return defaultConfig;
         }
 
         try
         {
-            var configFile = File.ReadAllText(ConfigFilePath);
+            var configFile = File.ReadAllText(_configFilePath);
 
             if (ConfigSchema.Validate(configFile).Count == 0)
             {
                 var config = JsonConvert.DeserializeObject<Config>(configFile, JsonConfig.SerializerSettings)
                              ?? defaultConfig;
-                Log.Information("UI config successfully loaded from {Path}.", ConfigFilePath);
+                Log.Information("UI config successfully loaded from {Path}.", _configFilePath);
                 return config;
             }
             Log.Warning("Invalid UI config file found at {Path}. Loading default configuration.",
-                ConfigFilePath);
+                _configFilePath);
 
             return defaultConfig;
         }
         catch (Exception e)
         {
             Log.Error(e, "Error loading UI config file at {Path}. Loading default configuration.",
-                ConfigFilePath);
+                _configFilePath);
         }
 
         return defaultConfig;
@@ -132,9 +141,9 @@ public class ConfigManager
     /// <summary>
     ///     Ensures that the directory for the configuration file exists.
     /// </summary>
-    private static void EnsureConfigDirectoryExists()
+    private void EnsureConfigDirectoryExists()
     {
-        var configDirectory = Path.GetDirectoryName(ConfigFilePath);
+        var configDirectory = Path.GetDirectoryName(_configFilePath);
         if (!string.IsNullOrWhiteSpace(configDirectory)) Directory.CreateDirectory(configDirectory);
     }
 }
