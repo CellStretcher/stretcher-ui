@@ -48,7 +48,7 @@ public class ProtocolManager
     /// <summary>
     ///     Absolute path to the directory protocols are persisted to. See <see cref="AppPaths.ProtocolsDirectory" />.
     /// </summary>
-    private readonly string _path = AppPaths.ProtocolsDirectory;
+    private readonly string _path;
 
     /// <summary>
     ///     Initializes a new <see cref="ProtocolManager" /> and eagerly loads every <c>*.json</c> file
@@ -56,8 +56,12 @@ public class ProtocolManager
     ///     are deleted; files that fail to load for any other reason are logged and skipped so that one
     ///     corrupt file cannot prevent the application from starting.
     /// </summary>
-    public ProtocolManager()
+    /// <param name="path">
+    ///     Optional path to the protocols' directory. Defaults to the standard application protocols path.
+    /// </param>
+    public ProtocolManager(string? path = null)
     {
+        _path = path ?? AppPaths.ProtocolsDirectory;
         Directory.CreateDirectory(_path);
 
         foreach (var file in Directory.EnumerateFiles(_path, "*.json"))
@@ -99,7 +103,19 @@ public class ProtocolManager
     {
         var json = File.ReadAllText(path);
 
-        var errors = ProtocolSchema.Validate(json);
+        ICollection<ValidationError> errors;
+        try
+        {
+            errors = ProtocolSchema.Validate(json);
+        }
+        catch (Exception e)
+        {
+            if (!isInternal) throw;
+            Log.Warning(e, "Protocol at '{Path}' could not be parsed. Deleting.", path);
+            File.Delete(path);
+            return;
+        }
+
         if (errors.Count > 0)
         {
             var message = FormatValidationErrors(errors);
