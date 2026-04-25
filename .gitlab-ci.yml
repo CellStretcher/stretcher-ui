@@ -69,20 +69,20 @@ lint: # The lint stage checks for code quality issues in the codebase using rosl
 .build-windows-script: &build-windows-script
   - apt-get update -qq && apt-get install -y -qq python3
   - rm -rf ./StretcherUI/bin
-  - dotnet publish --configuration Release --output ./publish/windows-console-tmp --self-contained true -r win-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:OutputType=Exe -p:AssemblyName=StretcherUI -p:DebugType=none
-  - dotnet publish --configuration Release --output ./publish/windows --self-contained true -r win-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:OutputType=WinExe -p:AssemblyName=StretcherUI -p:DebugType=none
-  - python3 -c "import struct; f=open('./publish/windows/StretcherUI.exe','r+b'); f.seek(0x3c); pe=struct.unpack('<I',f.read(4))[0]; f.seek(pe+4+20+68); f.write(struct.pack('<H',2)); f.close()"
-  - cp ./publish/windows-console-tmp/StretcherUI.exe ./publish/windows/StretcherUI_console.exe
-  - rm -rf ./publish/windows-console-tmp
+  - dotnet publish ./StretcherUI/StretcherUI.csproj --configuration Release --output ./windows-console-tmp --self-contained true -r win-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:OutputType=Exe -p:AssemblyName=StretcherUI -p:DebugType=none
+  - dotnet publish ./StretcherUI/StretcherUI.csproj --configuration Release --output ./windows --self-contained true -r win-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:OutputType=WinExe -p:AssemblyName=StretcherUI -p:DebugType=none
+  - python3 -c "import struct; f=open('./windows/StretcherUI.exe','r+b'); f.seek(0x3c); pe=struct.unpack('<I',f.read(4))[0]; f.seek(pe+4+20+68); f.write(struct.pack('<H',2)); f.close()"
+  - cp ./windows-console-tmp/StretcherUI.exe ./windows/StretcherUI_console.exe
+  - rm -rf ./windows-console-tmp
 
 .build-macos-script: &build-macos-script
-  - dotnet publish --configuration Release --output ./publish/macos-raw --self-contained true -r osx-x64
-  - mkdir -p ./publish/macos/StretcherUI.app/Contents/MacOS
-  - mkdir -p ./publish/macos/StretcherUI.app/Contents/Resources
-  - cp -r ./publish/macos-raw/. ./publish/macos/StretcherUI.app/Contents/MacOS/
-  - chmod +x ./publish/macos/StretcherUI.app/Contents/MacOS/StretcherUI
+  - dotnet publish ./StretcherUI/StretcherUI.csproj --configuration Release --output ./macos-raw --self-contained true -r osx-x64
+  - mkdir -p ./macos/StretcherUI.app/Contents/MacOS
+  - mkdir -p ./macos/StretcherUI.app/Contents/Resources
+  - cp -r ./macos-raw/. ./macos/StretcherUI.app/Contents/MacOS/
+  - chmod +x ./macos/StretcherUI.app/Contents/MacOS/StretcherUI
   - |
-    cat > ./publish/macos/StretcherUI.app/Contents/Info.plist << 'EOF'
+    cat > ./macos/StretcherUI.app/Contents/Info.plist << 'EOF'
     <?xml version="1.0" encoding="UTF-8"?>
     <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
     <plist version="1.0">
@@ -102,19 +102,19 @@ lint: # The lint stage checks for code quality issues in the codebase using rosl
     </dict>
     </plist>
     EOF
-  - mkdir -p ./publish/macos/StretcherUI_console.app/Contents/MacOS
-  - mkdir -p ./publish/macos/StretcherUI_console.app/Contents/Resources
-  - cp -r ./publish/macos-raw/. ./publish/macos/StretcherUI_console.app/Contents/MacOS/
-  - chmod +x ./publish/macos/StretcherUI_console.app/Contents/MacOS/StretcherUI
+  - mkdir -p ./macos/StretcherUI_console.app/Contents/MacOS
+  - mkdir -p ./macos/StretcherUI_console.app/Contents/Resources
+  - cp -r ./macos-raw/. ./macos/StretcherUI_console.app/Contents/MacOS/
+  - chmod +x ./macos/StretcherUI_console.app/Contents/MacOS/StretcherUI
   - |
-    cat > ./publish/macos/StretcherUI_console.app/Contents/MacOS/StretcherUI_console << 'EOF'
+    cat > ./macos/StretcherUI_console.app/Contents/MacOS/StretcherUI_console << 'EOF'
     #!/bin/bash
     DIR="$(cd "$(dirname "$0")" && pwd)"
     osascript -e "tell application \"Terminal\" to do script \"'$DIR/StretcherUI' ; exit\""
     EOF
-  - chmod +x ./publish/macos/StretcherUI_console.app/Contents/MacOS/StretcherUI_console
+  - chmod +x ./macos/StretcherUI_console.app/Contents/MacOS/StretcherUI_console
   - |
-    cat > ./publish/macos/StretcherUI_console.app/Contents/Info.plist << 'EOF'
+    cat > ./macos/StretcherUI_console.app/Contents/Info.plist << 'EOF'
     <?xml version="1.0" encoding="UTF-8"?>
     <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
     <plist version="1.0">
@@ -143,7 +143,7 @@ build-windows-dev:
   artifacts:
     name: dev_StretcherUI_windows
     paths:
-      - publish/windows/
+      - windows/
     expire_in: 1 week
   rules:
     - if: $CI_COMMIT_BRANCH == "dev"
@@ -155,7 +155,7 @@ build-macos-dev:
   artifacts:
     name: dev_StretcherUI_macos
     paths:
-      - publish/macos/
+      - macos/
     expire_in: 1 week
   rules:
     - if: $CI_COMMIT_BRANCH == "dev"
@@ -169,7 +169,7 @@ build-windows-main:
   artifacts:
     name: StretcherUI_windows
     paths:
-      - publish/windows/
+      - windows/
     expire_in: never
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
@@ -181,8 +181,7 @@ build-macos-main:
   artifacts:
     name: StretcherUI_macos
     paths:
-      - publish/macos/
+      - macos/
     expire_in: never
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
-
