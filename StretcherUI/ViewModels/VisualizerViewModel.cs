@@ -4,6 +4,7 @@ using System;
     using System.ComponentModel;
     using System.Globalization;
     using Avalonia.Threading;
+    using CommunityToolkit.Mvvm.Input;
     using Stretcher.Models;
     using StretcherUI.Models;
 
@@ -29,6 +30,30 @@ using System;
         ///     Gets the active stretcher configuration from the shared application context.
         /// </summary>
         private StretcherConfig Config => _appContext.StretcherConfigManager.StretcherConfig;
+
+        /// <summary>
+        ///     Gets the rotation applied to the whole illustration, in degrees.
+        ///     Derived from the stretcher's current <see cref="Stretcher.Stretcher.Rotation"/>,
+        ///     snapped to whichever of 0° or 180° is closer.
+        /// </summary>
+        public double IllustrationRotation
+        {
+            get
+            {
+                var rotation = _appContext.Stretcher.Rotation % 360;
+                return rotation is >= 90 and < 270 ? 180 : 0;
+            }
+        }
+
+        /// <summary>
+        ///     Gets the stretcher's current rotation.
+        /// </summary>
+        public string RotationDisplay => $"{_appContext.Stretcher.Rotation % 360}°";
+
+        /// <summary>
+        ///     Adds 180 degrees to the stretcher's current rotation.
+        /// </summary>
+        public IRelayCommand RotateCommand { get; }
 
         /// <summary>
         ///     Gets the fixed width of the visualizer canvas in pixels.
@@ -434,6 +459,8 @@ using System;
         {
             _appContext = appContext;
 
+            RotateCommand = new RelayCommand(Rotate180);
+
             Markers = [];
             HighlightedMarkers = [];
             foreach (var item in savedPoints.Points)
@@ -574,6 +601,16 @@ using System;
         }
 
         /// <summary>
+        ///     Adds 180 degrees to the stretcher's rotation.
+        /// </summary>
+        private void Rotate180()
+        {
+            _appContext.Stretcher.Rotation = (_appContext.Stretcher.Rotation + 180) % 360;
+            OnPropertyChanged(nameof(IllustrationRotation));
+            OnPropertyChanged(nameof(RotationDisplay));
+        }
+
+        /// <summary>
         ///     Reads the current stretcher state and refreshes all arm-related properties.
         /// </summary>
         public void UpdateStatus()
@@ -600,6 +637,9 @@ using System;
                 LeftArmBracketX = MotorXToCanvasX(MotorLeftX, true) - BracketOuterW;
                 RightArmBracketX = MotorXToCanvasX(MotorRightX, false) - RightBracketInnerW;
                 ArmY = MotorYToCanvasY(MotorY);
+
+                OnPropertyChanged(nameof(IllustrationRotation));
+                OnPropertyChanged(nameof(RotationDisplay));
 
                 RecomputeMarkerPositions();
             });

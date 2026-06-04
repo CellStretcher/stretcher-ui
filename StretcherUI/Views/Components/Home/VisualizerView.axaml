@@ -1,15 +1,42 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:StretcherUI.ViewModels"
+             xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
              x:Class="StretcherUI.Views.VisualizerView"
              x:DataType="vm:VisualizerViewModel">
     <Grid RowDefinitions="Auto,*,Auto">
-        <TextBlock Grid.Row="0" Classes="Header" Text="Stretcher" />
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto"
+              VerticalAlignment="Bottom">
+            <TextBlock Grid.Column="0" Classes="Header" Text="Stretcher"
+                       VerticalAlignment="Center"/>
+
+            <!-- rotation button -->
+            <StackPanel Grid.Column="1" Orientation="Horizontal"
+                        VerticalAlignment="Center"
+                        Spacing="6">
+                <TextBlock Text="{Binding RotationDisplay}"
+                           Foreground="{DynamicResource SecondaryText}"
+                           FontSize="13"
+                           VerticalAlignment="Center" />
+                <Button Classes="NavbarActionButton"
+                        Width="24" Height="24" Padding="0"
+                        Cursor="Hand"
+                        ToolTip.Tip="Rotate by 180°"
+                        Command="{Binding RotateCommand}">
+                    <iconPacks:PackIconMaterial Kind="RotateRight" Width="13" Height="13"
+                                                Foreground="{DynamicResource PrimaryText}" />
+                </Button>
+            </StackPanel>
+        </Grid>
 
         <Viewbox Grid.Row="1" Stretch="Uniform"
                  HorizontalAlignment="Center" VerticalAlignment="Top"
                  Margin="0,16,0,0">
             <Canvas Width="{Binding CanvasWidth}" Height="{Binding CanvasHeight}">
+                <!-- Rotates the whole schematic 180° when enabled -->
+                <Canvas.RenderTransform>
+                    <RotateTransform Angle="{Binding IllustrationRotation}" />
+                </Canvas.RenderTransform>
 
                 <!-- Static body: top bar -->
                 <Rectangle Canvas.Left="0" Canvas.Top="0"
@@ -209,14 +236,24 @@
                            TextAlignment="Center"
                            Foreground="{DynamicResource PrimaryText}"
                            FontSize="16"
-                           Text="{Binding StretchPercentageDisplay}" />
+                           Text="{Binding StretchPercentageDisplay}">
+                    <!-- Counter rotation to display text correctly -->
+                    <TextBlock.RenderTransform>
+                        <RotateTransform Angle="{Binding IllustrationRotation}" />
+                    </TextBlock.RenderTransform>
+                </TextBlock>
                 <TextBlock Canvas.Left="{Binding LabelBlockLeftX}"
                            Canvas.Top="{Binding MillimetersLabelY}"
                            Width="{Binding LabelWidth}"
                            TextAlignment="Center"
                            Foreground="{DynamicResource PrimaryText}"
                            FontSize="16"
-                           Text="{Binding StretchMillimetersDisplay}" />
+                           Text="{Binding StretchMillimetersDisplay}">
+                    <!-- Counter rotation to display text correctly -->
+                    <TextBlock.RenderTransform>
+                        <RotateTransform Angle="{Binding IllustrationRotation}" />
+                    </TextBlock.RenderTransform>
+                </TextBlock>
 
             </Canvas>
         </Viewbox>
