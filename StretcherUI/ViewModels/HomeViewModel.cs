@@ -3,6 +3,7 @@ using System.ComponentModel;
 using Avalonia.Input;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
+using Serilog;
 using StretcherUI.Models;
 using StretcherUI.Services;
 
@@ -111,7 +112,11 @@ public sealed class HomeViewModel : ViewModelBase
     /// </remarks>
     private bool TryTrigger(InputAction action)
     {
-        if (IsAnyOverlayVisible) return false;
+        if (IsAnyOverlayVisible)
+        {
+            Log.Debug("Shortcut {Action} suppressed because an overlay is visible.", action);
+            return false;
+        }
 
         IRelayCommand? command = action switch
         {
@@ -128,8 +133,13 @@ public sealed class HomeViewModel : ViewModelBase
             _ => null
         };
 
-        if (command?.CanExecute(null) != true) return false;
+        if (command?.CanExecute(null) != true)
+        {
+            Log.Debug("Shortcut {Action} not executed: no command available or it cannot execute.", action);
+            return false;
+        }
 
+        Log.Debug("Shortcut triggered action {Action}.", action);
         command.Execute(null);
         return true;
     }
