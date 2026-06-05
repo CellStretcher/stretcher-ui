@@ -1,7 +1,10 @@
 using System;
 using System.ComponentModel;
+using Avalonia.Input;
 using Avalonia.Threading;
+using CommunityToolkit.Mvvm.Input;
 using StretcherUI.Models;
+using StretcherUI.Services;
 
 namespace StretcherUI.ViewModels;
 
@@ -18,12 +21,18 @@ public sealed class HomeViewModel : ViewModelBase
     private readonly DispatcherTimer _pollTimer;
 
     /// <summary>
+    ///     Resolves physical keys to logical <see cref="InputAction"/>s against the live configuration.
+    /// </summary>
+    private readonly KeyBindingResolver _keyBindingResolver;
+
+    /// <summary>
     ///     Initializes child view models, wires up the data-update event, and starts the polling timer.
     /// </summary>
     /// <param name="appContext">Shared context providing access to the stretcher and serial manager.</param>
     public HomeViewModel(SharedContext appContext)
     {
         AppContext = appContext;
+        _keyBindingResolver = new KeyBindingResolver(() => appContext.ConfigManager.Config);
         Setup = new SetupViewModel(appContext);
         Controls = new ControlsViewModel(appContext);
         SavedPoints = new SavedPointsViewModel(appContext, Controls);
@@ -79,6 +88,51 @@ public sealed class HomeViewModel : ViewModelBase
         || SavedPoints.IsDeleteConfirmVisible
         || SavedPoints.IsMoveConfirmVisible
         || SavedPoints.IsRenameOverlayVisible;
+
+    /// <summary>
+    ///     Resolves a key to a logical action and triggers it. Used by the keyboard input source.
+    /// </summary>
+    /// <param name="key">The key that was pressed.</param>
+    /// <returns>True if the key was bound to an action that ran; otherwise false.</returns>
+    public bool TryHandleKey(Key key)
+    {
+        var action = _keyBindingResolver.Resolve(key);
+        return action is not null && TryTrigger(action.Value);
+    }
+
+    /// <summary>
+    ///     Maps a logical <see cref="InputAction"/> to the corresponding control command and
+    ///     executes it.
+    /// </summary>
+    /// <param name="action">The action to trigger.</param>
+    /// <returns>True if a command was found and executed; otherwise false.</returns>
+    /// <remarks>
+    ///     Actions are suppressed while any overlay is visible so shortcuts cannot act behind a dialog.
+    /// </remarks>
+    private bool TryTrigger(InputAction action)
+    {
+        if (IsAnyOverlayVisible) return false;
+
+        IRelayCommand? command = action switch
+        {
+            InputAction.MoveLeft => Controls.MoveLeftCommand,
+            InputAction.MoveRight => Controls.MoveRightCommand,
+            InputAction.MoveForward => Controls.MoveForwardCommand,
+            InputAction.MoveBackward => Controls.MoveBackwardCommand,
+            InputAction.Stretch => Controls.ControlsStretchCommand,
+            InputAction.Contract => Controls.ControlsContractCommand,
+            InputAction.CreatePoint => SavedPoints.AddCommand,
+            InputAction.SetOneHundred => Controls.SetAsHundredPercentCommand,
+            InputAction.GoToOneHundred => Controls.GoToHundredPercentCommand,
+            InputAction.Stop => new RelayCommand(() => AppContext.Stretcher.Stop()),
+            _ => null
+        };
+
+        if (command?.CanExecute(null) != true) return false;
+
+        command.Execute(null);
+        return true;
+    }
 
     /// <summary>
     ///     Listens for overlay-related property changes on child view models and
