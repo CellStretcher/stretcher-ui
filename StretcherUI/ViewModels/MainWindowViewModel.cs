@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Avalonia.Input;
 using CommunityToolkit.Mvvm.Input;
 using StretcherUI.Models;
 
@@ -158,6 +159,15 @@ public class MainWindowViewModel : ViewModelBase
     ///     Restores all settings fields to the last saved values.
     /// </summary>
     public IRelayCommand RestoreSettingsCommand { get; }
+
+    /// <summary>
+    ///     Routes a key press to the Home tab's shortcut dispatch, but only while the Home tab
+    ///     is active. Shortcuts are intentionally limited to the Home tab.
+    /// </summary>
+    /// <param name="key">The key that was pressed.</param>
+    /// <returns>True if the key was handled by a Home-tab shortcut; otherwise false.</returns>
+    public bool TryHandleKey(Key key)
+        => IsHomeTabActive && _tabContents[0] is HomeViewModel home && home.TryHandleKey(key);
 
     /// <summary>
     ///     Selects a tab by index and updates the current content if the index is valid.
