@@ -7,10 +7,43 @@ namespace StretcherUI.Tests.Services;
 
 /// <summary>
 ///     Tests for <see cref="KeyBindingResolver" />, covering default bindings,
-///     unmapped keys, and live configuration updates.
+///     unmapped keys, and live configuration updates. Each test runs against an
+///     isolated temporary config directory.
 /// </summary>
-public class KeyBindingResolverTests
+public class KeyBindingResolverTests : IDisposable
 {
+    /// <summary>
+    ///     Root of the temporary directory created for this test instance.
+    /// </summary>
+    private readonly string _testDir;
+
+    /// <summary>
+    ///     Config manager backing the resolver, pointing at the isolated temp config file.
+    /// </summary>
+    private readonly ConfigManager _configManager;
+
+    /// <summary>
+    ///     Creates an isolated temporary directory and a manager so tests do not
+    ///     interfere with each other or the real application config.
+    /// </summary>
+    public KeyBindingResolverTests()
+    {
+        _testDir = Path.Combine(Path.GetTempPath(), "KeyBindingResolverTests_" + Guid.NewGuid());
+        Directory.CreateDirectory(_testDir);
+        _configManager = new ConfigManager(Path.Combine(_testDir, "stretcher_ui_config.json"));
+    }
+
+    /// <summary>
+    ///     Deletes the temporary directory and all files created during the test.
+    /// </summary>
+    public void Dispose()
+    {
+        if (Directory.Exists(_testDir))
+            Directory.Delete(_testDir, recursive: true);
+
+        GC.SuppressFinalize(this);
+    }
+
     /// <summary>
     ///     Each default keybinding resolves to its expected logical action.
     /// </summary>
@@ -27,7 +60,7 @@ public class KeyBindingResolverTests
     [InlineData(Key.Z, InputAction.GoToOneHundred)]
     public void Resolve_DefaultBinding_ReturnsExpectedAction(Key key, InputAction expected)
     {
-        var resolver = new KeyBindingResolver(() => new Config());
+        var resolver = new KeyBindingResolver(_configManager);
 
         Assert.Equal(expected, resolver.Resolve(key));
     }
@@ -38,42 +71,29 @@ public class KeyBindingResolverTests
     [Fact]
     public void Resolve_UnboundKey_ReturnsNull()
     {
-        var resolver = new KeyBindingResolver(() => new Config());
+        var resolver = new KeyBindingResolver(_configManager);
 
         Assert.Null(resolver.Resolve(Key.F12));
     }
 
     /// <summary>
-    ///     The resolver reads the configuration live, so rebinding a key takes effect
-    ///     immediately without recreating the resolver.
+    ///     The resolver reads the manager's configuration live, so saving a new binding
+    ///     takes effect immediately without recreating the resolver. Saving replaces the
+    ///     <see cref="ConfigManager.Config"/> instance, so this also covers instance replacement.
     /// </summary>
     [Fact]
-    public void Resolve_AfterConfigChange_ReflectsNewBinding()
+    public void Resolve_AfterConfigSaved_ReflectsNewBinding()
     {
-        var config = new Config();
-        var resolver = new KeyBindingResolver(() => config);
+        var resolver = new KeyBindingResolver(_configManager);
 
         Assert.Equal(InputAction.MoveLeft, resolver.Resolve(Key.A));
         Assert.Null(resolver.Resolve(Key.J));
 
-        config.KeybindMoveLeft = Key.J;
+        var updated = _configManager.Config.Clone();
+        updated.KeybindMoveLeft = Key.J;
+        _configManager.SaveConfig(updated);
 
         Assert.Equal(InputAction.MoveLeft, resolver.Resolve(Key.J));
         Assert.Null(resolver.Resolve(Key.A));
-    }
-
-    /// <summary>
-    ///     When the provider returns a new Config instance (as ConfigManager does on save),
-    ///     the resolver picks up the replacement.
-    /// </summary>
-    [Fact]
-    public void Resolve_WhenProviderReturnsNewInstance_UsesLatest()
-    {
-        var config = new Config();
-        var resolver = new KeyBindingResolver(() => config);
-
-        config = new Config { KeybindStretch = Key.X };
-
-        Assert.Equal(InputAction.Stretch, resolver.Resolve(Key.X));
     }
 }

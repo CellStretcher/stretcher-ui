@@ -1,4 +1,3 @@
-using System;
 using Avalonia.Input;
 using StretcherUI.Models;
 
@@ -9,28 +8,28 @@ namespace StretcherUI.Services;
 ///     checking it against the keybindings configured in <see cref="Config"/>.
 /// </summary>
 /// <remarks>
-///     The configuration is read live through a provider on every call rather than
-///     captured once, because <see cref="ConfigManager.SaveConfig"/> reassigns
+///     The configuration is read live from the <see cref="ConfigManager"/> on every call
+///     rather than captured once, because <see cref="ConfigManager.SaveConfig"/> reassigns
 ///     <see cref="ConfigManager.Config"/>. This makes rebinds in Settings take effect
 ///     immediately without re-subscription.
 /// </remarks>
 public sealed class KeyBindingResolver
 {
     /// <summary>
-    ///     Supplies the current configuration each time a key is resolved.
+    ///     Provides the current configuration to resolve keys against.
     /// </summary>
-    private readonly Func<Config> _configProvider;
+    private readonly ConfigManager _configManager;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="KeyBindingResolver"/> class.
     /// </summary>
-    /// <param name="configProvider">
-    ///     Returns the configuration to resolve against. Invoked on every
-    ///     <see cref="Resolve"/> call so the latest keybindings are always used.
+    /// <param name="configManager">
+    ///     The configuration manager whose live <see cref="ConfigManager.Config"/> supplies
+    ///     the keybindings used on every <see cref="Resolve"/> call.
     /// </param>
-    public KeyBindingResolver(Func<Config> configProvider)
+    public KeyBindingResolver(ConfigManager configManager)
     {
-        _configProvider = configProvider;
+        _configManager = configManager;
     }
 
     /// <summary>
@@ -42,7 +41,7 @@ public sealed class KeyBindingResolver
     /// </returns>
     public InputAction? Resolve(Key key)
     {
-        var config = _configProvider();
+        var config = _configManager.Config;
 
         if (key == config.KeybindMoveLeft) return InputAction.MoveLeft;
         if (key == config.KeybindMoveRight) return InputAction.MoveRight;

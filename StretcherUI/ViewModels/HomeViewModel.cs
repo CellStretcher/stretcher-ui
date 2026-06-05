@@ -33,7 +33,7 @@ public sealed class HomeViewModel : ViewModelBase
     public HomeViewModel(SharedContext appContext)
     {
         AppContext = appContext;
-        _keyBindingResolver = new KeyBindingResolver(() => appContext.ConfigManager.Config);
+        _keyBindingResolver = new KeyBindingResolver(appContext.ConfigManager);
         Setup = new SetupViewModel(appContext);
         Controls = new ControlsViewModel(appContext);
         SavedPoints = new SavedPointsViewModel(appContext, Controls);
@@ -118,7 +118,7 @@ public sealed class HomeViewModel : ViewModelBase
             return false;
         }
 
-        IRelayCommand? command = action switch
+        var command = action switch
         {
             InputAction.MoveLeft => Controls.MoveLeftCommand,
             InputAction.MoveRight => Controls.MoveRightCommand,
