@@ -36,7 +36,7 @@ using System;
         ///     Derived from the stretcher's current <see cref="Stretcher.Stretcher.Rotation"/>,
         ///     snapped to whichever of 0° or 180° is closer.
         /// </summary>
-        public double IllustrationRotation
+        public int IllustrationRotation
         {
             get
             {
@@ -342,7 +342,14 @@ using System;
         public int MotorLeftX
         {
             get => _motorLeftX;
-            private set => SetProperty(ref _motorLeftX, value);
+            private set
+            {
+                if (!SetProperty(ref _motorLeftX, value))
+                    return;
+
+                OnPropertyChanged(nameof(DisplayLeftX));
+                OnPropertyChanged(nameof(DisplayRightX));
+            }
         }
 
         /// <summary>
@@ -351,8 +358,25 @@ using System;
         public int MotorRightX
         {
             get => _motorRightX;
-            private set => SetProperty(ref _motorRightX, value);
+            private set
+            {
+                if (!SetProperty(ref _motorRightX, value))
+                    return;
+
+                OnPropertyChanged(nameof(DisplayLeftX));
+                OnPropertyChanged(nameof(DisplayRightX));
+            }
         }
+
+        /// <summary>
+        ///     Gets the motor X position for the motor on the left side in the visualistaion.
+        /// </summary>
+        public int DisplayLeftX => IllustrationRotation == 180 ? MotorRightX : MotorLeftX;
+
+        /// <summary>
+        ///     Gets the motor X position for the motor on the right side in the visualistaion.
+        /// </summary>
+        public int DisplayRightX => IllustrationRotation == 180 ? MotorLeftX : MotorRightX;
 
         // --- Geometry properties with dependent notifications ---
 
@@ -608,6 +632,8 @@ using System;
             _appContext.Stretcher.Rotation = (_appContext.Stretcher.Rotation + 180) % 360;
             OnPropertyChanged(nameof(IllustrationRotation));
             OnPropertyChanged(nameof(RotationDisplay));
+            OnPropertyChanged(nameof(DisplayLeftX));
+            OnPropertyChanged(nameof(DisplayRightX));
         }
 
         /// <summary>
@@ -640,6 +666,8 @@ using System;
 
                 OnPropertyChanged(nameof(IllustrationRotation));
                 OnPropertyChanged(nameof(RotationDisplay));
+                OnPropertyChanged(nameof(DisplayLeftX));
+                OnPropertyChanged(nameof(DisplayRightX));
 
                 RecomputeMarkerPositions();
             });

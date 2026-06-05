@@ -263,7 +263,7 @@
                     HorizontalAlignment="Center" Spacing="24"
                     Margin="0,12,0,0">
             <StackPanel Orientation="Horizontal" Spacing="6">
-                <TextBlock Text="Motor Y:" Foreground="{DynamicResource SecondaryText}" FontSize="13" />
+                <TextBlock Text="Y Motor:" Foreground="{DynamicResource SecondaryText}" FontSize="13" />
                 <TextBlock Text="{Binding MotorY}"
                            Foreground="{DynamicResource PrimaryText}"
                            FontSize="13"
@@ -272,8 +272,8 @@
                            />
             </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="6">
-                <TextBlock Text="Motor Left X:" Foreground="{DynamicResource SecondaryText}" FontSize="13" />
-                <TextBlock Text="{Binding MotorLeftX}"
+                <TextBlock Text="Left X Motor:" Foreground="{DynamicResource SecondaryText}" FontSize="13" />
+                <TextBlock Text="{Binding DisplayLeftX}"
                            Foreground="{DynamicResource PrimaryText}"
                            FontSize="13"
                            MinWidth="40"
@@ -281,8 +281,8 @@
                            />
             </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="6">
-                <TextBlock Text="Motor Right X:" Foreground="{DynamicResource SecondaryText}" FontSize="13" />
-                <TextBlock Text="{Binding MotorRightX}"
+                <TextBlock Text="Right X Motor:" Foreground="{DynamicResource SecondaryText}" FontSize="13" />
+                <TextBlock Text="{Binding DisplayRightX}"
                            Foreground="{DynamicResource PrimaryText}"
                            FontSize="13"
                            MinWidth="40"
