@@ -133,7 +133,7 @@ public sealed class HomeViewModel : ViewModelBase
             _ => null
         };
 
-        if (command?.CanExecute(null) != true)
+        if (command is null || !command.CanExecute(null))
         {
             Log.Debug("Shortcut {Action} not executed: no command available or it cannot execute.", action);
             return false;
