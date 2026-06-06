@@ -19,7 +19,13 @@ public class SharedContext
         ConfigManager = new Services.ConfigManager();
         StretcherConfigManager =
             new ConfigManager(Path.Combine(AppPaths.ConfigsDirectory, "stretcher_api_config.json"));
-        SerialManager = new SerialManager();
+        SerialManager = ConfigManager.Config.OperatingMode switch
+        {
+            OperatingMode.Normal => new SerialManager(),
+            OperatingMode.Debug => new SimulationSerialManager(),
+            OperatingMode.Mock => new SimulationSerialManager(true),
+            _ => new SerialManager()
+        };
         Stretcher = new Stretcher.Stretcher(SerialManager, StretcherConfigManager);
         ProtocolManager = new ProtocolManager();
     }

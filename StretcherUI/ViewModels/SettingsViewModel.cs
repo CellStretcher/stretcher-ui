@@ -554,6 +554,9 @@ public sealed class SettingsViewModel : ViewModelBase
     /// </summary>
     private void CommitSave()
     {
+        if (_tmpConfig.OperatingMode != _appContext.ConfigManager.Config.OperatingMode)
+            HandleOperatingModeChange(_tmpConfig.OperatingMode);
+        
         _appContext.ConfigManager.SaveConfig(_tmpConfig);
         _appContext.StretcherConfigManager.SaveConfig(_tmpStretcherConfig);
         _hasUnsavedChanges = false;
@@ -573,6 +576,23 @@ public sealed class SettingsViewModel : ViewModelBase
         _hasUnsavedChanges = false;
         _hasDangerUnsavedChanges = false;
         SaveCommand.NotifyCanExecuteChanged();
+    }
+    
+    /// <summary>
+    ///     Handles changes to the operating mode by setting a new ISerialManager instance
+    ///     in the stretcher with the appropriate behavior for the selected mode.
+    /// </summary>
+    /// <param name="newMode">The new Operating mode that should be used.</param>
+    private void HandleOperatingModeChange(OperatingMode newMode)
+    {
+        ISerialManager newSerialManager = newMode switch
+        {
+            OperatingMode.Normal => new SerialManager(),
+            OperatingMode.Debug => new SimulationSerialManager(),
+            OperatingMode.Mock => new SimulationSerialManager(true),
+            _ => new SerialManager()
+        };
+        _appContext.Stretcher.SetSerialManager(newSerialManager);
     }
 
     /// <summary>
