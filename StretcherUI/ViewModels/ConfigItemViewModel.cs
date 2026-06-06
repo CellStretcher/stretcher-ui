@@ -1,10 +1,11 @@
 using System;
+using System.Collections.Generic;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace StretcherUI.ViewModels;
 
 /// <summary>
-///     Represents a single configurable settings entry, rendered either as text input or toggle.
+///     Represents a single configurable settings entry, rendered as text input, toggle, or dropdown.
 /// </summary>
 public sealed class ConfigItemViewModel : ObservableObject
 {
@@ -12,6 +13,11 @@ public sealed class ConfigItemViewModel : ObservableObject
     ///     Applies a new boolean value to the backing configuration field.
     /// </summary>
     private readonly Action<bool>? _applyToggleValue;
+
+    /// <summary>
+    ///     Applies a newly selected dropdown option to the backing configuration field.
+    /// </summary>
+    private readonly Action<string>? _applyDropdownValue;
 
     /// <summary>
     ///     Tries to parse and apply a new text value to the backing configuration field.
@@ -27,6 +33,11 @@ public sealed class ConfigItemViewModel : ObservableObject
     ///     Backing field for <see cref="ToggleValue"/>.
     /// </summary>
     private bool _toggleValue;
+
+    /// <summary>
+    ///     Backing field for <see cref="SelectedOption"/>.
+    /// </summary>
+    private string _selectedOption = string.Empty;
 
     /// <summary>
     ///     Backing field for <see cref="ValueText"/>.
@@ -74,6 +85,29 @@ public sealed class ConfigItemViewModel : ObservableObject
     }
 
     /// <summary>
+    ///     Initializes a dropdown-based settings entry.
+    /// </summary>
+    /// <param name="name">Display name of the setting.</param>
+    /// <param name="description">Description shown below the setting name.</param>
+    /// <param name="options">The selectable options shown in the dropdown.</param>
+    /// <param name="initialValue">Initially selected option.</param>
+    /// <param name="applyValue">Delegate that applies a newly selected option.</param>
+    public ConfigItemViewModel(string name, string description, IReadOnlyList<string> options, string initialValue,
+        Action<string> applyValue)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(applyValue);
+
+        Name = name;
+        Description = description;
+        Options = options;
+        _selectedOption = initialValue;
+        _valueText = string.Empty;
+        _applyDropdownValue = applyValue;
+        IsDropdown = true;
+    }
+
+    /// <summary>
     ///     The display name of this setting.
     /// </summary>
     public string Name { get; }
@@ -89,9 +123,19 @@ public sealed class ConfigItemViewModel : ObservableObject
     public bool IsToggle { get; }
 
     /// <summary>
+    ///     Indicates whether this entry should be rendered as a dropdown.
+    /// </summary>
+    public bool IsDropdown { get; }
+
+    /// <summary>
     ///     Indicates whether this entry should be rendered as a text input.
     /// </summary>
-    public bool IsTextInput => !IsToggle;
+    public bool IsTextInput => !IsToggle && !IsDropdown;
+
+    /// <summary>
+    ///     The selectable options for dropdown entries; <c>null</c> for other entry types.
+    /// </summary>
+    public IReadOnlyList<string>? Options { get; }
 
     /// <summary>
     ///     Optional unit label rendered inside the input field on the right (e.g. "µm", "steps").
@@ -153,11 +197,36 @@ public sealed class ConfigItemViewModel : ObservableObject
     }
 
     /// <summary>
-    ///     Resets the displayed text value and clears any invalid state without invoking the apply delegate.
+    ///     Currently selected option for dropdown-based settings.
+    /// </summary>
+    public string SelectedOption
+    {
+        get => _selectedOption;
+        set
+        {
+            if (!IsDropdown)
+                return;
+
+            if (!SetProperty(ref _selectedOption, value))
+                return;
+
+            _applyDropdownValue?.Invoke(value);
+        }
+    }
+
+    /// <summary>
+    ///     Resets the displayed text or selected option and clears any invalid state without invoking the apply delegate.
     /// </summary>
     /// <param name="value">The value to restore.</param>
     public void Reset(string value)
     {
+        if (IsDropdown)
+        {
+            _selectedOption = value;
+            OnPropertyChanged(nameof(SelectedOption));
+            return;
+        }
+
         _valueText = value;
         IsInvalid = false;
         OnPropertyChanged(nameof(ValueText));

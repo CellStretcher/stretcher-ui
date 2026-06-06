@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Serilog;
+using Stretcher.Manager;
 using Stretcher.Models;
 using Stretcher.Utils;
 using StretcherUI.Models;
@@ -335,6 +336,14 @@ public sealed class SetupViewModel : ViewModelBase
         try
         {
             var ports = await Task.Run(StretcherUtils.GetSerialPorts);
+
+            if (_appContext.ConfigManager.Config.OperatingMode != OperatingMode.Normal)
+            {
+                var port = SimulationSerialManager.PortNameUninitialized;
+                ports.Add(port, port);
+                port = SimulationSerialManager.PortNameInitialized;
+                ports.Add(port, port);
+            }
 
             await Dispatcher.UIThread.InvokeAsync(() =>
             {

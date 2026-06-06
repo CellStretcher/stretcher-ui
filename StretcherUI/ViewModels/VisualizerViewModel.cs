@@ -4,6 +4,7 @@ using System;
     using System.ComponentModel;
     using System.Globalization;
     using Avalonia.Threading;
+    using CommunityToolkit.Mvvm.Input;
     using Stretcher.Models;
     using StretcherUI.Models;
 
@@ -29,6 +30,30 @@ using System;
         ///     Gets the active stretcher configuration from the shared application context.
         /// </summary>
         private StretcherConfig Config => _appContext.StretcherConfigManager.StretcherConfig;
+
+        /// <summary>
+        ///     Gets the rotation applied to the whole illustration, in degrees.
+        ///     Derived from the stretcher's current <see cref="Stretcher.Stretcher.Rotation"/>,
+        ///     snapped to whichever of 0° or 180° is closer.
+        /// </summary>
+        public int IllustrationRotation
+        {
+            get
+            {
+                var rotation = _appContext.Stretcher.Rotation % 360;
+                return rotation is >= 90 and < 270 ? 180 : 0;
+            }
+        }
+
+        /// <summary>
+        ///     Gets the stretcher's current rotation.
+        /// </summary>
+        public string RotationDisplay => $"{_appContext.Stretcher.Rotation % 360}°";
+
+        /// <summary>
+        ///     Adds 180 degrees to the stretcher's current rotation.
+        /// </summary>
+        public IRelayCommand RotateCommand { get; }
 
         /// <summary>
         ///     Gets the fixed width of the visualizer canvas in pixels.
@@ -317,7 +342,14 @@ using System;
         public int MotorLeftX
         {
             get => _motorLeftX;
-            private set => SetProperty(ref _motorLeftX, value);
+            private set
+            {
+                if (!SetProperty(ref _motorLeftX, value))
+                    return;
+
+                OnPropertyChanged(nameof(DisplayLeftX));
+                OnPropertyChanged(nameof(DisplayRightX));
+            }
         }
 
         /// <summary>
@@ -326,8 +358,25 @@ using System;
         public int MotorRightX
         {
             get => _motorRightX;
-            private set => SetProperty(ref _motorRightX, value);
+            private set
+            {
+                if (!SetProperty(ref _motorRightX, value))
+                    return;
+
+                OnPropertyChanged(nameof(DisplayLeftX));
+                OnPropertyChanged(nameof(DisplayRightX));
+            }
         }
+
+        /// <summary>
+        ///     Gets the motor X position for the motor on the left side in the visualistaion.
+        /// </summary>
+        public int DisplayLeftX => IllustrationRotation == 180 ? MotorRightX : MotorLeftX;
+
+        /// <summary>
+        ///     Gets the motor X position for the motor on the right side in the visualistaion.
+        /// </summary>
+        public int DisplayRightX => IllustrationRotation == 180 ? MotorLeftX : MotorRightX;
 
         // --- Geometry properties with dependent notifications ---
 
@@ -433,6 +482,8 @@ using System;
         public VisualizerViewModel(SharedContext appContext, SavedPointsViewModel savedPoints)
         {
             _appContext = appContext;
+
+            RotateCommand = new RelayCommand(Rotate180);
 
             Markers = [];
             HighlightedMarkers = [];
@@ -574,6 +625,18 @@ using System;
         }
 
         /// <summary>
+        ///     Adds 180 degrees to the stretcher's rotation.
+        /// </summary>
+        private void Rotate180()
+        {
+            _appContext.Stretcher.Rotation = (_appContext.Stretcher.Rotation + 180) % 360;
+            OnPropertyChanged(nameof(IllustrationRotation));
+            OnPropertyChanged(nameof(RotationDisplay));
+            OnPropertyChanged(nameof(DisplayLeftX));
+            OnPropertyChanged(nameof(DisplayRightX));
+        }
+
+        /// <summary>
         ///     Reads the current stretcher state and refreshes all arm-related properties.
         /// </summary>
         public void UpdateStatus()
@@ -600,6 +663,11 @@ using System;
                 LeftArmBracketX = MotorXToCanvasX(MotorLeftX, true) - BracketOuterW;
                 RightArmBracketX = MotorXToCanvasX(MotorRightX, false) - RightBracketInnerW;
                 ArmY = MotorYToCanvasY(MotorY);
+
+                OnPropertyChanged(nameof(IllustrationRotation));
+                OnPropertyChanged(nameof(RotationDisplay));
+                OnPropertyChanged(nameof(DisplayLeftX));
+                OnPropertyChanged(nameof(DisplayRightX));
 
                 RecomputeMarkerPositions();
             });

@@ -1,15 +1,42 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:StretcherUI.ViewModels"
+             xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
              x:Class="StretcherUI.Views.VisualizerView"
              x:DataType="vm:VisualizerViewModel">
     <Grid RowDefinitions="Auto,*,Auto">
-        <TextBlock Grid.Row="0" Classes="Header" Text="Stretcher" />
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto"
+              VerticalAlignment="Bottom">
+            <TextBlock Grid.Column="0" Classes="Header" Text="Stretcher"
+                       VerticalAlignment="Center"/>
+
+            <!-- rotation button -->
+            <StackPanel Grid.Column="1" Orientation="Horizontal"
+                        VerticalAlignment="Center"
+                        Spacing="6">
+                <TextBlock Text="{Binding RotationDisplay}"
+                           Foreground="{DynamicResource SecondaryText}"
+                           FontSize="13"
+                           VerticalAlignment="Center" />
+                <Button Classes="NavbarActionButton"
+                        Width="24" Height="24" Padding="0"
+                        Cursor="Hand"
+                        ToolTip.Tip="Rotate by 180°"
+                        Command="{Binding RotateCommand}">
+                    <iconPacks:PackIconMaterial Kind="RotateRight" Width="13" Height="13"
+                                                Foreground="{DynamicResource PrimaryText}" />
+                </Button>
+            </StackPanel>
+        </Grid>
 
         <Viewbox Grid.Row="1" Stretch="Uniform"
                  HorizontalAlignment="Center" VerticalAlignment="Top"
                  Margin="0,16,0,0">
             <Canvas Width="{Binding CanvasWidth}" Height="{Binding CanvasHeight}">
+                <!-- Rotates the whole schematic 180° when enabled -->
+                <Canvas.RenderTransform>
+                    <RotateTransform Angle="{Binding IllustrationRotation}" />
+                </Canvas.RenderTransform>
 
                 <!-- Static body: top bar -->
                 <Rectangle Canvas.Left="0" Canvas.Top="0"
@@ -55,6 +82,13 @@
                            Height="{Binding StemHeight}"
                            Fill="#BDBDBD" />
 
+                <!-- Membrane between brackets -->
+                <Rectangle Canvas.Left="{Binding MembraneX}"
+                           Canvas.Top="{Binding MembraneY}"
+                           Width="{Binding MembraneWidth}"
+                           Height="{Binding MembraneHeight}"
+                           Fill="#D0D0D0"/>
+                
                 <!-- Left bracket -->
                 <Rectangle Canvas.Left="{Binding LeftArmBracketX}"
                            Canvas.Top="{Binding ArmY}"
@@ -70,13 +104,6 @@
                            Height="{Binding BracketHeight}"
                            Fill="{DynamicResource Accent}"
                            RadiusX="3" RadiusY="3" />
-
-                <!-- Membrane between brackets -->
-                <Rectangle Canvas.Left="{Binding MembraneX}"
-                           Canvas.Top="{Binding MembraneY}"
-                           Width="{Binding MembraneWidth}"
-                           Height="{Binding MembraneHeight}"
-                           Fill="#D0D0D0"/>
 
                 <!-- Saved point markers overlaid on the membrane -->
                 <ItemsControl ItemsSource="{Binding Markers}"
@@ -209,14 +236,24 @@
                            TextAlignment="Center"
                            Foreground="{DynamicResource PrimaryText}"
                            FontSize="16"
-                           Text="{Binding StretchPercentageDisplay}" />
+                           Text="{Binding StretchPercentageDisplay}">
+                    <!-- Counter rotation to display text correctly -->
+                    <TextBlock.RenderTransform>
+                        <RotateTransform Angle="{Binding IllustrationRotation}" />
+                    </TextBlock.RenderTransform>
+                </TextBlock>
                 <TextBlock Canvas.Left="{Binding LabelBlockLeftX}"
                            Canvas.Top="{Binding MillimetersLabelY}"
                            Width="{Binding LabelWidth}"
                            TextAlignment="Center"
                            Foreground="{DynamicResource PrimaryText}"
                            FontSize="16"
-                           Text="{Binding StretchMillimetersDisplay}" />
+                           Text="{Binding StretchMillimetersDisplay}">
+                    <!-- Counter rotation to display text correctly -->
+                    <TextBlock.RenderTransform>
+                        <RotateTransform Angle="{Binding IllustrationRotation}" />
+                    </TextBlock.RenderTransform>
+                </TextBlock>
 
             </Canvas>
         </Viewbox>
@@ -226,7 +263,7 @@
                     HorizontalAlignment="Center" Spacing="24"
                     Margin="0,12,0,0">
             <StackPanel Orientation="Horizontal" Spacing="6">
-                <TextBlock Text="Motor Y:" Foreground="{DynamicResource SecondaryText}" FontSize="13" />
+                <TextBlock Text="Y Motor:" Foreground="{DynamicResource SecondaryText}" FontSize="13" />
                 <TextBlock Text="{Binding MotorY}"
                            Foreground="{DynamicResource PrimaryText}"
                            FontSize="13"
@@ -235,8 +272,8 @@
                            />
             </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="6">
-                <TextBlock Text="Motor Left X:" Foreground="{DynamicResource SecondaryText}" FontSize="13" />
-                <TextBlock Text="{Binding MotorLeftX}"
+                <TextBlock Text="Left X Motor:" Foreground="{DynamicResource SecondaryText}" FontSize="13" />
+                <TextBlock Text="{Binding DisplayLeftX}"
                            Foreground="{DynamicResource PrimaryText}"
                            FontSize="13"
                            MinWidth="40"
@@ -244,8 +281,8 @@
                            />
             </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="6">
-                <TextBlock Text="Motor Right X:" Foreground="{DynamicResource SecondaryText}" FontSize="13" />
-                <TextBlock Text="{Binding MotorRightX}"
+                <TextBlock Text="Right X Motor:" Foreground="{DynamicResource SecondaryText}" FontSize="13" />
+                <TextBlock Text="{Binding DisplayRightX}"
                            Foreground="{DynamicResource PrimaryText}"
                            FontSize="13"
                            MinWidth="40"
