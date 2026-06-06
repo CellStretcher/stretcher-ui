@@ -86,6 +86,12 @@
                                                           OnContent=""
                                                           OffContent=""
                                                           IsChecked="{Binding ToggleValue}" />
+                                            <ComboBox Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
+                                                      Classes="DropDownInput"
+                                                      IsVisible="{Binding IsDropdown}"
+                                                      VerticalAlignment="Center"
+                                                      ItemsSource="{Binding Options}"
+                                                      SelectedItem="{Binding SelectedOption}" />
                                         </Grid>
                                     </StackPanel>
                                 </DataTemplate>

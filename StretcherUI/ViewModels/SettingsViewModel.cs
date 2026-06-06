@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using Avalonia.Input;
 using CommunityToolkit.Mvvm.Input;
+using Stretcher.Manager;
 using Stretcher.Models;
 using StretcherUI.Models;
 
@@ -224,7 +225,22 @@ public sealed class SettingsViewModel : ViewModelBase
                 "Firmware motion profile time base constant.",
                 () => ToInvariantFloat(_tmpStretcherConfig.FirmwareTimeBase),
                 value => TryApplyFloat(value, parsed => parsed > 0,
-                    parsed => _tmpStretcherConfig.FirmwareTimeBase = parsed))
+                    parsed => _tmpStretcherConfig.FirmwareTimeBase = parsed)),
+            MakeDangerDropdown(
+                "Operating Mode",
+                string.Join(Environment.NewLine, new List<string>
+                {
+                    "The operating mode determines how the application interacts",
+                    "with the stretcher device. If Normal mode is selected, the",
+                    "application will attempt to connect to the physical device.",
+                    "Debug mode allows using the application without a physical",
+                    "device, with all operations executed immediately. Mock mode",
+                    "is similar to Debug but simulates all operations as closely ",
+                    "as possible to the real behavior."
+                }),
+                [nameof(OperatingMode.Normal), nameof(OperatingMode.Debug), nameof(OperatingMode.Mock)],
+                () => _tmpConfig.OperatingMode.ToString(),
+                value => _tmpConfig.OperatingMode = Enum.Parse<OperatingMode>(value))
         ];
 
         Shortcuts =
@@ -445,6 +461,29 @@ public sealed class SettingsViewModel : ViewModelBase
             MarkDirty();
             return true;
         }, unit);
+        _resetActions.Add(() => item.Reset(getValue()));
+        return item;
+    }
+
+    /// <summary>
+    ///     Creates a dropdown settings item for the danger zone and registers a reset action for it.
+    ///     Any successful change also sets <see cref="_hasDangerUnsavedChanges"/> so that saving
+    ///     triggers the confirmation overlay.
+    /// </summary>
+    /// <param name="name">Display name shown in the settings list.</param>
+    /// <param name="description">Short description shown below the name.</param>
+    /// <param name="options">The selectable options shown in the dropdown.</param>
+    /// <param name="getValue">Returns the currently selected option from the working config copy.</param>
+    /// <param name="apply">Applies a newly selected option to the working config copy.</param>
+    private ConfigItemViewModel MakeDangerDropdown(string name, string description, IReadOnlyList<string> options,
+        Func<string> getValue, Action<string> apply)
+    {
+        var item = new ConfigItemViewModel(name, description, options, getValue(), v =>
+        {
+            apply(v);
+            _hasDangerUnsavedChanges = true;
+            MarkDirty();
+        });
         _resetActions.Add(() => item.Reset(getValue()));
         return item;
     }

@@ -42,6 +42,11 @@ public class Config
     public int DefaultSpeedMs { get; set; } = 1000;
     
     /// <summary>
+    ///     Operating mode used for development and testing.
+    /// </summary>
+    public OperatingMode OperatingMode { get; set; } = OperatingMode.Normal;
+
+    /// <summary>
     ///     Keybind used to move left.
     /// </summary>
     public Key KeybindMoveLeft { get; set; } = Key.A;
