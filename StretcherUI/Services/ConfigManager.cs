@@ -92,7 +92,7 @@ public class ConfigManager
             throw;
         }
 
-        Config = config;
+        Config = config.Clone();
         Log.Information("UI config successfully saved to {Path}.", _configFilePath);
     }
 
