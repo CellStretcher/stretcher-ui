@@ -38,6 +38,7 @@ public sealed class HomeViewModel : ViewModelBase
         Controls = new ControlsViewModel(appContext);
         SavedPoints = new SavedPointsViewModel(appContext, Controls);
         Visualizer = new VisualizerViewModel(appContext, SavedPoints);
+        Protocols = new ProtocolsViewModel(appContext);
 
         Setup.PropertyChanged += OnChildPropertyChanged;
         Controls.PropertyChanged += OnChildPropertyChanged;
@@ -79,6 +80,11 @@ public sealed class HomeViewModel : ViewModelBase
     ///     Child view model for the bottom-right saved points list.
     /// </summary>
     public SavedPointsViewModel SavedPoints { get; }
+
+    /// <summary>
+    ///     Child view model for the bottom-left protocols section.
+    /// </summary>
+    public ProtocolsViewModel Protocols { get; }
 
     /// <summary>
     ///     True when any overlay is visible. Used to apply the blur effect to main content.
