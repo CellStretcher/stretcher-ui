@@ -80,6 +80,7 @@ public partial class ProtocolGraphControl : UserControl
         }
 
         PlaceholderOverlay.IsVisible = false;
+        Chart.Opacity = 1;
 
         var primary = GetColor("PrimaryText", SKColors.White);
         var border = GetColor("Border", SKColors.Gray);
@@ -179,12 +180,16 @@ public partial class ProtocolGraphControl : UserControl
     ///     itself stays in the layout tree so it receives measure/arrange passes even while
     ///     hidden — flipping its <c>IsVisible</c> the first time data arrives leaves
     ///     LiveCharts without a valid render size and the graph fails to appear on the
-    ///     first selection. The opaque overlay is the visibility toggle instead.
+    ///     first selection. The chart is hidden via <c>Opacity</c> rather than relying on
+    ///     the opaque overlay alone: when an ancestor has a render <c>Effect</c> (e.g. the
+    ///     home tab's blur while an overlay is open), the chart's Skia canvas is composited
+    ///     without respecting sibling z-order and would bleed through the overlay.
     /// </summary>
     /// <param name="message">Text to display instead of the graph.</param>
     private void ShowPlaceholder(string message)
     {
         PlaceholderOverlay.IsVisible = true;
+        Chart.Opacity = 0;
         Placeholder.Text = message;
     }
 
