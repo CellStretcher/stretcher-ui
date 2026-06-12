@@ -30,7 +30,8 @@ public sealed class HomeViewModel : ViewModelBase
     ///     Initializes child view models, wires up the data-update event, and starts the polling timer.
     /// </summary>
     /// <param name="appContext">Shared context providing access to the stretcher and serial manager.</param>
-    public HomeViewModel(SharedContext appContext)
+    /// <param name="navigateToEditor">Callback that switches the app to the Editor tab.</param>
+    public HomeViewModel(SharedContext appContext, Action navigateToEditor)
     {
         AppContext = appContext;
         _keyBindingResolver = new KeyBindingResolver(appContext.ConfigManager);
@@ -38,11 +39,12 @@ public sealed class HomeViewModel : ViewModelBase
         Controls = new ControlsViewModel(appContext);
         SavedPoints = new SavedPointsViewModel(appContext, Controls);
         Visualizer = new VisualizerViewModel(appContext, SavedPoints);
-        Protocols = new ProtocolsViewModel(appContext);
+        Protocols = new ProtocolsViewModel(appContext, navigateToEditor);
 
         Setup.PropertyChanged += OnChildPropertyChanged;
         Controls.PropertyChanged += OnChildPropertyChanged;
         SavedPoints.PropertyChanged += OnChildPropertyChanged;
+        Protocols.PropertyChanged += OnChildPropertyChanged;
 
         appContext.Stretcher.DataUpdateHandler += Setup.UpdateStatus;
         appContext.Stretcher.DataUpdateHandler += Visualizer.UpdateStatus;
@@ -94,7 +96,8 @@ public sealed class HomeViewModel : ViewModelBase
         || Controls.IsHundredPercentConfirmVisible
         || SavedPoints.IsDeleteConfirmVisible
         || SavedPoints.IsMoveConfirmVisible
-        || SavedPoints.IsRenameOverlayVisible;
+        || SavedPoints.IsRenameOverlayVisible
+        || Protocols.IsSelectOverlayVisible;
 
     /// <summary>
     ///     Resolves a key to a logical action and triggers it. Used by the keyboard input source.
@@ -160,7 +163,8 @@ public sealed class HomeViewModel : ViewModelBase
                            or nameof(ControlsViewModel.IsHundredPercentConfirmVisible)
                            or nameof(SavedPointsViewModel.IsDeleteConfirmVisible)
                            or nameof(SavedPointsViewModel.IsMoveConfirmVisible)
-                           or nameof(SavedPointsViewModel.IsRenameOverlayVisible))
+                           or nameof(SavedPointsViewModel.IsRenameOverlayVisible)
+                           or nameof(ProtocolsViewModel.IsSelectOverlayVisible))
         {
             OnPropertyChanged(nameof(IsAnyOverlayVisible));
         }

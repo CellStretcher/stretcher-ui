@@ -87,6 +87,13 @@ public class ProtocolManager
     public List<Protocol> Protocols { get; } = [];
 
     /// <summary>
+    ///     Raised after a protocol has been persisted (saved, renamed, duplicated, imported) or
+    ///     deleted, i.e. whenever <see cref="Protocols" /> or the persisted state of one of its
+    ///     entries has changed.
+    /// </summary>
+    public event Action? ProtocolsChanged;
+
+    /// <summary>
     ///     Loads and deserializes a protocol from the given JSON file, validating it against
     ///     <see cref="ProtocolSchema" /> first, and adds it to <see cref="Protocols" /> if not already tracked.
     /// </summary>
@@ -195,6 +202,8 @@ public class ProtocolManager
             Protocols.Add(protocol);
 
         Log.Information("Protocol '{Name}' saved to {Path}.", protocol.Name, path);
+
+        ProtocolsChanged?.Invoke();
     }
 
     /// <summary>
@@ -241,6 +250,8 @@ public class ProtocolManager
         Protocols.Remove(protocol);
 
         Log.Information("Protocol '{Name}' deleted.", protocol.Name);
+
+        ProtocolsChanged?.Invoke();
     }
 
     /// <summary>

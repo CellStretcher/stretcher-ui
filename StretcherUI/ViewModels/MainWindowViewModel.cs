@@ -44,7 +44,7 @@ public class MainWindowViewModel : ViewModelBase
 
         _tabContents =
         [
-            new HomeViewModel(appContext),
+            new HomeViewModel(appContext, () => SelectTab(1)),
             new EditorViewModel(appContext),
             settingsViewModel
         ];
