@@ -28,9 +28,8 @@
             </Grid>
 
             <!-- Bottom-left: Protocols -->
-            <StackPanel Grid.Row="1" Grid.Column="0" Margin="24,16">
-                <TextBlock Classes="Header" Text="Protocols" />
-            </StackPanel>
+            <home:ProtocolsView Grid.Row="1" Grid.Column="0" Margin="24,16"
+                                DataContext="{Binding Protocols}" />
 
             <!-- Bottom-right: Saved Points -->
             <home:SavedPointsView Grid.Row="1" Grid.Column="2" Margin="24,16"
