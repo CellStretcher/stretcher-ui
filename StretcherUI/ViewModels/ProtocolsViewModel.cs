@@ -57,6 +57,8 @@ public sealed class ProtocolsViewModel : ViewModelBase
         OpenSelectOverlayCommand = new RelayCommand(OpenSelectOverlay);
         CancelSelectCommand = new RelayCommand(() => IsSelectOverlayVisible = false);
         GoToEditorCommand = new RelayCommand(GoToEditor);
+
+        appContext.ProtocolManager.ProtocolsChanged += OnProtocolsChanged;
     }
 
     /// <summary>
@@ -160,6 +162,27 @@ public sealed class ProtocolsViewModel : ViewModelBase
     {
         IsSelectOverlayVisible = false;
         _navigateToEditor();
+    }
+
+    /// <summary>
+    ///     Keeps <see cref="ActiveProtocol"/> in sync with persisted protocol changes made
+    ///     elsewhere (e.g. the editor). Clears the selection when the active protocol was
+    ///     deleted; otherwise refreshes the name binding and the preview graph, since
+    ///     <see cref="Protocol"/> instances are shared and do not raise change notifications.
+    /// </summary>
+    private void OnProtocolsChanged()
+    {
+        if (_activeProtocol is null)
+            return;
+
+        if (!_appContext.ProtocolManager.Protocols.Contains(_activeProtocol))
+        {
+            ActiveProtocol = null;
+            return;
+        }
+
+        OnPropertyChanged(nameof(ActiveProtocol));
+        RebuildPoints();
     }
 
     /// <summary>

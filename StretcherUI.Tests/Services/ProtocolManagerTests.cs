@@ -590,4 +590,75 @@ public class ProtocolManagerTests : IDisposable
         var nestedWait = Assert.IsType<WaitStep>(loop.Children[1]);
         Assert.Equal(200, nestedWait.Duration);
     }
+
+    /// <summary>
+    ///     Verifies that saving a new protocol raises <see cref="ProtocolManager.ProtocolsChanged" />
+    ///     exactly once.
+    /// </summary>
+    [Fact]
+    public void SaveProtocol_NewProtocol_RaisesProtocolsChangedOnce()
+    {
+        var manager = CreateManager();
+        var raised = 0;
+        manager.ProtocolsChanged += () => raised++;
+
+        manager.SaveProtocol(CreateProtocol("test"));
+
+        Assert.Equal(1, raised);
+    }
+
+    /// <summary>
+    ///     Verifies that renaming a protocol raises <see cref="ProtocolManager.ProtocolsChanged" />
+    ///     exactly once (via its internal save).
+    /// </summary>
+    [Fact]
+    public void RenameProtocol_ValidRename_RaisesProtocolsChangedOnce()
+    {
+        var manager = CreateManager();
+        var protocol = CreateProtocol("old-name");
+        manager.SaveProtocol(protocol);
+
+        var raised = 0;
+        manager.ProtocolsChanged += () => raised++;
+        manager.RenameProtocol(protocol, "new-name");
+
+        Assert.Equal(1, raised);
+    }
+
+    /// <summary>
+    ///     Verifies that deleting a protocol raises <see cref="ProtocolManager.ProtocolsChanged" />
+    ///     exactly once.
+    /// </summary>
+    [Fact]
+    public void DeleteProtocol_ExistingProtocol_RaisesProtocolsChangedOnce()
+    {
+        var manager = CreateManager();
+        var protocol = CreateProtocol("to-delete");
+        manager.SaveProtocol(protocol);
+
+        var raised = 0;
+        manager.ProtocolsChanged += () => raised++;
+        manager.DeleteProtocol(protocol);
+
+        Assert.Equal(1, raised);
+    }
+
+    /// <summary>
+    ///     Verifies that merely loading a protocol from disk does not raise
+    ///     <see cref="ProtocolManager.ProtocolsChanged" />.
+    /// </summary>
+    [Fact]
+    public void LoadProtocol_ValidFile_DoesNotRaiseProtocolsChanged()
+    {
+        WriteProtocolFile("loaded.json", SerializeProtocol(CreateProtocol("loaded")));
+        var filePath = Path.Combine(_testDir, "loaded.json");
+
+        var manager = CreateManager();
+        var raised = 0;
+        manager.ProtocolsChanged += () => raised++;
+
+        manager.LoadProtocol(filePath);
+
+        Assert.Equal(0, raised);
+    }
 }
