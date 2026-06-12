@@ -10,6 +10,8 @@ namespace StretcherUI.ViewModels;
 /// </summary>
 public class MainWindowViewModel : ViewModelBase
 {
+    private readonly SharedContext _appContext;
+    
     /// <summary>
     ///     Maps each tab index to its corresponding content view model.
     /// </summary>
@@ -40,6 +42,7 @@ public class MainWindowViewModel : ViewModelBase
     /// </summary>
     public MainWindowViewModel(SharedContext appContext)
     {
+        _appContext = appContext;
         var settingsViewModel = new SettingsViewModel(appContext);
 
         _tabContents =
@@ -70,6 +73,7 @@ public class MainWindowViewModel : ViewModelBase
 
         _activeTabIndex = 0;
         UpdateTabVisualStates();
+        _appContext.InputHandler.IsHomeTabSelected = () => IsHomeTabActive;
     }
 
     /// <summary>
@@ -167,7 +171,7 @@ public class MainWindowViewModel : ViewModelBase
     /// <param name="key">The key that was pressed.</param>
     /// <returns>True if the key was handled by a Home-tab shortcut; otherwise false.</returns>
     public bool TryHandleKey(Key key)
-        => IsHomeTabActive && _tabContents[0] is HomeViewModel home && home.TryHandleKey(key);
+        => IsHomeTabActive && _tabContents[0] is HomeViewModel && _appContext.InputHandler.TryHandleKey(key);
 
     /// <summary>
     ///     Selects a tab by index and updates the current content if the index is valid.

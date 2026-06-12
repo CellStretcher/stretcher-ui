@@ -68,16 +68,19 @@ public sealed class ControlsViewModel : ViewModelBase
         _isBalancedStretching = config.AlwaysStretchBalanced;
         _appContext.Stretcher.Rotation = config.DefaultRotation;
 
-        MoveLeftCommand = new RelayCommand(DoMoveLeft);
-        MoveRightCommand = new RelayCommand(DoMoveRight);
-        MoveForwardCommand = new RelayCommand(DoMoveForward);
-        MoveBackwardCommand = new RelayCommand(DoMoveBackward);
-        ControlsStretchCommand = new RelayCommand(ControlsStretch);
-        ControlsContractCommand = new RelayCommand(ControlsContract);
-        SetAsHundredPercentCommand = new RelayCommand(SetAsHundredPercent);
+        var handler = appContext.InputHandler;
+        
+        MoveLeftCommand = handler.RegisterCommand(InputAction.MoveLeft, DoMoveLeft);
+        MoveRightCommand = handler.RegisterCommand(InputAction.MoveRight, DoMoveRight);
+        MoveForwardCommand = handler.RegisterCommand(InputAction.MoveForward, DoMoveForward);
+        MoveBackwardCommand = handler.RegisterCommand(InputAction.MoveBackward, DoMoveBackward);
+        ControlsStretchCommand = handler.RegisterCommand(InputAction.Stretch, ControlsStretch);
+        ControlsContractCommand = handler.RegisterCommand(InputAction.Contract, ControlsContract);
+        SetAsHundredPercentCommand = handler.RegisterCommand(InputAction.SetOneHundred, SetAsHundredPercent);
+        handler.RegisterCommand(InputAction.Stop, () => _appContext.Stretcher.Stop());
         ConfirmSetHundredPercentCommand = new RelayCommand(ConfirmSetHundredPercent);
         CancelSetHundredPercentCommand = new RelayCommand(() => IsHundredPercentConfirmVisible = false);
-        GoToHundredPercentCommand = new RelayCommand(GoToHundredPercent);
+        GoToHundredPercentCommand = handler.RegisterCommand(InputAction.GoToOneHundred, GoToHundredPercent);
         SetStepSizeUnitCommand = new RelayCommand<string>(s => StepSizeUnit = Enum.Parse<DistanceUnit>(s!));
         SetSpeedUnitCommand = new RelayCommand<string>(s => SpeedUnit = Enum.Parse<TimeUnit>(s!));
     }
@@ -423,48 +426,55 @@ public sealed class ControlsViewModel : ViewModelBase
     ///     Returns the effective distance for control commands, using the membrane formula
     ///     when Auto Distance is enabled, otherwise the manual step size.
     /// </summary>
-    private Distance EffectiveDistance => IsAutoDistance
-        ? Distance.FromSteps((int)Math.Ceiling(400.0 / (100.0 / SpeedValue)))
-        : StepSizeDistance;
+    private Distance GetEffectiveDistance()
+    {
+        if (!IsAutoDistance)
+            return StepSizeDistance;
+        
+        var steps = (int)Math.Ceiling(400.0 / (100.0 / SpeedValue));
+        steps = steps < 2 ? 2 : steps;
+        return Distance.FromSteps(steps);
+
+    }
 
     /// <summary>
-    ///     Moves the stretcher to the left by <see cref="EffectiveDistance"/> at <see cref="EffectiveTime"/>.
+    ///     Moves the stretcher to the left by <see cref="GetEffectiveDistance"/> at <see cref="EffectiveTime"/>.
     /// </summary>
     private void DoMoveLeft()
     {
         if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
-        _appContext.Stretcher.MoveLeft(EffectiveDistance, EffectiveTime);
+        _appContext.Stretcher.MoveLeft(GetEffectiveDistance(), EffectiveTime);
     }
 
     /// <summary>
-    ///     Moves the stretcher to the right by <see cref="EffectiveDistance"/> at <see cref="EffectiveTime"/>.
+    ///     Moves the stretcher to the right by <see cref="GetEffectiveDistance"/> at <see cref="EffectiveTime"/>.
     /// </summary>
     private void DoMoveRight()
     {
         if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
-        _appContext.Stretcher.MoveRight(EffectiveDistance, EffectiveTime);
+        _appContext.Stretcher.MoveRight(GetEffectiveDistance(), EffectiveTime);
     }
 
     /// <summary>
-    ///     Moves the stretcher forward by <see cref="EffectiveDistance"/> at <see cref="EffectiveTime"/>.
+    ///     Moves the stretcher forward by <see cref="GetEffectiveDistance"/> at <see cref="EffectiveTime"/>.
     /// </summary>
     private void DoMoveForward()
     {
         if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
-        _appContext.Stretcher.MoveForward(EffectiveDistance, EffectiveTime);
+        _appContext.Stretcher.MoveForward(GetEffectiveDistance(), EffectiveTime);
     }
 
     /// <summary>
-    ///     Moves the stretcher backward by <see cref="EffectiveDistance"/> at <see cref="EffectiveTime"/>.
+    ///     Moves the stretcher backward by <see cref="GetEffectiveDistance"/> at <see cref="EffectiveTime"/>.
     /// </summary>
     private void DoMoveBackward()
     {
         if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
-        _appContext.Stretcher.MoveBackward(EffectiveDistance, EffectiveTime);
+        _appContext.Stretcher.MoveBackward(GetEffectiveDistance(), EffectiveTime);
     }
 
     /// <summary>
-    ///     Stretches the membrane using <see cref="EffectiveDistance"/> and <see cref="EffectiveTime"/>.
+    ///     Stretches the membrane using <see cref="GetEffectiveDistance"/> and <see cref="EffectiveTime"/>.
     ///     Uses balanced mode when <see cref="IsBalancedStretching"/> is enabled.
     /// </summary>
     private void ControlsStretch()
@@ -472,13 +482,13 @@ public sealed class ControlsViewModel : ViewModelBase
         if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
 
         if (IsBalancedStretching)
-            _appContext.Stretcher.StretchBalanced(EffectiveDistance, EffectiveTime);
+            _appContext.Stretcher.StretchBalanced(GetEffectiveDistance(), EffectiveTime);
         else
-            _appContext.Stretcher.Stretch(EffectiveDistance, EffectiveTime);
+            _appContext.Stretcher.Stretch(GetEffectiveDistance(), EffectiveTime);
     }
 
     /// <summary>
-    ///     Contracts the membrane using <see cref="EffectiveDistance"/> and <see cref="EffectiveTime"/>.
+    ///     Contracts the membrane using <see cref="GetEffectiveDistance"/> and <see cref="EffectiveTime"/>.
     ///     Uses balanced mode when <see cref="IsBalancedStretching"/> is enabled.
     /// </summary>
     private void ControlsContract()
@@ -486,9 +496,9 @@ public sealed class ControlsViewModel : ViewModelBase
         if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
 
         if (IsBalancedStretching)
-            _appContext.Stretcher.ContractBalanced(EffectiveDistance, EffectiveTime);
+            _appContext.Stretcher.ContractBalanced(GetEffectiveDistance(), EffectiveTime);
         else
-            _appContext.Stretcher.Contract(EffectiveDistance, EffectiveTime);
+            _appContext.Stretcher.Contract(GetEffectiveDistance(), EffectiveTime);
     }
 
     /// <summary>
