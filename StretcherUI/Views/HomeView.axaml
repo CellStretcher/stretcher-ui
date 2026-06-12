@@ -96,5 +96,7 @@
         </ui:ConfirmationOverlayView>
 
         <ui:EditOverlayView DataContext="{Binding SavedPoints.RenameOverlay}" />
+
+        <home:ProtocolSelectOverlayView DataContext="{Binding Protocols}" />
     </Grid>
 </UserControl>
