@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:StretcherUI.ViewModels"
+             xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
+             x:Class="StretcherUI.Views.Components.Home.ProtocolSelectOverlayView"
+             x:DataType="vm:ProtocolsViewModel">
+    <Border Classes="SettingsBindingOverlay"
+            IsVisible="{Binding IsSelectOverlayVisible}">
+        <Border Classes="RenameDialog"
+                HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel Spacing="14" Width="420">
+                <TextBlock Classes="Header" FontSize="22" Text="Select Protocol" />
+
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="To import a protocol from a file, you must use the editor tab."
+                               FontSize="12"
+                               Foreground="{DynamicResource SecondaryText}"
+                               Opacity="0.7"
+                               VerticalAlignment="Center" />
+                    <Button Classes="ProtocolRowAction"
+                            Padding="0"
+                            Command="{Binding GoToEditorCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="3">
+                            <TextBlock Text="Go to editor"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource SecondaryText}"
+                                       VerticalAlignment="Center" />
+                            <iconPacks:PackIconMaterial Kind="OpenInNew" Width="9" Height="9"
+                                                        VerticalAlignment="Center"
+                                                        Foreground="{DynamicResource SecondaryText}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <StackPanel Spacing="4"
+                            HorizontalAlignment="Center"
+                            Margin="0,12"
+                            IsVisible="{Binding !HasProtocols}">
+                    <TextBlock Text="No protocols loaded"
+                               FontSize="14"
+                               Foreground="{DynamicResource SecondaryText}"
+                               HorizontalAlignment="Center" />
+                </StackPanel>
+
+                <ScrollViewer MaxHeight="190"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              IsVisible="{Binding HasProtocols}">
+                    <ItemsControl ItemsSource="{Binding SelectableProtocols}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ProtocolSelectItemViewModel">
+                                <Border Classes="ProtocolListItem"
+                                        Classes.active="{Binding IsActive}"
+                                        Margin="0,6,0,0"
+                                        ToolTip.Tip="{Binding DescriptionOrPlaceholder}"
+                                        ToolTip.ShowDelay="200">
+                                    <Button Classes="ProtocolRowAction"
+                                            Command="{Binding SelectCommand}"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Left">
+                                        <TextBlock Text="{Binding Name}" FontSize="14" VerticalAlignment="Center" />
+                                    </Button>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                    <Button Content="Close"
+                            Classes="NavbarActionButton"
+                            Command="{Binding CancelSelectCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Border>
+</UserControl>
