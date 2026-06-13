@@ -1,9 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
+using Stretcher.Manager;
+using Stretcher.Models;
 using StretcherUI.Models;
 using StretcherUI.Models.Protocol;
+using StretcherUI.Services;
 
 namespace StretcherUI.ViewModels;
 
@@ -45,6 +49,36 @@ public sealed class ProtocolsViewModel : ViewModelBase
     private bool _hasProtocols;
 
     /// <summary>
+    ///     Backing field for <see cref="IsValidationResultVisible"/>.
+    /// </summary>
+    private bool _isValidationResultVisible;
+
+    /// <summary>
+    ///     Backing field for <see cref="ValidationResultTitle"/>.
+    /// </summary>
+    private string _validationResultTitle = string.Empty;
+
+    /// <summary>
+    ///     Backing field for <see cref="ValidationResultMessage"/>.
+    /// </summary>
+    private string _validationResultMessage = string.Empty;
+
+    /// <summary>
+    ///     Backing field for <see cref="ShowEditorLink"/>.
+    /// </summary>
+    private bool _showEditorLink;
+
+    /// <summary>
+    ///     Backing field for <see cref="IsValidationSuccess"/>.
+    /// </summary>
+    private bool _isValidationSuccess;
+
+    /// <summary>
+    ///     Backing field for <see cref="EstimatedExecutionTime"/>.
+    /// </summary>
+    private string _estimatedExecutionTime = string.Empty;
+
+    /// <summary>
     ///     Initializes the view model with the shared application context.
     /// </summary>
     /// <param name="appContext">Shared context providing access to the stretcher and its configuration.</param>
@@ -57,6 +91,10 @@ public sealed class ProtocolsViewModel : ViewModelBase
         OpenSelectOverlayCommand = new RelayCommand(OpenSelectOverlay);
         CancelSelectCommand = new RelayCommand(() => IsSelectOverlayVisible = false);
         GoToEditorCommand = new RelayCommand(GoToEditor);
+        PlayCommand = new RelayCommand(ValidateActiveProtocol);
+        DismissValidationResultCommand = new RelayCommand(() => IsValidationResultVisible = false);
+        GoToEditorFromValidationCommand = new RelayCommand(GoToEditorFromValidation);
+        StartCommand = new RelayCommand(StartProtocol);
 
         appContext.ProtocolManager.ProtocolsChanged += OnProtocolsChanged;
     }
@@ -100,6 +138,86 @@ public sealed class ProtocolsViewModel : ViewModelBase
     ///     where protocols can be created and imported.
     /// </summary>
     public RelayCommand GoToEditorCommand { get; }
+
+    /// <summary>
+    ///     Validates the active protocol against the stretcher's current position and settings
+    ///     and shows the result dialog.
+    /// </summary>
+    public RelayCommand PlayCommand { get; }
+
+    /// <summary>
+    ///     Dismisses the validation result dialog.
+    /// </summary>
+    public RelayCommand DismissValidationResultCommand { get; }
+
+    /// <summary>
+    ///     Closes the validation result dialog and switches to the Editor tab so the protocol can
+    ///     be adjusted.
+    /// </summary>
+    public RelayCommand GoToEditorFromValidationCommand { get; }
+
+    /// <summary>
+    ///     Starts the validated protocol on the device. Placeholder until device execution is wired up.
+    /// </summary>
+    public RelayCommand StartCommand { get; }
+
+    /// <summary>
+    ///     Whether the validation result dialog reports success. Drives the estimated-duration line
+    ///     and the start button.
+    /// </summary>
+    public bool IsValidationSuccess
+    {
+        get => _isValidationSuccess;
+        private set => SetProperty(ref _isValidationSuccess, value);
+    }
+
+    /// <summary>
+    ///     Human-readable estimated execution time of the active protocol, shown on a successful
+    ///     validation.
+    /// </summary>
+    public string EstimatedExecutionTime
+    {
+        get => _estimatedExecutionTime;
+        private set => SetProperty(ref _estimatedExecutionTime, value);
+    }
+
+    /// <summary>
+    ///     Whether the validation result dialog (success or error) is currently shown.
+    /// </summary>
+    public bool IsValidationResultVisible
+    {
+        get => _isValidationResultVisible;
+        private set => SetProperty(ref _isValidationResultVisible, value);
+    }
+
+    /// <summary>
+    ///     Headline of the validation result dialog.
+    /// </summary>
+    public string ValidationResultTitle
+    {
+        get => _validationResultTitle;
+        private set => SetProperty(ref _validationResultTitle, value);
+    }
+
+    /// <summary>
+    ///     Body text of the validation result dialog.
+    /// </summary>
+    public string ValidationResultMessage
+    {
+        get => _validationResultMessage;
+        private set => SetProperty(ref _validationResultMessage, value);
+    }
+
+    /// <summary>
+    ///     Whether the validation result dialog should offer the "Go to editor" link. Shown for
+    ///     results the editor can resolve (an invalid or empty protocol), hidden otherwise (e.g.
+    ///     a missing 100% reference, which is set from the controls section, or a success).
+    /// </summary>
+    public bool ShowEditorLink
+    {
+        get => _showEditorLink;
+        private set => SetProperty(ref _showEditorLink, value);
+    }
 
     /// <summary>
     ///     The protocol currently loaded for execution, or null when none is loaded.
@@ -184,6 +302,152 @@ public sealed class ProtocolsViewModel : ViewModelBase
         OnPropertyChanged(nameof(ActiveProtocol));
         RebuildPoints();
     }
+
+    /// <summary>
+    ///     Validates <see cref="ActiveProtocol"/> by running it on a throwaway stretcher backed by
+    ///     a <see cref="SimulationSerialManager"/>, seeded from the real device's current position
+    ///     and settings. Stops at the first invalid step and shows an error dialog naming the step
+    ///     and reason; shows a success dialog when every step is valid. The real device is never
+    ///     touched.
+    /// </summary>
+    private void ValidateActiveProtocol()
+    {
+        if (_activeProtocol is null || _activeProtocol.Steps.Count == 0)
+        {
+            ShowValidationResult("Validation failed", "Add at least one step before validating.",
+                showEditorLink: true);
+            return;
+        }
+
+        var realStretcher = _appContext.Stretcher;
+        if (realStretcher.StepsInHundredPercent <= 0)
+        {
+            ShowValidationResult(
+                "Validation failed",
+                "Set the 100% reference before validating a protocol.",
+                showEditorLink: false);
+            return;
+        }
+
+        var simSerialManager = new SimulationSerialManager();
+        var validationStretcher = new Stretcher.Stretcher(simSerialManager, _appContext.StretcherConfigManager);
+        simSerialManager.SetUpForValidation(validationStretcher, realStretcher.MotorPositions);
+        validationStretcher.SetHundredPercent(realStretcher.StepsInHundredPercent);
+        validationStretcher.Rotation = realStretcher.Rotation;
+
+        var result = ProtocolRunner.Run(validationStretcher, _activeProtocol, out var failedStep);
+
+        if (result is { Status: MovementResultStatus.Success, Errors.Count: 0 })
+        {
+            var totalMs = 0.0;
+            if (_points is { Count: > 0 })
+                totalMs = _points[^1].TimeMs;
+
+            EstimatedExecutionTime = $"Estimated duration: {FormatDuration(totalMs)}";
+            ShowValidationResult("Protocol is valid", "All steps can be executed from the current position.",
+                showEditorLink: false);
+            IsValidationSuccess = true;
+            return;
+        }
+
+        ShowValidationResult("Validation failed", BuildFailureMessage(failedStep, result), showEditorLink: true);
+    }
+
+    /// <summary>
+    ///     Closes the validation result dialog and navigates to the Editor tab.
+    /// </summary>
+    private void GoToEditorFromValidation()
+    {
+        IsValidationResultVisible = false;
+        _navigateToEditor();
+    }
+
+    /// <summary>
+    ///     Starts the validated protocol on the device. Placeholder: device execution is wired up
+    ///     in a later task; for now it just dismisses the dialog.
+    /// </summary>
+    private void StartProtocol()
+    {
+        // TODO: run the active protocol on the real stretcher via ProtocolRunner.
+        IsValidationResultVisible = false;
+    }
+
+    /// <summary>
+    ///     Populates and shows the validation result dialog.
+    /// </summary>
+    /// <param name="title">Dialog headline.</param>
+    /// <param name="message">Dialog body text.</param>
+    /// <param name="showEditorLink">Whether to offer the "Go to editor" link.</param>
+    private void ShowValidationResult(string title, string message, bool showEditorLink)
+    {
+        ValidationResultTitle = title;
+        ValidationResultMessage = message;
+        ShowEditorLink = showEditorLink;
+        IsValidationSuccess = false;
+        IsValidationResultVisible = true;
+    }
+
+    /// <summary>
+    ///     Formats a duration in milliseconds as a short, human-readable string (e.g. "12.3 s" or
+    ///     "2 min 5 s").
+    /// </summary>
+    /// <param name="milliseconds">The duration to format.</param>
+    /// <returns>The formatted duration.</returns>
+    private static string FormatDuration(double milliseconds)
+    {
+        var totalSeconds = milliseconds / 1000.0;
+        if (totalSeconds < 60)
+            return $"{totalSeconds.ToString("0.#", CultureInfo.InvariantCulture)} s";
+
+        var minutes = (int)(totalSeconds / 60);
+        var seconds = (int)Math.Round(totalSeconds - minutes * 60);
+        if (seconds == 60)
+        {
+            minutes++;
+            seconds = 0;
+        }
+
+        return $"{minutes} min {seconds} s";
+    }
+
+    /// <summary>
+    ///     Builds a human-readable failure message from the offending step and its movement result.
+    /// </summary>
+    /// <param name="failedStep">The step that failed validation, if known.</param>
+    /// <param name="result">The raw movement result carrying the validation errors.</param>
+    /// <returns>A sentence describing which step failed and why.</returns>
+    private static string BuildFailureMessage(ProtocolStep? failedStep, MovementResult result)
+    {
+        var reason = result.Errors.Count > 0
+            ? ValidationErrorText(result.Errors[0].Error)
+            : "the movement was rejected";
+
+        var detail = failedStep is StretchStep stretch
+            ? $"Stretch to {stretch.Amount.ToString("0.#", CultureInfo.InvariantCulture)}% {reason}."
+            : $"A step {reason}.";
+
+        return $"With the currently set 100%, the protocol is not executable. {detail}";
+    }
+
+    /// <summary>
+    ///     Maps a <see cref="ValidationError"/> to a readable clause for the failure message.
+    /// </summary>
+    /// <param name="error">The validation error reported by the stretcher.</param>
+    /// <returns>A clause that completes the sentence "Stretch to X% &lt;clause&gt;.".</returns>
+    private static string ValidationErrorText(ValidationError error) => error switch
+    {
+        ValidationError.MinPositionExceeded => "would contract beyond the minimum position",
+        ValidationError.MaxPositionExceeded => "would stretch beyond the maximum position",
+        ValidationError.MaxTimeExceeded => "would take longer than the device allows",
+        ValidationError.MinSpeedExceeded => "would exceed the minimum speed",
+        ValidationError.MaxSpeedExceeded => "would exceed the maximum speed",
+        ValidationError.MinDistanceExceeded => "would bring the arms too close together",
+        ValidationError.ForbiddenAsymmetricCompletion => "cannot complete both axes symmetrically",
+        ValidationError.PositionNotReachable => "is not reachable from the current position",
+        ValidationError.StretcherAlreadyInUse => "cannot run while the stretcher is busy",
+        ValidationError.NotConnectedOrNotInitialized => "cannot run while the stretcher is not initialized",
+        _ => "was rejected"
+    };
 
     /// <summary>
     ///     Rebuilds <see cref="Points"/> from <see cref="ActiveProtocol"/>. Sets <c>null</c>
