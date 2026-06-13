@@ -29,6 +29,7 @@ public class SharedContext
         Stretcher = new Stretcher.Stretcher(SerialManager, StretcherConfigManager);
         ProtocolManager = new ProtocolManager();
         InputHandler = new InputHandler(ConfigManager);
+        GamePadManager = new GamePadManager(InputHandler);
     }
 
     /// <summary>
@@ -60,4 +61,9 @@ public class SharedContext
     ///     Central registry for commands and handler for keyboard/gamepad inputs.
     /// </summary>
     public InputHandler InputHandler { get; }
+
+    /// <summary>
+    ///     Provides game-controller input via SDL3, polled on a background thread.
+    /// </summary>
+    public GamePadManager GamePadManager { get; }
 }

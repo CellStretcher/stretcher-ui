@@ -103,6 +103,23 @@ public sealed class InputHandler
     }
 
     /// <summary>
+    ///     Registers a command for <paramref name="action" /> that receives the raw payload, which may
+    ///     be <c>null</c>. Unlike <see cref="RegisterCommand{T}" />, the command runs for every payload —
+    ///     including <c>null</c> — so the handler can branch on it (e.g. a keyboard/button press passes
+    ///     <c>null</c> while an analog source passes a magnitude).
+    /// </summary>
+    /// <param name="action">The logical action the command handles.</param>
+    /// <param name="execute">The operation to run with the payload (possibly <c>null</c>).</param>
+    /// <param name="canExecute">Optional guard determining whether the command may run.</param>
+    /// <returns>The created command, also stored in the registry under <paramref name="action" />.</returns>
+    public IRelayCommand RegisterCommand(InputAction action, Action<object?> execute, Func<bool>? canExecute = null)
+    {
+        var command = new RelayCommand<object?>(execute, _ => canExecute?.Invoke() ?? true);
+        InputHandlers[action] = command;
+        return command;
+    }
+
+    /// <summary>
     ///     Resolves a key to its configured <see cref="InputAction" />.
     /// </summary>
     /// <param name="key">The key that was pressed.</param>

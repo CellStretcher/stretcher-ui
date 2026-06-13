@@ -78,6 +78,7 @@ public sealed class ControlsViewModel : ViewModelBase
         ControlsContractCommand = handler.RegisterCommand(InputAction.Contract, ControlsContract);
         SetAsHundredPercentCommand = handler.RegisterCommand(InputAction.SetOneHundred, SetAsHundredPercent);
         handler.RegisterCommand(InputAction.Stop, () => _appContext.Stretcher.Stop());
+        handler.RegisterCommand<(float, float)>(InputAction.Move, DoMove);
         ConfirmSetHundredPercentCommand = new RelayCommand(ConfirmSetHundredPercent);
         CancelSetHundredPercentCommand = new RelayCommand(() => IsHundredPercentConfirmVisible = false);
         GoToHundredPercentCommand = handler.RegisterCommand(InputAction.GoToOneHundred, GoToHundredPercent);
@@ -438,6 +439,60 @@ public sealed class ControlsViewModel : ViewModelBase
     }
 
     /// <summary>
+    ///     Moves the stretcher according to a stick vector.
+    /// </summary>
+    /// <param name="stick">The (x, y) stick deflection, each component normalized to [-1, 1].</param>
+    private void DoMove((float stickX, float stickY) stick)
+    {
+        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
+
+        var (stickX, stickY) = stick;
+
+        var magnitude = MathF.Sqrt(stickX * stickX + stickY * stickY);
+        var angle = MathF.Atan2(stickY, stickX);
+        var (steps, speed) = StepsFromMagnitude(magnitude, 2);
+
+        var xSteps = (int)Math.Round(steps * Math.Cos(angle));
+        var ySteps = (int)Math.Round(steps * Math.Sin(angle));
+
+        if (xSteps == 1) xSteps = 2;
+        if (ySteps == 1) ySteps = 2;
+
+        var time = Time.FromSpeedPercentage((float)speed);
+        _appContext.Stretcher.Move(Distance.FromSteps(xSteps), Distance.FromSteps(ySteps), time);
+    }
+
+    /// <summary>
+    ///     Maps a normalized stick magnitude in [0, 1] to a speed percentage.
+    /// </summary>
+    private static double SpeedFromMagnitude(double magnitude)
+    {
+        const float param = 1560f;
+        return (1 / param * Math.Pow(param, magnitude) - 1 / param + 1 / param * magnitude) * 100;
+    }
+
+    /// <summary>
+    ///     Maps a normalized analog magnitude in [0, 1] to the total step count and speed percentage.
+    /// </summary>
+    /// <param name="magnitude">The analog deflection in [0, 1].</param>
+    /// <param name="minSteps">Floor for the returned step count.</param>
+    private static (int steps, double speed) StepsFromMagnitude(float magnitude, int minSteps)
+    {
+        var speed = SpeedFromMagnitude(MathF.Min(magnitude, 1f));
+        var steps = (int)Math.Ceiling(400.0 / (100.0 / speed));
+        return (steps < minSteps ? minSteps : steps, speed);
+    }
+
+    /// <summary>
+    ///     Converts an analog magnitude in [0, 1] into the distance and time for a stretch/contract.
+    /// </summary>
+    private static (Distance distance, Time time) AnalogStretchParams(float magnitude)
+    {
+        var (steps, speed) = StepsFromMagnitude(magnitude, 4);
+        return (Distance.FromSteps(steps), Time.FromSpeedPercentage((float)speed));
+    }
+
+    /// <summary>
     ///     Moves the stretcher to the left by <see cref="GetEffectiveDistance"/> at <see cref="EffectiveTime"/>.
     /// </summary>
     private void DoMoveLeft()
@@ -474,31 +529,51 @@ public sealed class ControlsViewModel : ViewModelBase
     }
 
     /// <summary>
-    ///     Stretches the membrane using <see cref="GetEffectiveDistance"/> and <see cref="EffectiveTime"/>.
-    ///     Uses balanced mode when <see cref="IsBalancedStretching"/> is enabled.
+    ///     Stretches the membrane, using balanced mode when <see cref="IsBalancedStretching"/> is enabled.
+    ///     Without payload (keyboard/button) <see cref="GetEffectiveDistance"/> and
+    ///     <see cref="EffectiveTime"/> is used, with an analog magnitude (a trigger, passed as a <see cref="float"/>)
+    ///     distance and speed is derived from that.
     /// </summary>
-    private void ControlsStretch()
+    /// <param name="data">
+    ///     A <see cref="float"/> trigger magnitude in [0, 1], or <c>null</c> for fixed step/speed.
+    /// </param>
+    private void ControlsStretch(object? data)
     {
         if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
 
+        var (distance, time) = data is float magnitude
+            ? AnalogStretchParams(magnitude)
+            : (GetEffectiveDistance(), EffectiveTime);
+        
+        Console.WriteLine($"Stretch command: distance={distance}, time={time}");
+        
         if (IsBalancedStretching)
-            _appContext.Stretcher.StretchBalanced(GetEffectiveDistance(), EffectiveTime);
+            _appContext.Stretcher.StretchBalanced(distance, time);
         else
-            _appContext.Stretcher.Stretch(GetEffectiveDistance(), EffectiveTime);
+            _appContext.Stretcher.Stretch(distance, time);
     }
 
     /// <summary>
-    ///     Contracts the membrane using <see cref="GetEffectiveDistance"/> and <see cref="EffectiveTime"/>.
-    ///     Uses balanced mode when <see cref="IsBalancedStretching"/> is enabled.
+    ///     Contracts the membrane, using balanced mode when <see cref="IsBalancedStretching"/> is enabled.
+    ///     Without payload (keyboard/button) <see cref="GetEffectiveDistance"/> and
+    ///     <see cref="EffectiveTime"/> is used, with an analog magnitude (a trigger, passed as a <see cref="float"/>)
+    ///     distance and speed is derived from that.
     /// </summary>
-    private void ControlsContract()
+    /// <param name="data">
+    ///     A <see cref="float"/> trigger magnitude in [0, 1], or <c>null</c> for fixed step/speed.
+    /// </param>
+    private void ControlsContract(object? data)
     {
         if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
 
+        var (distance, time) = data is float magnitude
+            ? AnalogStretchParams(magnitude)
+            : (GetEffectiveDistance(), EffectiveTime);
+
         if (IsBalancedStretching)
-            _appContext.Stretcher.ContractBalanced(GetEffectiveDistance(), EffectiveTime);
+            _appContext.Stretcher.ContractBalanced(distance, time);
         else
-            _appContext.Stretcher.Contract(GetEffectiveDistance(), EffectiveTime);
+            _appContext.Stretcher.Contract(distance, time);
     }
 
     /// <summary>
