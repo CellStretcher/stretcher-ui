@@ -62,7 +62,7 @@ public sealed class GamePadManager : IDisposable
     ///     Per-button auto-repeat state for currently-held bound buttons: when the button went down and
     ///     when it last triggered, both as <see cref="Environment.TickCount64" /> timestamps.
     /// </summary>
-    private readonly Dictionary<SDL.GamepadButton, (long downAt, long lastFired)> _heldButtons = new();
+    private readonly Dictionary<SDL.GamepadButton, (long downAt, long lastFired)> _pressedButtons = new();
 
     /// <summary>
     ///     Minimum left-stick deflection (fraction of full range) before the corresponding action
@@ -196,7 +196,7 @@ public sealed class GamePadManager : IDisposable
     /// <summary>
     ///     Polls every bound button and reports edges and auto-repeat to the input handler. A button
     ///     fires once on press, then repeats after <see cref="ButtonRepeatDelayMs" /> every
-    ///     <see cref="ButtonRepeatIntervalMs" /> while held;
+    ///     <see cref="ButtonRepeatIntervalMs" /> while pressed.
     /// </summary>
     private void PollButtons()
     {
@@ -204,13 +204,13 @@ public sealed class GamePadManager : IDisposable
         foreach (var (button, action) in Bindings)
         {
             var pressed = SDL.GetGamepadButton(_gamepad, button);
-            var wasHeld = _heldButtons.TryGetValue(button, out var state);
+            var wasPressed = _pressedButtons.TryGetValue(button, out var state);
             
             // rising edge: fire and start the repeat clock
-            if (pressed && !wasHeld)
+            if (pressed && !wasPressed)
             {
                 Trigger(action, true);
-                _heldButtons[button] = (now, now);
+                _pressedButtons[button] = (now, now);
             }
             // still held: fire on the auto-repeat interval
             else if (pressed)
@@ -220,13 +220,13 @@ public sealed class GamePadManager : IDisposable
                     continue;
                 
                 Trigger(action, true);
-                _heldButtons[button] = (state.downAt, now);
+                _pressedButtons[button] = (state.downAt, now);
             }
             // falling edge: report release and remove held state
-            else if (wasHeld)
+            else if (wasPressed)
             {
                 Trigger(action, false);
-                _heldButtons.Remove(button);
+                _pressedButtons.Remove(button);
             }
         }
     }
@@ -293,9 +293,9 @@ public sealed class GamePadManager : IDisposable
 
         // Report a release for any button still held at disconnect so the
         // handler does not keep a fire-once action latched
-        foreach (var button in _heldButtons.Keys)
+        foreach (var button in _pressedButtons.Keys)
             Trigger(Bindings[button], false);
-        _heldButtons.Clear();
+        _pressedButtons.Clear();
 
         SDL.CloseGamepad(_gamepad);
         _gamepad = IntPtr.Zero;
