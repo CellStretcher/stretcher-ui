@@ -97,7 +97,8 @@ public sealed class HomeViewModel : ViewModelBase
         || SavedPoints.IsDeleteConfirmVisible
         || SavedPoints.IsMoveConfirmVisible
         || SavedPoints.IsRenameOverlayVisible
-        || Protocols.IsSelectOverlayVisible;
+        || Protocols.IsSelectOverlayVisible
+        || Protocols.IsValidationResultVisible;
 
     /// <summary>
     ///     Resolves a key to a logical action and triggers it. Used by the keyboard input source.
@@ -164,7 +165,8 @@ public sealed class HomeViewModel : ViewModelBase
                            or nameof(SavedPointsViewModel.IsDeleteConfirmVisible)
                            or nameof(SavedPointsViewModel.IsMoveConfirmVisible)
                            or nameof(SavedPointsViewModel.IsRenameOverlayVisible)
-                           or nameof(ProtocolsViewModel.IsSelectOverlayVisible))
+                           or nameof(ProtocolsViewModel.IsSelectOverlayVisible)
+                           or nameof(ProtocolsViewModel.IsValidationResultVisible))
         {
             OnPropertyChanged(nameof(IsAnyOverlayVisible));
         }

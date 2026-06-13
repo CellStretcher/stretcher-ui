@@ -29,6 +29,7 @@
                         Width="28" Height="28" Padding="0"
                         Cursor="Hand"
                         ToolTip.Tip="Run protocol"
+                        Command="{Binding PlayCommand}"
                         IsEnabled="{Binding ActiveProtocol, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <iconPacks:PackIconMaterial Kind="Play" Width="14" Height="14"
                                                 Foreground="#FFFFFF" />
