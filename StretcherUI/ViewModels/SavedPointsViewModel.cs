@@ -77,7 +77,7 @@ public sealed partial class SavedPointsViewModel : ViewModelBase
                 OnPropertyChanged(nameof(IsRenameOverlayVisible));
         };
 
-        AddCommand = new RelayCommand(AddPoint);
+        AddCommand = appContext.InputHandler.RegisterCommand(InputAction.CreatePoint, AddPoint);
         ConfirmDeleteCommand = new RelayCommand(ConfirmDelete);
         CancelDeleteCommand = new RelayCommand(CancelDelete);
         ConfirmMoveCommand = new RelayCommand(ConfirmMove);
@@ -110,7 +110,7 @@ public sealed partial class SavedPointsViewModel : ViewModelBase
     ///     Captures the stretcher's current position ratio as a new point with the default
     ///     "Point N" name (lowest unused positive integer) and appends it to <see cref="Points"/>.
     /// </summary>
-    public RelayCommand AddCommand { get; }
+    public IRelayCommand AddCommand { get; }
 
     /// <summary>
     ///     Confirms the pending deletion, removes the item from <see cref="Points"/>, and closes the overlay.
