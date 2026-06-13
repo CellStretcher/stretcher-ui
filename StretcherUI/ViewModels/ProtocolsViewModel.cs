@@ -433,7 +433,7 @@ public sealed class ProtocolsViewModel : ViewModelBase
     ///     Maps a <see cref="ValidationError"/> to a readable clause for the failure message.
     /// </summary>
     /// <param name="error">The validation error reported by the stretcher.</param>
-    /// <returns>A clause that completes the sentence "Stretch to X% &lt;clause&gt;."</returns>
+    /// <returns>A clause that completes the sentence "Stretch to X% &lt;clause&gt;.".</returns>
     private static string ValidationErrorText(ValidationError error) => error switch
     {
         ValidationError.MinPositionExceeded => "would contract beyond the minimum position",
