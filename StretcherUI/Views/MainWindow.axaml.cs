@@ -15,6 +15,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+
+        // On losing activation (e.g. alt-tab) a key-up may never arrive, so all latched
+        // inputs are cleared.
+        Deactivated += (_, _) => (DataContext as MainWindowViewModel)?.ReleaseAllInputs();
     }
 
     /// <summary>
@@ -32,7 +36,18 @@ public partial class MainWindow : Window
         // Prevent stealing keys while the user is typing in a text field.
         if (FocusManager?.GetFocusedElement() is TextBox) return;
 
-        if (DataContext is MainWindowViewModel viewModel && viewModel.TryHandleKey(e.Key))
+        if (DataContext is MainWindowViewModel viewModel && viewModel.TryHandleKey(e.Key, isPressed: true))
             e.Handled = true;
+    }
+
+    /// <summary>
+    ///     Routes key releases to the shortcut dispatch so held-state (fire-once debounce) is cleared.
+    /// </summary>
+    /// <param name="e">Keyboard event data.</param>
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        base.OnKeyUp(e);
+        if (DataContext is MainWindowViewModel viewModel)
+            viewModel.TryHandleKey(e.Key, isPressed: false);
     }
 }

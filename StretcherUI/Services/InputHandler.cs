@@ -48,6 +48,22 @@ public sealed class InputHandler
     private Dictionary<InputAction, IRelayCommand> InputHandlers { get; } = new();
 
     /// <summary>
+    ///     Logical actions that must fire only once per physical press.
+    /// </summary>
+    private static readonly HashSet<InputAction> FireOnceActions =
+    [
+        InputAction.CreatePoint,
+        InputAction.SetOneHundred,
+        InputAction.GoToOneHundred,
+        InputAction.Stop
+    ];
+
+    /// <summary>
+    ///     Fire-once actions currently held down.
+    /// </summary>
+    private readonly HashSet<InputAction> _heldActions = [];
+
+    /// <summary>
     ///     Registers a command for <paramref name="action" /> that takes a typed parameter.
     /// </summary>
     /// <typeparam name="T">The expected type of the command parameter.</typeparam>
@@ -112,28 +128,47 @@ public sealed class InputHandler
     }
 
     /// <summary>
-    ///     Resolves a key to a logical action and triggers it. Used by the keyboard input source.
+    ///     Resolves a key to a logical action and reports its press/release.
     /// </summary>
-    /// <param name="key">The key that was pressed.</param>
+    /// <param name="key">The key whose state changed.</param>
+    /// <param name="isPressed">True on key-down, false on key-up.</param>
     /// <returns>True if the key was bound to an action that ran; otherwise false.</returns>
-    public bool TryHandleKey(Key key)
+    public bool TryHandleKey(Key key, bool isPressed)
     {
         var action = Resolve(key);
-        return action is not null && TryTrigger(action.Value);
+        return action is not null && TryTrigger(action.Value, isPressed);
     }
 
     /// <summary>
-    ///     Looks up the command registered for a logical <see cref="InputAction" /> and executes it,
-    ///     passing <paramref name="data" /> through as the command parameter.
+    ///     Reports a press or release of a logical <see cref="InputAction" />. On a press, the command
+    ///     registered for the action is executed with <paramref name="data" /> as its parameter, unless
+    ///     the action is fire-once and already held, in which case the repeat is suppressed. A release
+    ///     runs no command.
     /// </summary>
-    /// <param name="action">The action to trigger.</param>
-    /// <param name="data">Optional payload forwarded to the command.</param>
+    /// <param name="action">The action whose state changed.</param>
+    /// <param name="isPressed">True for a press (may execute), false for a release (clears held-state only).</param>
+    /// <param name="data">Optional payload forwarded to the command on a press.</param>
     /// <returns>True if a command was found and executed; otherwise false.</returns>
-    public bool TryTrigger(InputAction action, object? data = null)
+    public bool TryTrigger(InputAction action, bool isPressed, object? data = null)
     {
+        // A release never runs a command; it only clears the fire-once held-state.
+        if (!isPressed)
+        {
+            _heldActions.Remove(action);
+            return false;
+        }
+
         if (!IsHomeTabSelected() || IsAnyHomeOverlayVisible())
         {
             Log.Verbose("Shortcut for {Action} not executed: Home tab is not active or an overlay is visible.", action);
+            return false;
+        }
+
+        // Fire-once actions fire once per press and stay latched until released.
+        var isFireOnce = FireOnceActions.Contains(action);
+        if (isFireOnce && _heldActions.Contains(action))
+        {
+            Log.Verbose("Shortcut {Action} suppressed: already held.", action);
             return false;
         }
 
@@ -149,7 +184,16 @@ public sealed class InputHandler
             return false;
         }
 
+        if (isFireOnce) 
+            _heldActions.Add(action);
+        
         command.Execute(data);
         return true;
     }
+
+    /// <summary>
+    ///     Clears all held-state, re-arming every fire-once action. Called when the window loses
+    ///     activation, where the matching key/button release may never arrive.
+    /// </summary>
+    public void ReleaseAll() => _heldActions.Clear();
 }

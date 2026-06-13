@@ -165,13 +165,21 @@ public class MainWindowViewModel : ViewModelBase
     public IRelayCommand RestoreSettingsCommand { get; }
 
     /// <summary>
-    ///     Routes a key press to the Home tab's shortcut dispatch, but only while the Home tab
-    ///     is active. Shortcuts are intentionally limited to the Home tab.
+    ///     Routes a key state change to the Home tab's shortcut dispatch.
     /// </summary>
-    /// <param name="key">The key that was pressed.</param>
-    /// <returns>True if the key was handled by a Home-tab shortcut; otherwise false.</returns>
-    public bool TryHandleKey(Key key)
-        => IsHomeTabActive && _tabContents[0] is HomeViewModel && _appContext.InputHandler.TryHandleKey(key);
+    /// <param name="key">The key whose state changed.</param>
+    /// <param name="isPressed">True on key-down, false on key-up.</param>
+    /// <returns>True if the key was handled by a shortcut; otherwise false.</returns>
+    public bool TryHandleKey(Key key, bool isPressed)
+    {
+        return _appContext.InputHandler.TryHandleKey(key, isPressed);
+    }
+
+    /// <summary>
+    ///     Clears all input held-state. Called when the window loses activation, where key/button
+    ///     releases may never arrive.
+    /// </summary>
+    public void ReleaseAllInputs() => _appContext.InputHandler.ReleaseAll();
 
     /// <summary>
     ///     Selects a tab by index and updates the current content if the index is valid.
