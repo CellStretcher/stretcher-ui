@@ -8,6 +8,11 @@ namespace StretcherUI.Models;
 public enum InputAction
 {
     /// <summary>
+    ///     Move the stretcher by given parameters.
+    /// </summary>
+    Move,
+    
+    /// <summary>
     ///     Move the stretcher to the left.
     /// </summary>
     MoveLeft,

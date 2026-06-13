@@ -6,11 +6,11 @@ using Xunit;
 namespace StretcherUI.Tests.Services;
 
 /// <summary>
-///     Tests for <see cref="KeyBindingResolver" />, covering default bindings,
+///     Tests for <see cref="InputHandler" />, covering default bindings,
 ///     unmapped keys, and live configuration updates. Each test runs against an
 ///     isolated temporary config directory.
 /// </summary>
-public class KeyBindingResolverTests : IDisposable
+public class InputHandlerTests : IDisposable
 {
     /// <summary>
     ///     Root of the temporary directory created for this test instance.
@@ -26,7 +26,7 @@ public class KeyBindingResolverTests : IDisposable
     ///     Creates an isolated temporary directory and a manager so tests do not
     ///     interfere with each other or the real application config.
     /// </summary>
-    public KeyBindingResolverTests()
+    public InputHandlerTests()
     {
         _testDir = Path.Combine(Path.GetTempPath(), "KeyBindingResolverTests_" + Guid.NewGuid());
         Directory.CreateDirectory(_testDir);
@@ -60,7 +60,7 @@ public class KeyBindingResolverTests : IDisposable
     [InlineData(Key.Z, InputAction.GoToOneHundred)]
     public void Resolve_DefaultBinding_ReturnsExpectedAction(Key key, InputAction expected)
     {
-        var resolver = new KeyBindingResolver(_configManager);
+        var resolver = new InputHandler(_configManager);
 
         Assert.Equal(expected, resolver.Resolve(key));
     }
@@ -71,7 +71,7 @@ public class KeyBindingResolverTests : IDisposable
     [Fact]
     public void Resolve_UnboundKey_ReturnsNull()
     {
-        var resolver = new KeyBindingResolver(_configManager);
+        var resolver = new InputHandler(_configManager);
 
         Assert.Null(resolver.Resolve(Key.F12));
     }
@@ -84,7 +84,7 @@ public class KeyBindingResolverTests : IDisposable
     [Fact]
     public void Resolve_AfterConfigSaved_ReflectsNewBinding()
     {
-        var resolver = new KeyBindingResolver(_configManager);
+        var resolver = new InputHandler(_configManager);
 
         Assert.Equal(InputAction.MoveLeft, resolver.Resolve(Key.A));
         Assert.Null(resolver.Resolve(Key.J));
