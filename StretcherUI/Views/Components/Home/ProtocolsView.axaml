@@ -29,9 +29,20 @@
                         Width="28" Height="28" Padding="0"
                         Cursor="Hand"
                         ToolTip.Tip="Run protocol"
+                        IsVisible="{Binding !IsRunning}"
                         Command="{Binding PlayCommand}"
                         IsEnabled="{Binding ActiveProtocol, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <iconPacks:PackIconMaterial Kind="Play" Width="14" Height="14"
+                                                Foreground="#FFFFFF" />
+                </Button>
+                <Button Grid.Column="1"
+                        Classes="NavbarActionButton DangerConfirm"
+                        Width="28" Height="28" Padding="0"
+                        Cursor="Hand"
+                        ToolTip.Tip="Stop protocol"
+                        IsVisible="{Binding IsRunning}"
+                        Command="{Binding StopCommand}">
+                    <iconPacks:PackIconMaterial Kind="Stop" Width="14" Height="14"
                                                 Foreground="#FFFFFF" />
                 </Button>
             </Grid>

@@ -128,6 +128,12 @@ public sealed class HomeViewModel : ViewModelBase
             return false;
         }
 
+        if (Protocols.IsRunning && action is not InputAction.Stop)
+        {
+            Log.Debug("Shortcut {Action} suppressed because a protocol is running.", action);
+            return false;
+        }
+
         var command = action switch
         {
             InputAction.MoveLeft => Controls.MoveLeftCommand,
@@ -139,7 +145,11 @@ public sealed class HomeViewModel : ViewModelBase
             InputAction.CreatePoint => SavedPoints.AddCommand,
             InputAction.SetOneHundred => Controls.SetAsHundredPercentCommand,
             InputAction.GoToOneHundred => Controls.GoToHundredPercentCommand,
-            InputAction.Stop => new RelayCommand(() => AppContext.Stretcher.Stop()),
+            InputAction.Stop => new RelayCommand(() =>
+            {
+                Protocols.RequestStop();
+                AppContext.Stretcher.Stop();
+            }),
             _ => null
         };
 

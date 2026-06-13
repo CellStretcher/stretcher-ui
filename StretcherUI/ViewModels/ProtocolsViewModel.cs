@@ -2,12 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Threading;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
+using Serilog;
 using Stretcher.Manager;
 using Stretcher.Models;
 using StretcherUI.Models;
 using StretcherUI.Models.Protocol;
 using StretcherUI.Services;
+using StretcherUI.Util;
 
 namespace StretcherUI.ViewModels;
 
@@ -79,6 +83,17 @@ public sealed class ProtocolsViewModel : ViewModelBase
     private string _estimatedExecutionTime = string.Empty;
 
     /// <summary>
+    ///     Backing field for <see cref="IsRunning"/>.
+    /// </summary>
+    private bool _isRunning;
+
+    /// <summary>
+    ///     Cancellation source for the protocol run currently in flight, or <c>null</c> when no
+    ///     protocol is running. Signalled by <see cref="RequestStop"/> to abort execution.
+    /// </summary>
+    private CancellationTokenSource? _runCts;
+
+    /// <summary>
     ///     Initializes the view model with the shared application context.
     /// </summary>
     /// <param name="appContext">Shared context providing access to the stretcher and its configuration.</param>
@@ -91,10 +106,11 @@ public sealed class ProtocolsViewModel : ViewModelBase
         OpenSelectOverlayCommand = new RelayCommand(OpenSelectOverlay);
         CancelSelectCommand = new RelayCommand(() => IsSelectOverlayVisible = false);
         GoToEditorCommand = new RelayCommand(GoToEditor);
-        PlayCommand = new RelayCommand(ValidateActiveProtocol);
+        PlayCommand = new RelayCommand(ValidateActiveProtocol, () => !IsRunning);
         DismissValidationResultCommand = new RelayCommand(() => IsValidationResultVisible = false);
         GoToEditorFromValidationCommand = new RelayCommand(GoToEditorFromValidation);
-        StartCommand = new RelayCommand(StartProtocol);
+        StartCommand = new AsyncRelayCommand(StartProtocolAsync, () => !IsRunning);
+        StopCommand = new RelayCommand(StopProtocol);
 
         appContext.ProtocolManager.ProtocolsChanged += OnProtocolsChanged;
     }
@@ -157,9 +173,33 @@ public sealed class ProtocolsViewModel : ViewModelBase
     public RelayCommand GoToEditorFromValidationCommand { get; }
 
     /// <summary>
-    ///     Starts the validated protocol on the device. Placeholder until device execution is wired up.
+    ///     Starts the validated protocol on the device. Disabled while a protocol is already running.
     /// </summary>
-    public RelayCommand StartCommand { get; }
+    public AsyncRelayCommand StartCommand { get; }
+
+    /// <summary>
+    ///     Aborts the protocol run currently in flight and halts the device. Bound to the Stop button
+    ///     shown in place of the run button while a protocol is executing.
+    /// </summary>
+    public RelayCommand StopCommand { get; }
+
+    /// <summary>
+    ///     Whether a protocol is currently executing on the device. Gates <see cref="StartCommand"/>
+    ///     and <see cref="PlayCommand"/> and is observed by the home view model to suppress conflicting
+    ///     shortcuts while a run is in flight.
+    /// </summary>
+    public bool IsRunning
+    {
+        get => _isRunning;
+        private set
+        {
+            if (SetProperty(ref _isRunning, value))
+            {
+                PlayCommand.NotifyCanExecuteChanged();
+                StartCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
 
     /// <summary>
     ///     Whether the validation result dialog reports success. Drives the estimated-duration line
@@ -363,13 +403,68 @@ public sealed class ProtocolsViewModel : ViewModelBase
     }
 
     /// <summary>
-    ///     Starts the validated protocol on the device. Placeholder: device execution is wired up
-    ///     in a later task; for now it just dismisses the dialog.
+    ///     Runs the validated active protocol on the real stretcher. Shows a toast when execution
+    ///     starts and another when it ends — success, an aborted run, or a rejected step. Re-entry
+    ///     is guarded by <see cref="IsRunning"/>; validation (which gates this command's caller) has
+    ///     already confirmed the protocol is executable from the current position.
     /// </summary>
-    private void StartProtocol()
+    private async Task StartProtocolAsync()
     {
-        // TODO: run the active protocol on the real stretcher via ProtocolRunner.
+        if (IsRunning || _activeProtocol is null)
+            return;
+
         IsValidationResultVisible = false;
+
+        var protocol = _activeProtocol;
+        var cts = new CancellationTokenSource();
+        _runCts = cts;
+        IsRunning = true;
+
+        Toast.Info($"Running protocol '{protocol.Name}'.");
+
+        try
+        {
+            var (result, failedStep) =
+                await Task.Run(() => ProtocolRunner.RunAsync(_appContext.Stretcher, protocol, cts.Token), cts.Token);
+
+            if (failedStep is null)
+                Toast.Success($"Protocol '{protocol.Name}' finished.");
+            else
+                Toast.Error(BuildFailureMessage(failedStep, result));
+        }
+        catch (OperationCanceledException)
+        {
+            Toast.Warning($"Protocol '{protocol.Name}' stopped.");
+        }
+        catch (Exception e)
+        {
+            Log.Error(e, "Protocol '{Name}' execution failed.", protocol.Name);
+            Toast.Error($"Protocol '{protocol.Name}' could not be run.");
+        }
+        finally
+        {
+            IsRunning = false;
+            _runCts = null;
+            cts.Dispose();
+        }
+    }
+
+    /// <summary>
+    ///     Requests cancellation of the protocol run currently in flight, if any.
+    /// </summary>
+    public void RequestStop()
+    {
+        _runCts?.Cancel();
+    }
+
+    /// <summary>
+    ///     Aborts the running protocol and halts the device. Cancels the step sequence so no further
+    ///     movements are issued, then stops any movement already in flight on the hardware.
+    /// </summary>
+    private void StopProtocol()
+    {
+        RequestStop();
+        _appContext.Stretcher.Stop();
     }
 
     /// <summary>
