@@ -83,6 +83,16 @@ public sealed class ProtocolsViewModel : ViewModelBase
     private string _estimatedExecutionTime = string.Empty;
 
     /// <summary>
+    ///     Backing field for <see cref="HasValidationWarning"/>.
+    /// </summary>
+    private bool _hasValidationWarning;
+
+    /// <summary>
+    ///     Backing field for <see cref="ValidationWarningMessage"/>.
+    /// </summary>
+    private string _validationWarningMessage = string.Empty;
+
+    /// <summary>
     ///     Backing field for <see cref="IsRunning"/>.
     /// </summary>
     private bool _isRunning;
@@ -103,7 +113,7 @@ public sealed class ProtocolsViewModel : ViewModelBase
         _appContext = appContext;
         _navigateToEditor = navigateToEditor;
 
-        OpenSelectOverlayCommand = new RelayCommand(OpenSelectOverlay);
+        OpenSelectOverlayCommand = new RelayCommand(OpenSelectOverlay, () => !IsRunning);
         CancelSelectCommand = new RelayCommand(() => IsSelectOverlayVisible = false);
         GoToEditorCommand = new RelayCommand(GoToEditor);
         PlayCommand = new RelayCommand(ValidateActiveProtocol, () => !IsRunning);
@@ -141,6 +151,7 @@ public sealed class ProtocolsViewModel : ViewModelBase
 
     /// <summary>
     ///     Opens the protocol selection dialog with a fresh snapshot of the loaded protocols.
+    ///     Disabled while a protocol is running.
     /// </summary>
     public RelayCommand OpenSelectOverlayCommand { get; }
 
@@ -197,6 +208,7 @@ public sealed class ProtocolsViewModel : ViewModelBase
             {
                 PlayCommand.NotifyCanExecuteChanged();
                 StartCommand.NotifyCanExecuteChanged();
+                OpenSelectOverlayCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -219,6 +231,25 @@ public sealed class ProtocolsViewModel : ViewModelBase
     {
         get => _estimatedExecutionTime;
         private set => SetProperty(ref _estimatedExecutionTime, value);
+    }
+
+    /// <summary>
+    ///     Whether the validation result dialog should show a cautionary note.
+    /// </summary>
+    public bool HasValidationWarning
+    {
+        get => _hasValidationWarning;
+        private set => SetProperty(ref _hasValidationWarning, value);
+    }
+
+    /// <summary>
+    ///     Cautionary note shown on a successful validation when the device is not at the 100% rest
+    ///     position. Visible only while <see cref="HasValidationWarning"/> is true.
+    /// </summary>
+    public string ValidationWarningMessage
+    {
+        get => _validationWarningMessage;
+        private set => SetProperty(ref _validationWarningMessage, value);
     }
 
     /// <summary>
@@ -387,6 +418,7 @@ public sealed class ProtocolsViewModel : ViewModelBase
             ShowValidationResult("Protocol is valid", "All steps can be executed from the current position.",
                 showEditorLink: false);
             IsValidationSuccess = true;
+            SetStartingPositionWarning(realStretcher);
             return;
         }
 
@@ -479,7 +511,26 @@ public sealed class ProtocolsViewModel : ViewModelBase
         ValidationResultMessage = message;
         ShowEditorLink = showEditorLink;
         IsValidationSuccess = false;
+        HasValidationWarning = false;
         IsValidationResultVisible = true;
+    }
+
+    /// <summary>
+    ///     Sets the cautionary note shown on a successful validation when the device is not at the
+    ///     set 100% position.
+    /// </summary>
+    /// <param name="realStretcher">The live device whose current position is checked.</param>
+    private void SetStartingPositionWarning(Stretcher.Stretcher realStretcher)
+    {
+        var currentPercent = realStretcher.GetCurrentStretchPercentage();
+        if (float.IsInfinity(currentPercent) || Math.Abs(currentPercent - 100.0) <= 0.1)
+            return;
+
+        ValidationWarningMessage =
+            $"The device is at {currentPercent.ToString("0.#", CultureInfo.InvariantCulture)}%, not the set 100% " +
+            "position. The protocol will start from here, not from 100%. To run it from the start, either go " +
+            "back to 100% or set the current position as the new 100%.";
+        HasValidationWarning = true;
     }
 
     /// <summary>

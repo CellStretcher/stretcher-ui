@@ -46,6 +46,24 @@
                            IsVisible="{Binding IsValidationSuccess}"
                            Text="{Binding EstimatedExecutionTime}" />
 
+                <Border IsVisible="{Binding HasValidationWarning}"
+                        Background="#22FF9215"
+                        BorderBrush="{DynamicResource Warning}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="12,8">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <iconPacks:PackIconMaterial Kind="Alert" Width="14" Height="14"
+                                                    VerticalAlignment="Center"
+                                                    Foreground="{DynamicResource Warning}" />
+                        <TextBlock FontSize="12"
+                                   TextWrapping="Wrap"
+                                   MaxWidth="330"
+                                   Foreground="{DynamicResource PrimaryText}"
+                                   Text="{Binding ValidationWarningMessage}" />
+                    </StackPanel>
+                </Border>
+
                 <StackPanel Orientation="Horizontal"
                             HorizontalAlignment="Center"
                             Spacing="12">
