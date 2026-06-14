@@ -259,15 +259,15 @@ public sealed class SettingsViewModel : ViewModelBase
                 () => _tmpConfig.KeybindContract, v => _tmpConfig.KeybindContract = v),
             MakeShortcut("Create Point", "Create a new point at the current position.",
                 () => _tmpConfig.KeybindCreatePoint, v => _tmpConfig.KeybindCreatePoint = v),
-            MakeShortcut("Pause/Resume", "Pause or resume the running protocol.",
+            MakeShortcut("Pause/Resume the active Protocol", "Pause or resume the running protocol.",
                 () => _tmpConfig.KeybindPauseResume, v => _tmpConfig.KeybindPauseResume = v),
-            MakeShortcut("Cancel Protocol", "Cancel the running protocol after the current step.",
+            MakeShortcut("Cancel the active Protocol", "Cancel the running protocol after the current step.",
                 () => _tmpConfig.KeybindCancelProtocol, v => _tmpConfig.KeybindCancelProtocol = v),
             MakeShortcut("Set 100%", "Set the current gap as 100%.",
                 () => _tmpConfig.KeybindSetOneHundred, v => _tmpConfig.KeybindSetOneHundred = v),
             MakeShortcut("Go to 100%", "Go to the set gap of 100%",
                 () => _tmpConfig.KeybindGoToOneHundred, v => _tmpConfig.KeybindGoToOneHundred = v),
-            MakeShortcut("Stop", "Stops the current action.",
+            MakeShortcut("Stop", "Stops the stretcher instantly. May requires a re-initialization afterwards.",
                 () => _tmpConfig.KeybindStop, v => _tmpConfig.KeybindStop = v),
         ];
 
