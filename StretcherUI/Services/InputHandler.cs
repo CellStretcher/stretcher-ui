@@ -41,7 +41,17 @@ public sealed class InputHandler
     ///     shortcuts are suppressed while it returns <c>true</c>. Defaults to no overlay.
     /// </summary>
     public Func<bool> IsAnyHomeOverlayVisible { get; set; } = () => false;
-    
+
+    /// <summary>
+    ///     Gate returning whether a protocol is currently executing. Set by the view layer; while it
+    ///     returns <c>true</c> every shortcut except <see cref="InputAction.Stop" />,
+    ///     <see cref="InputAction.CreatePoint" />, <see cref="InputAction.PauseResumeProtocol" /> and
+    ///     <see cref="InputAction.CancelProtocol" /> is suppressed, so a running protocol cannot be
+    ///     disturbed by other inputs while the user can still halt it, capture points, or
+    ///     pause/resume/cancel it. Defaults to never blocking.
+    /// </summary>
+    public Func<bool> IsProtocolRunning { get; set; } = () => false;
+
     /// <summary>
     ///     Maps each logical <see cref="InputAction" /> to the command registered to handle it.
     /// </summary>
@@ -53,6 +63,8 @@ public sealed class InputHandler
     private static readonly HashSet<InputAction> FireOnceActions =
     [
         InputAction.CreatePoint,
+        InputAction.PauseResumeProtocol,
+        InputAction.CancelProtocol,
         InputAction.SetOneHundred,
         InputAction.GoToOneHundred,
         InputAction.Stop
@@ -138,6 +150,8 @@ public sealed class InputHandler
         if (key == config.KeybindContract) return InputAction.Contract;
         if (key == config.KeybindStop) return InputAction.Stop;
         if (key == config.KeybindCreatePoint) return InputAction.CreatePoint;
+        if (key == config.KeybindPauseResume) return InputAction.PauseResumeProtocol;
+        if (key == config.KeybindCancelProtocol) return InputAction.CancelProtocol;
         if (key == config.KeybindSetOneHundred) return InputAction.SetOneHundred;
         if (key == config.KeybindGoToOneHundred) return InputAction.GoToOneHundred;
 
@@ -159,8 +173,11 @@ public sealed class InputHandler
     /// <summary>
     ///     Reports a press or release of a logical <see cref="InputAction" />. On a press, the command
     ///     registered for the action is executed with <paramref name="data" /> as its parameter, unless
-    ///     the action is fire-once and already held, in which case the repeat is suppressed. A release
-    ///     runs no command.
+    ///     the press is gated: it is dropped when the Home tab is inactive or an overlay is visible, and
+    ///     while a protocol is running every action except <see cref="InputAction.Stop" />,
+    ///     <see cref="InputAction.CreatePoint" />, <see cref="InputAction.PauseResumeProtocol" /> and
+    ///     <see cref="InputAction.CancelProtocol" /> is suppressed. A fire-once action already held is
+    ///     also suppressed. A release runs no command.
     /// </summary>
     /// <param name="action">The action whose state changed.</param>
     /// <param name="isPressed">True for a press (may execute), false for a release (clears held-state only).</param>
@@ -178,6 +195,14 @@ public sealed class InputHandler
         if (!IsHomeTabSelected() || IsAnyHomeOverlayVisible())
         {
             Log.Verbose("Shortcut for {Action} not executed: Home tab is not active or an overlay is visible.", action);
+            return false;
+        }
+    
+        if (action is not (InputAction.Stop or InputAction.CreatePoint or InputAction.PauseResumeProtocol
+                or InputAction.CancelProtocol)
+            && IsProtocolRunning())
+        {
+            Log.Verbose("Shortcut {Action} not executed: a protocol is running.", action);
             return false;
         }
 
