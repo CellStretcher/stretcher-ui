@@ -48,7 +48,7 @@ public static class ProtocolRunner
     /// </remarks>
     public static MovementResult Run(Stretcher.Stretcher stretcher, Protocol protocol, out ProtocolStep? failedStep)
     {
-        var (result, failed) = RunSteps(stretcher, protocol.Steps, live: false, CancellationToken.None, controller: null)
+        var (result, failed) = RunSteps(stretcher, protocol.Steps, live: false, controller: null, CancellationToken.None)
             .GetAwaiter().GetResult();
         failedStep = failed;
         return result;
@@ -74,7 +74,7 @@ public static class ProtocolRunner
         Protocol protocol,
         ProtocolRunController controller)
     {
-        return RunSteps(stretcher, protocol.Steps, live: true, controller.Token, controller);
+        return RunSteps(stretcher, protocol.Steps, live: true, controller, controller.Token);
     }
 
     /// <summary>
@@ -87,8 +87,8 @@ public static class ProtocolRunner
     /// <param name="stretcher">The stretcher to drive.</param>
     /// <param name="steps">Ordered steps to run.</param>
     /// <param name="live">Whether to wait for real hardware between steps and apply wait delays.</param>
-    /// <param name="cancellationToken">Token used to abort execution at step boundaries.</param>
     /// <param name="controller">Pause/resume coordinator for live runs, or <c>null</c> for validation.</param>
+    /// <param name="cancellationToken">Token used to abort execution at step boundaries.</param>
     /// <returns>The failing step's result and the step, or <see cref="MovementResult.Success"/> and <c>null</c>.</returns>
     /// <exception cref="NotSupportedException">Thrown when a <see cref="ProtocolStep"/> subtype is not recognized.</exception>
     /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is signalled.</exception>
@@ -96,8 +96,8 @@ public static class ProtocolRunner
         Stretcher.Stretcher stretcher,
         IReadOnlyList<ProtocolStep> steps,
         bool live,
-        CancellationToken cancellationToken,
-        ProtocolRunController? controller)
+        ProtocolRunController? controller,
+        CancellationToken cancellationToken)
     {
         foreach (var step in steps)
         {
@@ -124,7 +124,7 @@ public static class ProtocolRunner
                 case LoopStep l:
                     for (var i = 0; i < l.Iterations; i++)
                     {
-                        var (loopRes, failed) = await RunSteps(stretcher, l.Children, live, cancellationToken, controller);
+                        var (loopRes, failed) = await RunSteps(stretcher, l.Children, live, controller, cancellationToken);
                         if (failed is not null)
                             return (loopRes, failed);
                     }

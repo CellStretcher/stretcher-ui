@@ -53,7 +53,7 @@ public sealed class ProtocolRunController : IDisposable
     /// </summary>
     public void Pause()
     {
-        lock (_gate)
+        using (_gate.EnterScope())
         {
             if (IsPaused) return;
             IsPaused = true;
@@ -67,7 +67,7 @@ public sealed class ProtocolRunController : IDisposable
     /// </summary>
     public void Resume()
     {
-        lock (_gate)
+        using (_gate.EnterScope())
         {
             if (!IsPaused) return;
             IsPaused = false;
@@ -95,7 +95,7 @@ public sealed class ProtocolRunController : IDisposable
     public Task WaitWhilePausedAsync(CancellationToken cancellationToken)
     {
         Task gate;
-        lock (_gate)
+        using (_gate.EnterScope())
             gate = _resumeSource.Task;
 
         if (gate.IsCompleted)
