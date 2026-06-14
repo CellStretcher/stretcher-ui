@@ -56,6 +56,21 @@ using System;
         public IRelayCommand RotateCommand { get; }
 
         /// <summary>
+        ///     Backing field for <see cref="IsProtocolRunning"/>.
+        /// </summary>
+        private bool _isProtocolRunning;
+
+        /// <summary>
+        ///     Whether a protocol is currently executing. Set by the home view model so the rotation
+        ///     button can be disabled while a run is in flight without dimming the whole visualizer.
+        /// </summary>
+        public bool IsProtocolRunning
+        {
+            get => _isProtocolRunning;
+            set => SetProperty(ref _isProtocolRunning, value);
+        }
+
+        /// <summary>
         ///     Gets the fixed width of the visualizer canvas in pixels.
         /// </summary>
         public static double CanvasWidth => 656;

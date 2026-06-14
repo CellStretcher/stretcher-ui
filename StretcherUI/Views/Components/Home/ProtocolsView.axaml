@@ -11,7 +11,7 @@
     <DockPanel>
         <Grid ColumnDefinitions="Auto,*,Auto" DockPanel.Dock="Top">
             <TextBlock Classes="Header" Text="Protocols" />
-            <Button Grid.Column="2" Classes="NavbarActionButton"
+            <Button Grid.Column="2" Classes="NavbarActionButton SoftDisable"
                     Cursor="Hand"
                     Command="{Binding OpenSelectOverlayCommand}">
                 Select

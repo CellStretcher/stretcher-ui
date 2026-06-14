@@ -5,6 +5,12 @@
              xmlns:home="clr-namespace:StretcherUI.Views.Components.Home"
              x:Class="StretcherUI.Views.HomeView"
              x:DataType="vm:HomeViewModel">
+    <UserControl.Styles>
+        <Style Selector=":is(Control).run-dimmed">
+            <Setter Property="Opacity" Value="0.6" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+    </UserControl.Styles>
     <Grid>
         <Grid Classes="MainContent"
               Classes.overlay-active="{Binding IsAnyOverlayVisible}"
@@ -17,9 +23,10 @@
             <ContentControl Grid.Row="0" Grid.Column="0" Margin="24,16"
                             Content="{Binding Visualizer}" />
 
-            <!-- Top-right: Controls -->
+            <!-- Top-right: Controls; dimmed and non-interactive while a protocol runs -->
             <Grid Grid.Row="0" Grid.Column="2" Margin="24,16"
-                  RowDefinitions="Auto,*">
+                  RowDefinitions="Auto,*"
+                  Classes.run-dimmed="{Binding Protocols.IsRunning}">
                 <!-- Header -->
                 <TextBlock Grid.Row="0" Classes="Header" Text="Controls" />
 

@@ -18,10 +18,11 @@
                            Foreground="{DynamicResource SecondaryText}"
                            FontSize="13"
                            VerticalAlignment="Center" />
-                <Button Classes="NavbarActionButton"
+                <Button Classes="NavbarActionButton SoftDisable"
                         Width="24" Height="24" Padding="0"
                         Cursor="Hand"
                         ToolTip.Tip="Rotate by 180°"
+                        IsEnabled="{Binding !IsProtocolRunning}"
                         Command="{Binding RotateCommand}">
                     <iconPacks:PackIconMaterial Kind="RotateRight" Width="13" Height="13"
                                                 Foreground="{DynamicResource PrimaryText}" />

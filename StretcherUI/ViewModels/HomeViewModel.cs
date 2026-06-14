@@ -39,6 +39,17 @@ public sealed class HomeViewModel : ViewModelBase
         appContext.Stretcher.DataUpdateHandler += Setup.UpdateStatus;
         appContext.Stretcher.DataUpdateHandler += Visualizer.UpdateStatus;
         appContext.InputHandler.IsAnyHomeOverlayVisible = () => IsAnyOverlayVisible;
+        appContext.InputHandler.IsProtocolRunning = () => Protocols.IsRunning;
+        appContext.InputHandler.RegisterCommand(InputAction.Stop, appContext.Stretcher.Stop);
+
+        Protocols.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(ProtocolsViewModel.IsRunning))
+                return;
+
+            Visualizer.IsProtocolRunning = Protocols.IsRunning;
+            SavedPoints.IsProtocolRunning = Protocols.IsRunning;
+        };
 
         _pollTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         _pollTimer.Tick += (_, _) =>
