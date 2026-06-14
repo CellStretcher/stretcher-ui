@@ -48,7 +48,7 @@ public static class ProtocolRunner
     /// </remarks>
     public static MovementResult Run(Stretcher.Stretcher stretcher, Protocol protocol, out ProtocolStep? failedStep)
     {
-        var (result, failed) = RunSteps(stretcher, protocol.Steps, live: false, CancellationToken.None)
+        var (result, failed) = RunSteps(stretcher, protocol.Steps, live: false, CancellationToken.None, controller: null)
             .GetAwaiter().GetResult();
         failedStep = failed;
         return result;
@@ -57,22 +57,24 @@ public static class ProtocolRunner
     /// <summary>
     ///     Runs <paramref name="protocol"/> on a real <paramref name="stretcher"/>, awaiting each
     ///     movement's completion before issuing the next step and applying <see cref="WaitStep"/>
-    ///     delays. Stops at the first rejected <see cref="StretchStep"/>.
+    ///     delays. The <paramref name="controller"/> can pause the run between steps and request a
+    ///     graceful cancellation that takes effect once the active movement finishes. Stops at the
+    ///     first rejected <see cref="StretchStep"/>.
     /// </summary>
     /// <param name="stretcher">The real stretcher to drive.</param>
     /// <param name="protocol">The protocol whose steps are executed in order.</param>
-    /// <param name="cancellationToken">Token used to abort execution between or during steps.</param>
+    /// <param name="controller">Controls pause/resume and graceful cancellation of the run.</param>
     /// <returns>
     ///     A tuple of the failing step's <see cref="MovementResult"/> and that step, or
     ///     <see cref="MovementResult.Success"/> and <c>null</c> when every step passed.
     /// </returns>
-    /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is signalled.</exception>
+    /// <exception cref="OperationCanceledException">Thrown when the controller's token is signalled.</exception>
     public static Task<(MovementResult Result, ProtocolStep? FailedStep)> RunAsync(
         Stretcher.Stretcher stretcher,
         Protocol protocol,
-        CancellationToken cancellationToken)
+        ProtocolRunController controller)
     {
-        return RunSteps(stretcher, protocol.Steps, live: true, cancellationToken);
+        return RunSteps(stretcher, protocol.Steps, live: true, controller.Token, controller);
     }
 
     /// <summary>
@@ -85,7 +87,8 @@ public static class ProtocolRunner
     /// <param name="stretcher">The stretcher to drive.</param>
     /// <param name="steps">Ordered steps to run.</param>
     /// <param name="live">Whether to wait for real hardware between steps and apply wait delays.</param>
-    /// <param name="cancellationToken">Token used to abort execution between or during steps.</param>
+    /// <param name="cancellationToken">Token used to abort execution at step boundaries.</param>
+    /// <param name="controller">Pause/resume coordinator for live runs, or <c>null</c> for validation.</param>
     /// <returns>The failing step's result and the step, or <see cref="MovementResult.Success"/> and <c>null</c>.</returns>
     /// <exception cref="NotSupportedException">Thrown when a <see cref="ProtocolStep"/> subtype is not recognized.</exception>
     /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is signalled.</exception>
@@ -93,10 +96,13 @@ public static class ProtocolRunner
         Stretcher.Stretcher stretcher,
         IReadOnlyList<ProtocolStep> steps,
         bool live,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ProtocolRunController? controller)
     {
         foreach (var step in steps)
         {
+            if (controller is not null)
+                await controller.WaitWhilePausedAsync(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
 
             switch (step)
@@ -107,7 +113,7 @@ public static class ProtocolRunner
                         return (res, s);
 
                     if (live)
-                        await WaitForMoveCompletionAsync(stretcher, cancellationToken);
+                        await WaitForMoveCompletionAsync(stretcher);
                     break;
 
                 case WaitStep w:
@@ -118,7 +124,7 @@ public static class ProtocolRunner
                 case LoopStep l:
                     for (var i = 0; i < l.Iterations; i++)
                     {
-                        var (loopRes, failed) = await RunSteps(stretcher, l.Children, live, cancellationToken);
+                        var (loopRes, failed) = await RunSteps(stretcher, l.Children, live, cancellationToken, controller);
                         if (failed is not null)
                             return (loopRes, failed);
                     }
@@ -157,23 +163,19 @@ public static class ProtocolRunner
     ///     Waits for an issued movement to engage and then complete by polling the stretcher's
     ///     <see cref="OperationalState"/>. First waits — bounded by <see cref="MoveEngageTimeoutMs"/> —
     ///     for the device to enter <see cref="OperationalState.Moving"/>, then waits for it to leave
-    ///     that state.
+    ///     that state. The wait is uncancellable so the active movement always runs to completion.
     /// </summary>
     /// <param name="stretcher">The stretcher whose state is polled.</param>
-    /// <param name="cancellationToken">Token used to abort the wait.</param>
-    /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is signalled.</exception>
-    private static async Task WaitForMoveCompletionAsync(
-        Stretcher.Stretcher stretcher,
-        CancellationToken cancellationToken)
+    private static async Task WaitForMoveCompletionAsync(Stretcher.Stretcher stretcher)
     {
         var stopwatch = Stopwatch.StartNew();
         while (stretcher.State.OperationalState != OperationalState.Moving
                && stopwatch.ElapsedMilliseconds < MoveEngageTimeoutMs)
         {
-            await Task.Delay(PollIntervalMs, cancellationToken);
+            await Task.Delay(PollIntervalMs);
         }
 
         while (stretcher.State.OperationalState == OperationalState.Moving)
-            await Task.Delay(PollIntervalMs, cancellationToken);
+            await Task.Delay(PollIntervalMs);
     }
 }
