@@ -77,7 +77,6 @@ public sealed class ControlsViewModel : ViewModelBase
         ControlsStretchCommand = handler.RegisterCommand(InputAction.Stretch, ControlsStretch);
         ControlsContractCommand = handler.RegisterCommand(InputAction.Contract, ControlsContract);
         SetAsHundredPercentCommand = handler.RegisterCommand(InputAction.SetOneHundred, SetAsHundredPercent);
-        handler.RegisterCommand(InputAction.Stop, () => _appContext.Stretcher.Stop());
         handler.RegisterCommand<(float, float)>(InputAction.Move, DoMove);
         ConfirmSetHundredPercentCommand = new RelayCommand(ConfirmSetHundredPercent);
         CancelSetHundredPercentCommand = new RelayCommand(() => IsHundredPercentConfirmVisible = false);

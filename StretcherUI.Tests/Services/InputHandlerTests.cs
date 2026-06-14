@@ -56,6 +56,8 @@ public class InputHandlerTests : IDisposable
     [InlineData(Key.E, InputAction.Contract)]
     [InlineData(Key.Space, InputAction.Stop)]
     [InlineData(Key.U, InputAction.CreatePoint)]
+    [InlineData(Key.P, InputAction.PauseResumeProtocol)]
+    [InlineData(Key.C, InputAction.CancelProtocol)]
     [InlineData(Key.T, InputAction.SetOneHundred)]
     [InlineData(Key.Z, InputAction.GoToOneHundred)]
     public void Resolve_DefaultBinding_ReturnsExpectedAction(Key key, InputAction expected)

@@ -85,6 +85,22 @@ public sealed partial class SavedPointsViewModel : ViewModelBase
     }
 
     /// <summary>
+    ///     Backing field for <see cref="IsProtocolRunning"/>.
+    /// </summary>
+    private bool _isProtocolRunning;
+
+    /// <summary>
+    ///     Whether a protocol is currently executing. Set by the home view model so each row's
+    ///     "move to point" button can be disabled while a run is in flight, without disabling the
+    ///     rest of the section.
+    /// </summary>
+    public bool IsProtocolRunning
+    {
+        get => _isProtocolRunning;
+        set => SetProperty(ref _isProtocolRunning, value);
+    }
+
+    /// <summary>
     ///     Bindable collection of saved points displayed in the list.
     /// </summary>
     public ObservableCollection<SavedPointItemModel> Points { get; }

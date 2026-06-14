@@ -104,27 +104,29 @@
             <Border Grid.Column="1" Classes="VerticalDivider" />
 
             <Border Grid.Column="2" Padding="20 10">
-                <StackPanel>
-                    <TextBlock Classes="Header">Shortcuts</TextBlock>
-                    <ItemsControl ItemsSource="{Binding Shortcuts}" Margin="0,16,0,0">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ShortcutItemViewModel">
-                                <StackPanel Margin="0,0,0,16">
-                                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
-                                        <TextBlock Grid.Row="0" Grid.Column="0" Classes="ShortcutName"
-                                                   Text="{Binding Name}" />
-                                        <TextBlock Grid.Row="1" Grid.Column="0" Classes="ShortcutDescription"
-                                                   Text="{Binding Description}" />
-                                        <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
-                                                Classes="ShortcutKeyPicker"
-                                                Click="ShortcutBindButton_OnClick"
-                                                Content="{Binding KeyName}" />
-                                    </Grid>
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Classes="Header">Shortcuts</TextBlock>
+                        <ItemsControl ItemsSource="{Binding Shortcuts}" Margin="0,16,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ShortcutItemViewModel">
+                                    <StackPanel Margin="0,0,0,16">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+                                            <TextBlock Grid.Row="0" Grid.Column="0" Classes="ShortcutName"
+                                                       Text="{Binding Name}" />
+                                            <TextBlock Grid.Row="1" Grid.Column="0" Classes="ShortcutDescription"
+                                                       Text="{Binding Description}" />
+                                            <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
+                                                    Classes="ShortcutKeyPicker"
+                                                    Click="ShortcutBindButton_OnClick"
+                                                    Content="{Binding KeyName}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
             </Border>
         </Grid>
 

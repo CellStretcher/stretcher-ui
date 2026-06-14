@@ -87,6 +87,16 @@ public class Config
     public Key KeybindCreatePoint { get; set; } = Key.U;
 
     /// <summary>
+    ///     Keybind used to pause or resume the running protocol.
+    /// </summary>
+    public Key KeybindPauseResume { get; set; } = Key.P;
+
+    /// <summary>
+    ///     Keybind used to cancel the running protocol after the current step.
+    /// </summary>
+    public Key KeybindCancelProtocol { get; set; } = Key.C;
+
+    /// <summary>
     ///     Keybind used to set the current gap as 100%.
     /// </summary>
     public Key KeybindSetOneHundred { get; set; } = Key.T;

@@ -2,12 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Threading.Tasks;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
+using Serilog;
 using Stretcher.Manager;
 using Stretcher.Models;
 using StretcherUI.Models;
 using StretcherUI.Models.Protocol;
 using StretcherUI.Services;
+using StretcherUI.Util;
 
 namespace StretcherUI.ViewModels;
 
@@ -79,6 +83,37 @@ public sealed class ProtocolsViewModel : ViewModelBase
     private string _estimatedExecutionTime = string.Empty;
 
     /// <summary>
+    ///     Backing field for <see cref="HasValidationWarning"/>.
+    /// </summary>
+    private bool _hasValidationWarning;
+
+    /// <summary>
+    ///     Backing field for <see cref="ValidationWarningMessage"/>.
+    /// </summary>
+    private string _validationWarningMessage = string.Empty;
+
+    /// <summary>
+    ///     Backing field for <see cref="IsRunning"/>.
+    /// </summary>
+    private bool _isRunning;
+
+    /// <summary>
+    ///     Backing field for <see cref="IsPaused"/>.
+    /// </summary>
+    private bool _isPaused;
+
+    /// <summary>
+    ///     Backing field for <see cref="IsCancelling"/>.
+    /// </summary>
+    private bool _isCancelling;
+
+    /// <summary>
+    ///     Controller for the protocol run currently in flight, or <c>null</c> when no protocol is
+    ///     running. Drives pause/resume and the graceful cancellation signalled by <see cref="RequestStop"/>.
+    /// </summary>
+    private ProtocolRunController? _runController;
+
+    /// <summary>
     ///     Initializes the view model with the shared application context.
     /// </summary>
     /// <param name="appContext">Shared context providing access to the stretcher and its configuration.</param>
@@ -88,13 +123,17 @@ public sealed class ProtocolsViewModel : ViewModelBase
         _appContext = appContext;
         _navigateToEditor = navigateToEditor;
 
-        OpenSelectOverlayCommand = new RelayCommand(OpenSelectOverlay);
+        OpenSelectOverlayCommand = new RelayCommand(OpenSelectOverlay, () => !IsRunning);
         CancelSelectCommand = new RelayCommand(() => IsSelectOverlayVisible = false);
         GoToEditorCommand = new RelayCommand(GoToEditor);
-        PlayCommand = new RelayCommand(ValidateActiveProtocol);
+        PlayCommand = new RelayCommand(ValidateActiveProtocol, () => !IsRunning);
         DismissValidationResultCommand = new RelayCommand(() => IsValidationResultVisible = false);
         GoToEditorFromValidationCommand = new RelayCommand(GoToEditorFromValidation);
-        StartCommand = new RelayCommand(StartProtocol);
+        StartCommand = new AsyncRelayCommand(StartProtocolAsync, () => !IsRunning);
+        PauseResumeCommand = (RelayCommand)appContext.InputHandler.RegisterCommand(
+            InputAction.PauseResumeProtocol, TogglePause);
+        CancelCommand = (RelayCommand)appContext.InputHandler.RegisterCommand(
+            InputAction.CancelProtocol, CancelProtocol, () => !IsCancelling);
 
         appContext.ProtocolManager.ProtocolsChanged += OnProtocolsChanged;
     }
@@ -125,6 +164,7 @@ public sealed class ProtocolsViewModel : ViewModelBase
 
     /// <summary>
     ///     Opens the protocol selection dialog with a fresh snapshot of the loaded protocols.
+    ///     Disabled while a protocol is running.
     /// </summary>
     public RelayCommand OpenSelectOverlayCommand { get; }
 
@@ -157,9 +197,66 @@ public sealed class ProtocolsViewModel : ViewModelBase
     public RelayCommand GoToEditorFromValidationCommand { get; }
 
     /// <summary>
-    ///     Starts the validated protocol on the device. Placeholder until device execution is wired up.
+    ///     Starts the validated protocol on the device. Disabled while a protocol is already running.
     /// </summary>
-    public RelayCommand StartCommand { get; }
+    public AsyncRelayCommand StartCommand { get; }
+
+    /// <summary>
+    ///     Toggles the running protocol between paused and resumed. Pausing takes effect once the
+    ///     active step finishes. Bound to the pause/resume button shown while a protocol is executing.
+    /// </summary>
+    public RelayCommand PauseResumeCommand { get; }
+
+    /// <summary>
+    ///     Requests a graceful cancellation of the running protocol. The active movement finishes
+    ///     before execution stops; the device is never halted mid-movement. Bound to the cancel
+    ///     button shown while a protocol is executing.
+    /// </summary>
+    public RelayCommand CancelCommand { get; }
+
+    /// <summary>
+    ///     Whether a protocol is currently executing on the device. Gates <see cref="StartCommand"/>
+    ///     and <see cref="PlayCommand"/> and is observed by the home view model to suppress conflicting
+    ///     shortcuts while a run is in flight.
+    /// </summary>
+    public bool IsRunning
+    {
+        get => _isRunning;
+        private set
+        {
+            if (SetProperty(ref _isRunning, value))
+            {
+                PlayCommand.NotifyCanExecuteChanged();
+                StartCommand.NotifyCanExecuteChanged();
+                OpenSelectOverlayCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Whether the running protocol is currently paused. Drives the pause/resume button's icon
+    ///     so it shows a resume action while paused and a pause action while running.
+    /// </summary>
+    public bool IsPaused
+    {
+        get => _isPaused;
+        private set => SetProperty(ref _isPaused, value);
+    }
+
+    /// <summary>
+    ///     Whether a graceful cancellation has been requested but the run has not yet stopped. While
+    ///     true the pause/resume and cancel buttons are disabled and the cancel button shows a spinner,
+    ///     since the cancel only takes effect once the active step finishes.
+    /// </summary>
+    public bool IsCancelling
+    {
+        get => _isCancelling;
+        private set
+        {
+            if (SetProperty(ref _isCancelling, value))
+                CancelCommand.NotifyCanExecuteChanged();
+        }
+    }
 
     /// <summary>
     ///     Whether the validation result dialog reports success. Drives the estimated-duration line
@@ -179,6 +276,25 @@ public sealed class ProtocolsViewModel : ViewModelBase
     {
         get => _estimatedExecutionTime;
         private set => SetProperty(ref _estimatedExecutionTime, value);
+    }
+
+    /// <summary>
+    ///     Whether the validation result dialog should show a cautionary note.
+    /// </summary>
+    public bool HasValidationWarning
+    {
+        get => _hasValidationWarning;
+        private set => SetProperty(ref _hasValidationWarning, value);
+    }
+
+    /// <summary>
+    ///     Cautionary note shown on a successful validation when the device is not at the 100% rest
+    ///     position. Visible only while <see cref="HasValidationWarning"/> is true.
+    /// </summary>
+    public string ValidationWarningMessage
+    {
+        get => _validationWarningMessage;
+        private set => SetProperty(ref _validationWarningMessage, value);
     }
 
     /// <summary>
@@ -221,17 +337,23 @@ public sealed class ProtocolsViewModel : ViewModelBase
 
     /// <summary>
     ///     The protocol currently loaded for execution, or null when none is loaded.
-    ///     Setting it rebuilds <see cref="Points"/>.
+    ///     Setting it rebuilds <see cref="Points"/> and refreshes <see cref="ActiveProtocolName"/>.
     /// </summary>
     public Protocol? ActiveProtocol
     {
         get => _activeProtocol;
         set
         {
-            if (SetProperty(ref _activeProtocol, value))
-                RebuildPoints();
+            if (!SetProperty(ref _activeProtocol, value)) return;
+            OnPropertyChanged(nameof(ActiveProtocolName));
+            RebuildPoints();
         }
     }
+
+    /// <summary>
+    ///     Name of the active protocol, or <c>null</c> when none is loaded. 
+    /// </summary>
+    public string? ActiveProtocolName => _activeProtocol?.Name;
 
     /// <summary>
     ///     Timeline points rendered by the preview graph. <c>null</c> when no protocol is
@@ -300,6 +422,7 @@ public sealed class ProtocolsViewModel : ViewModelBase
         }
 
         OnPropertyChanged(nameof(ActiveProtocol));
+        OnPropertyChanged(nameof(ActiveProtocolName));
         RebuildPoints();
     }
 
@@ -331,9 +454,11 @@ public sealed class ProtocolsViewModel : ViewModelBase
 
         var simSerialManager = new SimulationSerialManager();
         var validationStretcher = new Stretcher.Stretcher(simSerialManager, _appContext.StretcherConfigManager);
-        simSerialManager.SetUpForValidation(validationStretcher, realStretcher.MotorPositions);
+        var config = _appContext.StretcherConfigManager.StretcherConfig with { AutoCorrectInvalidMovements = false };
+        simSerialManager.SetUpForValidation(validationStretcher, realStretcher.MotorPositions, config);
         validationStretcher.SetHundredPercent(realStretcher.StepsInHundredPercent);
         validationStretcher.Rotation = realStretcher.Rotation;
+        validationStretcher.State.IsMembraneMounted = realStretcher.State.IsMembraneMounted;
 
         var result = ProtocolRunner.Run(validationStretcher, _activeProtocol, out var failedStep);
 
@@ -347,6 +472,7 @@ public sealed class ProtocolsViewModel : ViewModelBase
             ShowValidationResult("Protocol is valid", "All steps can be executed from the current position.",
                 showEditorLink: false);
             IsValidationSuccess = true;
+            SetStartingPositionWarning(realStretcher);
             return;
         }
 
@@ -363,13 +489,108 @@ public sealed class ProtocolsViewModel : ViewModelBase
     }
 
     /// <summary>
-    ///     Starts the validated protocol on the device. Placeholder: device execution is wired up
-    ///     in a later task; for now it just dismisses the dialog.
+    ///     Runs the validated active protocol on the real stretcher. Shows a toast when execution
+    ///     starts and another when it ends - success, an aborted run, or a rejected step. Re-entry
+    ///     is guarded by <see cref="IsRunning"/>; validation (which gates this command's caller) has
+    ///     already confirmed the protocol is executable from the current position.
     /// </summary>
-    private void StartProtocol()
+    private async Task StartProtocolAsync()
     {
-        // TODO: run the active protocol on the real stretcher via ProtocolRunner.
+        if (IsRunning || _activeProtocol is null)
+            return;
+
         IsValidationResultVisible = false;
+
+        var protocol = _activeProtocol;
+        var controller = new ProtocolRunController();
+
+        controller.PauseStarted += () =>
+            Dispatcher.UIThread.Post(() => Toast.Info($"Protocol '{protocol.Name}' paused."));
+        _runController = controller;
+        IsRunning = true;
+        IsPaused = false;
+        IsCancelling = false;
+
+        Toast.Info($"Running protocol '{protocol.Name}'.");
+
+        try
+        {
+            var (result, failedStep) =
+                await Task.Run(() => ProtocolRunner.RunAsync(_appContext.Stretcher, protocol, controller), controller.Token);
+
+            if (failedStep is null)
+                Toast.Success($"Protocol '{protocol.Name}' finished.");
+            else
+                Toast.Error(BuildFailureMessage(failedStep, result));
+        }
+        catch (OperationCanceledException)
+        {
+            Toast.Warning($"Protocol '{protocol.Name}' cancelled.");
+        }
+        catch (Exception e)
+        {
+            Log.Error(e, "Protocol '{Name}' execution failed.", protocol.Name);
+            Toast.Error($"Protocol '{protocol.Name}' could not be run.");
+        }
+        finally
+        {
+            IsRunning = false;
+            IsPaused = false;
+            IsCancelling = false;
+            _runController = null;
+            controller.Dispose();
+        }
+    }
+
+    /// <summary>
+    ///     Requests a graceful cancellation of the protocol run currently in flight, if any. The
+    ///     active movement finishes before execution stops.
+    /// </summary>
+    private void RequestStop()
+    {
+        _runController?.Cancel();
+    }
+
+    /// <summary>
+    ///     Toggles the running protocol between paused and resumed, mirroring the controller's state
+    ///     into <see cref="IsPaused"/> and toasting the outcome.
+    /// </summary>
+    private void TogglePause()
+    {
+        var controller = _runController;
+        if (controller is null || IsCancelling)
+            return;
+
+        var name = _activeProtocol?.Name;
+        if (IsPaused)
+        {
+            controller.Resume();
+            Toast.Info($"Protocol '{name}' resumed.");
+        }
+        else
+        {
+            controller.Pause();
+            Toast.Info($"Pause queued - protocol '{name}' will pause after the current step.");
+        }
+
+        IsPaused = !IsPaused;
+    }
+
+    /// <summary>
+    ///     Requests a graceful cancellation of the running protocol, stopping it once the active
+    ///     movement finishes without halting the device mid-movement.
+    /// </summary>
+    private void CancelProtocol()
+    {
+        if (_runController is null || IsCancelling)
+            return;
+
+        var wasPaused = IsPaused;
+        IsCancelling = true;
+        RequestStop();
+
+        if (!wasPaused)
+            Toast.Info($"Stop queued - protocol '{_activeProtocol?.Name}' will stop after the current step.");
     }
 
     /// <summary>
@@ -384,7 +605,26 @@ public sealed class ProtocolsViewModel : ViewModelBase
         ValidationResultMessage = message;
         ShowEditorLink = showEditorLink;
         IsValidationSuccess = false;
+        HasValidationWarning = false;
         IsValidationResultVisible = true;
+    }
+
+    /// <summary>
+    ///     Sets the cautionary note shown on a successful validation when the device is not at the
+    ///     set 100% position.
+    /// </summary>
+    /// <param name="realStretcher">The live device whose current position is checked.</param>
+    private void SetStartingPositionWarning(Stretcher.Stretcher realStretcher)
+    {
+        var currentPercent = realStretcher.GetCurrentStretchPercentage();
+        if (float.IsInfinity(currentPercent) || Math.Abs(currentPercent - 100.0) <= 0.1)
+            return;
+
+        ValidationWarningMessage =
+            $"The device is at {currentPercent.ToString("0.#", CultureInfo.InvariantCulture)}%, not the set 100% " +
+            "position. The protocol will start from here, not from 100%. To run it from the start, either go " +
+            "back to 100% or set the current position as the new 100%.";
+        HasValidationWarning = true;
     }
 
     /// <summary>

@@ -53,6 +53,16 @@ public enum InputAction
     CreatePoint,
 
     /// <summary>
+    ///     Pause or resume the protocol currently running.
+    /// </summary>
+    PauseResumeProtocol,
+
+    /// <summary>
+    ///     Cancel the protocol currently running once the active step finishes.
+    /// </summary>
+    CancelProtocol,
+
+    /// <summary>
     ///     Set the current gap as the 100% reference.
     /// </summary>
     SetOneHundred,
