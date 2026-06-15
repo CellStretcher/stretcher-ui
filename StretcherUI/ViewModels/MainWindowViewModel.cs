@@ -1,6 +1,12 @@
+using System;
 using System.Collections.ObjectModel;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
+using Stretcher.Models;
 using StretcherUI.Models;
 
 namespace StretcherUI.ViewModels;
@@ -11,7 +17,18 @@ namespace StretcherUI.ViewModels;
 public class MainWindowViewModel : ViewModelBase
 {
     private readonly SharedContext _appContext;
-    
+
+    /// <summary>
+    ///     The home tab view model, retained with its concrete type so the navbar menu can drive
+    ///     the setup wizard it owns.
+    /// </summary>
+    private readonly HomeViewModel _homeViewModel;
+
+    /// <summary>
+    ///     Polls device state so the state-dependent menu commands refresh their executable state.
+    /// </summary>
+    private readonly DispatcherTimer _menuStateTimer;
+
     /// <summary>
     ///     Maps each tab index to its corresponding content view model.
     /// </summary>
@@ -38,16 +55,22 @@ public class MainWindowViewModel : ViewModelBase
     private bool _showSettingsActions;
 
     /// <summary>
+    ///     Backing field for <see cref="IsQuitConfirmationOpen"/>.
+    /// </summary>
+    private bool _isQuitConfirmationOpen;
+
+    /// <summary>
     ///     Initializes tab metadata and selects the initial tab.
     /// </summary>
     public MainWindowViewModel(SharedContext appContext)
     {
         _appContext = appContext;
         var settingsViewModel = new SettingsViewModel(appContext);
+        _homeViewModel = new HomeViewModel(appContext, () => SelectTab(1));
 
         _tabContents =
         [
-            new HomeViewModel(appContext, () => SelectTab(1)),
+            _homeViewModel,
             new EditorViewModel(appContext),
             settingsViewModel
         ];
@@ -69,11 +92,26 @@ public class MainWindowViewModel : ViewModelBase
         settingsViewModel.SaveCommand.CanExecuteChanged += (_, _) =>
             ((RelayCommand)SaveSettingsCommand).NotifyCanExecuteChanged();
 
+        ConnectNewDeviceCommand = new AsyncRelayCommand(ConnectNewDeviceAsync);
+        ReInitializeDeviceCommand = new RelayCommand(ReInitializeDevice, CanReInitializeDevice);
+        ReAlignDeviceCommand = new RelayCommand(ReAlignDevice, CanReAlignDevice);
+        QuitCommand = new RelayCommand(() => IsQuitConfirmationOpen = true);
+        ConfirmQuitCommand = new RelayCommand(Quit);
+        CancelQuitCommand = new RelayCommand(() => IsQuitConfirmationOpen = false);
+
         FooterViewModel = new FooterViewModel(appContext);
 
         _activeTabIndex = 0;
         UpdateTabVisualStates();
         _appContext.InputHandler.IsHomeTabSelected = () => IsHomeTabActive;
+
+        _menuStateTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        _menuStateTimer.Tick += (_, _) =>
+        {
+            ((RelayCommand)ReInitializeDeviceCommand).NotifyCanExecuteChanged();
+            ((RelayCommand)ReAlignDeviceCommand).NotifyCanExecuteChanged();
+        };
+        _menuStateTimer.Start();
     }
 
     /// <summary>
@@ -165,6 +203,46 @@ public class MainWindowViewModel : ViewModelBase
     public IRelayCommand RestoreSettingsCommand { get; }
 
     /// <summary>
+    ///     Disconnects the current device and reopens the setup wizard at the port-selection step.
+    /// </summary>
+    public IAsyncRelayCommand ConnectNewDeviceCommand { get; }
+
+    /// <summary>
+    ///     Reopens the setup wizard at the initialization warning step; enabled only when connected.
+    /// </summary>
+    public IRelayCommand ReInitializeDeviceCommand { get; }
+
+    /// <summary>
+    ///     Reopens the setup wizard at the align-ready step; enabled only when initialized.
+    /// </summary>
+    public IRelayCommand ReAlignDeviceCommand { get; }
+
+    /// <summary>
+    ///     Opens the quit confirmation overlay; the actual shutdown is deferred to
+    ///     <see cref="ConfirmQuitCommand"/>.
+    /// </summary>
+    public IRelayCommand QuitCommand { get; }
+
+    /// <summary>
+    ///     Shuts down the application after the user confirms the quit prompt.
+    /// </summary>
+    public IRelayCommand ConfirmQuitCommand { get; }
+
+    /// <summary>
+    ///     Dismisses the quit confirmation overlay without shutting down.
+    /// </summary>
+    public IRelayCommand CancelQuitCommand { get; }
+
+    /// <summary>
+    ///     Controls visibility of the quit confirmation overlay.
+    /// </summary>
+    public bool IsQuitConfirmationOpen
+    {
+        get => _isQuitConfirmationOpen;
+        private set => SetProperty(ref _isQuitConfirmationOpen, value);
+    }
+
+    /// <summary>
     ///     Routes a key state change to the Home tab's shortcut dispatch.
     /// </summary>
     /// <param name="key">The key whose state changed.</param>
@@ -180,6 +258,54 @@ public class MainWindowViewModel : ViewModelBase
     ///     releases may never arrive.
     /// </summary>
     public void ReleaseAllInputs() => _appContext.InputHandler.ReleaseAll();
+
+    /// <summary>
+    ///     Switches to the Home tab and reopens the setup wizard for connecting a new device.
+    /// </summary>
+    private async Task ConnectNewDeviceAsync()
+    {
+        SelectTab(0);
+        await _homeViewModel.Setup.StartConnectNewDeviceAsync();
+    }
+
+    /// <summary>
+    ///     Switches to the Home tab and reopens the setup wizard at the initialization warning step.
+    /// </summary>
+    private void ReInitializeDevice()
+    {
+        SelectTab(0);
+        _homeViewModel.Setup.StartReInitialize();
+    }
+
+    /// <summary>
+    ///     Returns whether re-initialization is allowed (device connected or further).
+    /// </summary>
+    private bool CanReInitializeDevice() =>
+        _appContext.Stretcher.State.OperationalState >= OperationalState.Connected;
+
+    /// <summary>
+    ///     Switches to the Home tab and reopens the setup wizard at the align-ready step.
+    /// </summary>
+    private void ReAlignDevice()
+    {
+        SelectTab(0);
+        _homeViewModel.Setup.StartReAlign();
+    }
+
+    /// <summary>
+    ///     Returns whether re-alignment is allowed (device initialized or further).
+    /// </summary>
+    private bool CanReAlignDevice() =>
+        _appContext.Stretcher.State.OperationalState >= OperationalState.Initialized;
+
+    /// <summary>
+    ///     Shuts down the application via the desktop lifetime.
+    /// </summary>
+    private static void Quit()
+    {
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            desktop.Shutdown();
+    }
 
     /// <summary>
     ///     Selects a tab by index and updates the current content if the index is valid.

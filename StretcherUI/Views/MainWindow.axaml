@@ -5,26 +5,46 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:components="clr-namespace:StretcherUI.Views.Components"
+        xmlns:ui="clr-namespace:StretcherUI.Views.Components.UI"
         mc:Ignorable="d" d:DesignWidth="1240" d:DesignHeight="824"
         Width="1240" Height="824"
         x:Class="StretcherUI.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="StretcherUI">
 
-    <Grid Background="{DynamicResource PrimaryBackground}" RowDefinitions="Auto,*,Auto">
-        <components:NavbarView Grid.Row="0"/>
-        <Panel Grid.Row="1">
-            <ContentControl Content="{Binding HomeTabViewModel}"
-                            IsHitTestVisible="{Binding IsHomeTabActive}"
-                            Opacity="{Binding HomeTabOpacity}"/>
-            <ContentControl Content="{Binding EditorTabViewModel}"
-                            IsHitTestVisible="{Binding IsEditorTabActive}"
-                            Opacity="{Binding EditorTabOpacity}"/>
-            <ContentControl Content="{Binding SettingsTabViewModel}"
-                            IsHitTestVisible="{Binding IsSettingsTabActive}"
-                            Opacity="{Binding SettingsTabOpacity}"/>
-        </Panel>
-        <components:FooterView Grid.Row="2" DataContext="{Binding FooterViewModel}"/>
-    </Grid>
+    <Panel>
+        <Grid Background="{DynamicResource PrimaryBackground}" RowDefinitions="Auto,*,Auto">
+            <components:NavbarView Grid.Row="0"/>
+            <Panel Grid.Row="1">
+                <ContentControl Content="{Binding HomeTabViewModel}"
+                                IsHitTestVisible="{Binding IsHomeTabActive}"
+                                Opacity="{Binding HomeTabOpacity}"/>
+                <ContentControl Content="{Binding EditorTabViewModel}"
+                                IsHitTestVisible="{Binding IsEditorTabActive}"
+                                Opacity="{Binding EditorTabOpacity}"/>
+                <ContentControl Content="{Binding SettingsTabViewModel}"
+                                IsHitTestVisible="{Binding IsSettingsTabActive}"
+                                Opacity="{Binding SettingsTabOpacity}"/>
+            </Panel>
+            <components:FooterView Grid.Row="2" DataContext="{Binding FooterViewModel}"/>
+        </Grid>
+
+        <Border Background="Black" IsVisible="{Binding IsQuitConfirmationOpen}" />
+
+        <ui:ConfirmationOverlayView IsOpen="{Binding IsQuitConfirmationOpen}"
+                                    Title="Quit StretcherUI?"
+                                    ConfirmText="Quit"
+                                    CancelText="Cancel"
+                                    IsDestructive="True"
+                                    ConfirmCommand="{Binding ConfirmQuitCommand}"
+                                    CancelCommand="{Binding CancelQuitCommand}">
+            <ui:ConfirmationOverlayView.Body>
+                <TextBlock Foreground="{DynamicResource SecondaryText}"
+                           HorizontalAlignment="Center"
+                           TextWrapping="Wrap"
+                           Text="The application will close." />
+            </ui:ConfirmationOverlayView.Body>
+        </ui:ConfirmationOverlayView>
+    </Panel>
 
 </Window>
