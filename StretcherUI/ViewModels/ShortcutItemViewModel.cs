@@ -1,34 +1,55 @@
 using System;
 using Avalonia.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace StretcherUI.ViewModels;
 
 /// <summary>
 ///     Represents a single configurable shortcut entry in the settings view.
 /// </summary>
-public sealed class ShortcutItemViewModel(string name, string description, Key key, Action<Key>? applyKey = null)
-    : ObservableObject
+public sealed class ShortcutItemViewModel : ObservableObject
 {
     /// <summary>
     ///     Applies changed shortcut keys to the backing configuration when available.
     /// </summary>
-    private readonly Action<Key>? _applyKey = applyKey;
+    private readonly Action<Key>? _applyKey;
 
     /// <summary>
     ///     Backing field for <see cref="Key"/>.
     /// </summary>
-    private Key _key = key;
+    private Key _key;
+
+    /// <summary>
+    ///     Initializes a new shortcut entry with its display metadata and current key binding.
+    /// </summary>
+    /// <param name="name">The display name of this shortcut.</param>
+    /// <param name="description">A human-readable description of what this shortcut does.</param>
+    /// <param name="key">The currently assigned key for this shortcut.</param>
+    /// <param name="applyKey">Optional delegate that applies key changes to the backing configuration.</param>
+    public ShortcutItemViewModel(string name, string description, Key key, Action<Key>? applyKey = null)
+    {
+        Name = name;
+        Description = description;
+        _key = key;
+        _applyKey = applyKey;
+        ClearCommand = new RelayCommand(() => Key = Key.None, () => HasKey);
+    }
 
     /// <summary>
     ///     The display name of this shortcut.
     /// </summary>
-    public string Name { get; } = name;
+    public string Name { get; }
 
     /// <summary>
     ///     A human-readable description of what this shortcut does.
     /// </summary>
-    public string Description { get; } = description;
+    public string Description { get; }
+
+    /// <summary>
+    ///     Clears the assigned key, leaving the shortcut unbound. Disabled when no key is assigned.
+    /// </summary>
+    public IRelayCommand ClearCommand { get; }
 
     /// <summary>
     ///     The currently assigned key for this shortcut.
@@ -43,8 +64,15 @@ public sealed class ShortcutItemViewModel(string name, string description, Key k
 
             _applyKey?.Invoke(value);
             OnPropertyChanged(nameof(KeyName));
+            OnPropertyChanged(nameof(HasKey));
+            ClearCommand.NotifyCanExecuteChanged();
         }
     }
+
+    /// <summary>
+    ///     Indicates whether a key is currently assigned to this shortcut.
+    /// </summary>
+    public bool HasKey => _key != Key.None;
 
     /// <summary>
     ///     String representation of the assigned key, used for two-way TextBox binding.
@@ -52,7 +80,7 @@ public sealed class ShortcutItemViewModel(string name, string description, Key k
     /// </summary>
     public string KeyName
     {
-        get => _key.ToString();
+        get => HasKey ? _key.ToString() : string.Empty;
         set
         {
             if (Enum.TryParse<Key>(value, true, out var parsed))
@@ -83,5 +111,7 @@ public sealed class ShortcutItemViewModel(string name, string description, Key k
         _key = key;
         OnPropertyChanged(nameof(Key));
         OnPropertyChanged(nameof(KeyName));
+        OnPropertyChanged(nameof(HasKey));
+        ClearCommand.NotifyCanExecuteChanged();
     }
 }
