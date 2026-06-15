@@ -66,12 +66,18 @@ public class MainWindowViewModel : ViewModelBase
     {
         _appContext = appContext;
         var settingsViewModel = new SettingsViewModel(appContext);
-        _homeViewModel = new HomeViewModel(appContext, () => SelectTab(1));
+        var editorViewModel = new EditorViewModel(appContext);
+        _homeViewModel = new HomeViewModel(appContext, protocol =>
+        {
+            if (protocol != null)
+                editorViewModel.RequestActivate(protocol);
+            SelectTab(1);
+        });
 
         _tabContents =
         [
             _homeViewModel,
-            new EditorViewModel(appContext),
+            editorViewModel,
             settingsViewModel
         ];
 

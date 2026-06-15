@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel;
 using Avalonia.Threading;
 using StretcherUI.Models;
+using StretcherUI.Models.Protocol;
 
 namespace StretcherUI.ViewModels;
 
@@ -21,8 +22,10 @@ public sealed class HomeViewModel : ViewModelBase
     ///     Initializes child view models, wires up the data-update event, and starts the polling timer.
     /// </summary>
     /// <param name="appContext">Shared context providing access to the stretcher and serial manager.</param>
-    /// <param name="navigateToEditor">Callback that switches the app to the Editor tab.</param>
-    public HomeViewModel(SharedContext appContext, Action navigateToEditor)
+    /// <param name="navigateToEditor">
+    ///     Callback that switches the app to the Editor tab, optionally loading the given protocol.
+    /// </param>
+    public HomeViewModel(SharedContext appContext, Action<Protocol?> navigateToEditor)
     {
         AppContext = appContext;
         Setup = new SetupViewModel(appContext);

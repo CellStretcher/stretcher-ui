@@ -28,9 +28,10 @@ public sealed class ProtocolsViewModel : ViewModelBase
     private readonly SharedContext _appContext;
 
     /// <summary>
-    ///     Callback supplied by the main window that switches the app to the Editor tab.
+    ///     Callback supplied by the main window that switches the app to the Editor tab,
+    ///     optionally loading the given protocol for editing.
     /// </summary>
-    private readonly Action _navigateToEditor;
+    private readonly Action<Protocol?> _navigateToEditor;
 
     /// <summary>
     ///     Backing field for <see cref="ActiveProtocol"/>.
@@ -117,8 +118,10 @@ public sealed class ProtocolsViewModel : ViewModelBase
     ///     Initializes the view model with the shared application context.
     /// </summary>
     /// <param name="appContext">Shared context providing access to the stretcher and its configuration.</param>
-    /// <param name="navigateToEditor">Callback that switches the app to the Editor tab.</param>
-    public ProtocolsViewModel(SharedContext appContext, Action navigateToEditor)
+    /// <param name="navigateToEditor">
+    ///     Callback that switches the app to the Editor tab, optionally loading the given protocol.
+    /// </param>
+    public ProtocolsViewModel(SharedContext appContext, Action<Protocol?> navigateToEditor)
     {
         _appContext = appContext;
         _navigateToEditor = navigateToEditor;
@@ -401,7 +404,7 @@ public sealed class ProtocolsViewModel : ViewModelBase
     private void GoToEditor()
     {
         IsSelectOverlayVisible = false;
-        _navigateToEditor();
+        _navigateToEditor(null);
     }
 
     /// <summary>
@@ -480,12 +483,13 @@ public sealed class ProtocolsViewModel : ViewModelBase
     }
 
     /// <summary>
-    ///     Closes the validation result dialog and navigates to the Editor tab.
+    ///     Closes the validation result dialog and navigates to the Editor tab, loading the
+    ///     validated protocol so it opens for editing automatically.
     /// </summary>
     private void GoToEditorFromValidation()
     {
         IsValidationResultVisible = false;
-        _navigateToEditor();
+        _navigateToEditor(_activeProtocol);
     }
 
     /// <summary>
