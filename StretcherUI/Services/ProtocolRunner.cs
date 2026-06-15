@@ -15,9 +15,18 @@ namespace StretcherUI.Services;
 public static class ProtocolRunner
 {
     /// <summary>
+    ///     Mutable counter threaded through the recursive walk so step boundaries are numbered
+    ///     consistently across loop iterations, matching the flattened timeline's point indices.
+    /// </summary>
+    private sealed class BoundaryCounter
+    {
+        public int Value;
+    }
+
+    /// <summary>
     ///     Poll interval, in milliseconds, used while waiting for a real movement to start and finish.
     /// </summary>
-    private const int PollIntervalMs = 50;
+    private const int PollIntervalMs = 10;
 
     /// <summary>
     ///     Maximum time, in milliseconds, to wait for an issued movement to enter the
@@ -48,7 +57,9 @@ public static class ProtocolRunner
     /// </remarks>
     public static MovementResult Run(Stretcher.Stretcher stretcher, Protocol protocol, out ProtocolStep? failedStep)
     {
-        var (result, failed) = RunSteps(stretcher, protocol.Steps, live: false, controller: null, CancellationToken.None)
+        var (result, failed) = RunSteps(
+                stretcher, protocol.Steps, live: false, controller: null, progress: null,
+                new BoundaryCounter(), CancellationToken.None)
             .GetAwaiter().GetResult();
         failedStep = failed;
         return result;
@@ -64,6 +75,12 @@ public static class ProtocolRunner
     /// <param name="stretcher">The real stretcher to drive.</param>
     /// <param name="protocol">The protocol whose steps are executed in order.</param>
     /// <param name="controller">Controls pause/resume and graceful cancellation of the run.</param>
+    /// <param name="progress">
+    ///     Optional sink notified as execution enters each step, reporting the timeline segment in
+    ///     flight so the UI can drive a progress indicator. Reports are raised on the runner thread;
+    ///     supply a <see cref="System.Threading.Tasks.Task"/>-marshalling <see cref="IProgress{T}"/>
+    ///     (e.g. <see cref="Progress{T}"/>) to receive them on the UI thread.
+    /// </param>
     /// <returns>
     ///     A tuple of the failing step's <see cref="MovementResult"/> and that step, or
     ///     <see cref="MovementResult.Success"/> and <c>null</c> when every step passed.
@@ -72,9 +89,11 @@ public static class ProtocolRunner
     public static Task<(MovementResult Result, ProtocolStep? FailedStep)> RunAsync(
         Stretcher.Stretcher stretcher,
         Protocol protocol,
-        ProtocolRunController controller)
+        ProtocolRunController controller,
+        IProgress<RunPhase>? progress = null)
     {
-        return RunSteps(stretcher, protocol.Steps, live: true, controller, controller.Token);
+        return RunSteps(stretcher, protocol.Steps, live: true, controller, progress,
+            new BoundaryCounter(), controller.Token);
     }
 
     /// <summary>
@@ -88,6 +107,8 @@ public static class ProtocolRunner
     /// <param name="steps">Ordered steps to run.</param>
     /// <param name="live">Whether to wait for real hardware between steps and apply wait delays.</param>
     /// <param name="controller">Pause/resume coordinator for live runs, or <c>null</c> for validation.</param>
+    /// <param name="progress">Sink notified of the timeline segment entered at each step, or <c>null</c>.</param>
+    /// <param name="boundary">Shared step-boundary counter aligning reported segments with timeline points.</param>
     /// <param name="cancellationToken">Token used to abort execution at step boundaries.</param>
     /// <returns>The failing step's result and the step, or <see cref="MovementResult.Success"/> and <c>null</c>.</returns>
     /// <exception cref="NotSupportedException">Thrown when a <see cref="ProtocolStep"/> subtype is not recognized.</exception>
@@ -97,6 +118,8 @@ public static class ProtocolRunner
         IReadOnlyList<ProtocolStep> steps,
         bool live,
         ProtocolRunController? controller,
+        IProgress<RunPhase>? progress,
+        BoundaryCounter boundary,
         CancellationToken cancellationToken)
     {
         foreach (var step in steps)
@@ -108,15 +131,20 @@ public static class ProtocolRunner
             switch (step)
             {
                 case StretchStep s:
+                    boundary.Value++;
+                    var before = stretcher.MotorPositions;
                     var res = stretcher.GoTo((float)s.Amount, ResolveTime(s), s.IsBalancedStretching);
                     if (IsRejected(res))
                         return (res, s);
 
+                    progress?.Report(BuildStretchPhase(boundary.Value, before, res));
                     if (live)
                         await WaitForMoveCompletionAsync(stretcher);
                     break;
 
                 case WaitStep w:
+                    boundary.Value++;
+                    progress?.Report(new RunPhase(boundary.Value, IsStretch: false));
                     if (live && w.Duration > 0)
                         await Task.Delay(w.Duration, cancellationToken);
                     break;
@@ -124,7 +152,8 @@ public static class ProtocolRunner
                 case LoopStep l:
                     for (var i = 0; i < l.Iterations; i++)
                     {
-                        var (loopRes, failed) = await RunSteps(stretcher, l.Children, live, controller, cancellationToken);
+                        var (loopRes, failed) = await RunSteps(
+                            stretcher, l.Children, live, controller, progress, boundary, cancellationToken);
                         if (failed is not null)
                             return (loopRes, failed);
                     }
@@ -137,6 +166,31 @@ public static class ProtocolRunner
         }
 
         return (MovementResult.Success(), null);
+    }
+
+    /// <summary>
+    ///     Builds the progress phase for a stretch step from the motor positions captured before the
+    ///     move and the resulting movement. The motor that travels farthest is tracked, since its
+    ///     larger step count yields the smoothest, least-quantized progress; the UI then maps that
+    ///     motor's live position between <see cref="RunPhase.Start"/> and start + delta onto the
+    ///     segment.
+    /// </summary>
+    /// <param name="segmentIndex">Index of the timeline segment this stretch corresponds to.</param>
+    /// <param name="before">Motor positions captured immediately before the move was issued.</param>
+    /// <param name="result">The movement result whose executed (or planned) movement gives the deltas.</param>
+    private static RunPhase BuildStretchPhase(int segmentIndex, MotorPositions before, MovementResult result)
+    {
+        var move =result.ExecutedMovement;
+
+        var right = Math.Abs(move.RightX);
+        var left = Math.Abs(move.LeftX);
+        var y = Math.Abs(move.Y);
+
+        if (left >= right && left >= y)
+            return new RunPhase(segmentIndex, IsStretch: true, TrackedMotor.LeftArm, before.LeftArmX, left);
+        if (right >= y)
+            return new RunPhase(segmentIndex, IsStretch: true, TrackedMotor.RightArm, before.RightArmX, right);
+        return new RunPhase(segmentIndex, IsStretch: true, TrackedMotor.YAxis, before.Y, y);
     }
 
     /// <summary>

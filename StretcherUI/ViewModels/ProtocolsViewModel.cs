@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.Threading.Tasks;
 using Avalonia.Threading;
@@ -115,6 +116,29 @@ public sealed class ProtocolsViewModel : ViewModelBase
     private ProtocolRunController? _runController;
 
     /// <summary>
+    ///     Backing field for <see cref="PlayheadTimeMs"/>.
+    /// </summary>
+    private double? _playheadTimeMs;
+
+    /// <summary>
+    ///     Polls the device while a protocol runs, repositioning <see cref="PlayheadTimeMs"/> within
+    ///     the segment reported by <see cref="_playheadPhase"/>.
+    /// </summary>
+    private readonly DispatcherTimer _playheadTimer;
+
+    /// <summary>
+    ///     Timeline segment currently executing, reported by the runner as each step begins, or
+    ///     <c>null</c> before the first step.
+    /// </summary>
+    private RunPhase? _playheadPhase;
+
+    /// <summary>
+    ///     Elapsed time within the current segment, used to interpolate the playhead across a
+    ///     <see cref="WaitStep"/> whose stretch amount does not change.
+    /// </summary>
+    private readonly Stopwatch _phaseStopwatch = new();
+
+    /// <summary>
     ///     Initializes the view model with the shared application context.
     /// </summary>
     /// <param name="appContext">Shared context providing access to the stretcher and its configuration.</param>
@@ -139,6 +163,9 @@ public sealed class ProtocolsViewModel : ViewModelBase
             InputAction.CancelProtocol, CancelProtocol, () => !IsCancelling);
 
         appContext.ProtocolManager.ProtocolsChanged += OnProtocolsChanged;
+
+        _playheadTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+        _playheadTimer.Tick += OnPlayheadTick;
     }
 
     /// <summary>
@@ -370,6 +397,17 @@ public sealed class ProtocolsViewModel : ViewModelBase
     }
 
     /// <summary>
+    ///     Cumulative time, in milliseconds, of the running protocol's current position, driving the
+    ///     preview graph's vertical progress line. <c>null</c> when no protocol is running, which
+    ///     hides the line.
+    /// </summary>
+    public double? PlayheadTimeMs
+    {
+        get => _playheadTimeMs;
+        private set => SetProperty(ref _playheadTimeMs, value);
+    }
+
+    /// <summary>
     ///     Rebuilds <see cref="SelectableProtocols"/> from the protocol manager's current
     ///     contents (so edits made in the editor are always reflected) and shows the dialog.
     /// </summary>
@@ -515,12 +553,16 @@ public sealed class ProtocolsViewModel : ViewModelBase
         IsPaused = false;
         IsCancelling = false;
 
+        StartPlayhead();
+        // Reports the running segment on the UI thread.
+        var progress = new Progress<RunPhase>(OnRunPhase);
         Toast.Info($"Running protocol '{protocol.Name}'.");
 
         try
         {
             var (result, failedStep) =
-                await Task.Run(() => ProtocolRunner.RunAsync(_appContext.Stretcher, protocol, controller), controller.Token);
+                await Task.Run(() => ProtocolRunner.RunAsync(_appContext.Stretcher, protocol, controller, progress),
+                    controller.Token);
 
             if (failedStep is null)
                 Toast.Success($"Protocol '{protocol.Name}' finished.");
@@ -538,6 +580,7 @@ public sealed class ProtocolsViewModel : ViewModelBase
         }
         finally
         {
+            StopPlayhead();
             IsRunning = false;
             IsPaused = false;
             IsCancelling = false;
@@ -553,6 +596,82 @@ public sealed class ProtocolsViewModel : ViewModelBase
     private void RequestStop()
     {
         _runController?.Cancel();
+    }
+
+    /// <summary>
+    ///     Shows the preview graph's progress line at the timeline origin and begins polling to
+    ///     track the device once the first step is reported.
+    /// </summary>
+    private void StartPlayhead()
+    {
+        _playheadPhase = null;
+        PlayheadTimeMs = 0;
+        _playheadTimer.Start();
+    }
+
+    /// <summary>
+    ///     Stops polling and hides the progress line.
+    /// </summary>
+    private void StopPlayhead()
+    {
+        _playheadTimer.Stop();
+        _phaseStopwatch.Reset();
+        _playheadPhase = null;
+        PlayheadTimeMs = null;
+    }
+
+    /// <summary>
+    ///     Records the timeline segment the run just entered and repositions the playhead at its
+    ///     start. Raised on the UI thread by the run's <see cref="Progress{T}"/> as each step begins.
+    /// </summary>
+    /// <param name="phase">The segment now executing.</param>
+    private void OnRunPhase(RunPhase phase)
+    {
+        _playheadPhase = phase;
+        _phaseStopwatch.Restart();
+        UpdatePlayheadPosition();
+    }
+
+    /// <summary>
+    ///     Polls the device and repositions the playhead within the current segment.
+    /// </summary>
+    private void OnPlayheadTick(object? sender, EventArgs e) => UpdatePlayheadPosition();
+
+    /// <summary>
+    ///     Places the playhead within the executing segment by mapping the device's live state onto
+    ///     the segment's time span.
+    /// </summary>
+    private void UpdatePlayheadPosition()
+    {
+        if (_playheadPhase is not { } phase || _points is not { } points)
+            return;
+
+        var index = phase.SegmentIndex;
+        if (index < 1 || index >= points.Count)
+            return;
+
+        var start = points[index - 1];
+        var end = points[index];
+
+        double fraction;
+        if (phase.IsStretch)
+        {
+            var positions = _appContext.Stretcher.MotorPositions;
+            var current = phase.Motor switch
+            {
+                TrackedMotor.LeftArm => positions.LeftArmX,
+                TrackedMotor.RightArm => positions.RightArmX,
+                _ => positions.Y
+            };
+            fraction = phase.Delta <= 0 ? 1.0 : (double)Math.Abs(current - phase.Start) / phase.Delta;
+        }
+        else
+        {
+            fraction = _phaseStopwatch.Elapsed.TotalMilliseconds / (end.TimeMs - start.TimeMs);
+        }
+
+        fraction = Math.Clamp(fraction, 0.0, 1.0);
+        PlayheadTimeMs = start.TimeMs + fraction * (end.TimeMs - start.TimeMs);
     }
 
     /// <summary>

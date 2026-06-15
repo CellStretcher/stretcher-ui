@@ -27,6 +27,18 @@ public partial class ProtocolGraphControl : UserControl
         AvaloniaProperty.Register<ProtocolGraphControl, IReadOnlyList<TimelinePoint>?>(nameof(Points));
 
     /// <summary>
+    ///     Avalonia <see cref="StyledProperty{T}" /> backing <see cref="PlayheadTimeMs" />. A change
+    ///     moves (or hides) the vertical progress line via <see cref="UpdatePlayhead" />.
+    /// </summary>
+    public static readonly StyledProperty<double?> PlayheadTimeMsProperty =
+        AvaloniaProperty.Register<ProtocolGraphControl, double?>(nameof(PlayheadTimeMs));
+
+    /// <summary>
+    ///     Vertical progress line drawn over the chart at <see cref="PlayheadTimeMs" />.
+    /// </summary>
+    private RectangularSection? _playhead;
+
+    /// <summary>
     ///     Builds the control and paints the initial placeholder/chart state. Subsequent
     ///     repaints are driven by <see cref="OnPropertyChanged" /> when <see cref="Points" />
     ///     changes.
@@ -49,6 +61,17 @@ public partial class ProtocolGraphControl : UserControl
     }
 
     /// <summary>
+    ///     Cumulative time, in milliseconds, of the running protocol's current position, marking how
+    ///     far execution has progressed along the timeline. <c>null</c> hides the playhead; any value
+    ///     draws a vertical line at that x position.
+    /// </summary>
+    public double? PlayheadTimeMs
+    {
+        get => GetValue(PlayheadTimeMsProperty);
+        set => SetValue(PlayheadTimeMsProperty, value);
+    }
+
+    /// <summary>
     ///     Avalonia hook invoked on every styled-property change. Filters for
     ///     <see cref="PointsProperty" /> and rebuilds the chart when it changes.
     /// </summary>
@@ -57,6 +80,8 @@ public partial class ProtocolGraphControl : UserControl
         base.OnPropertyChanged(change);
         if (change.Property == PointsProperty)
             UpdateChart();
+        else if (change.Property == PlayheadTimeMsProperty)
+            UpdatePlayhead();
     }
 
     /// <summary>
@@ -129,6 +154,37 @@ public partial class ProtocolGraphControl : UserControl
             if (e.PropertyName is nameof(Axis.MinLimit) or nameof(Axis.MaxLimit))
                 ApplyYLimitsForVisibleRange(xAxis, yAxis, points);
         };
+    }
+
+    /// <summary>
+    ///     Moves the vertical progress line to <see cref="PlayheadTimeMs" />, creating it on first
+    ///     use and hiding it (clearing the chart's sections) when the value is <c>null</c>. The
+    ///     section instance is reused so a moving playhead slides smoothly instead of being rebuilt
+    ///     on every tick.
+    /// </summary>
+    private void UpdatePlayhead()
+    {
+        var time = PlayheadTimeMs;
+
+        if (time is null)
+        {
+            Chart.Sections = [];
+            _playhead = null;
+            return;
+        }
+
+        if (_playhead is null)
+        {
+            _playhead = new RectangularSection
+            {
+                Stroke = new SolidColorPaint(GetColor("SystemAccentColor", SKColors.Blue), 2),
+                ZIndex = int.MaxValue
+            };
+            Chart.Sections = [_playhead];
+        }
+
+        _playhead.Xi = time;
+        _playhead.Xj = time;
     }
 
     /// <summary>
