@@ -66,6 +66,26 @@
             </ui:ConfirmationOverlayView.Body>
         </ui:ConfirmationOverlayView>
 
+        <ui:ConfirmationOverlayView IsOpen="{Binding Controls.IsGoToHundredPercentConfirmVisible}"
+                                    Title="Go to 100%?"
+                                    ConfirmText="Continue"
+                                    IsDestructive="True"
+                                    ConfirmCommand="{Binding Controls.ConfirmGoToHundredPercentCommand}"
+                                    CancelCommand="{Binding Controls.CancelGoToHundredPercentCommand}">
+            <ui:ConfirmationOverlayView.Body>
+                <StackPanel Spacing="4">
+                    <TextBlock Foreground="{DynamicResource SecondaryText}"
+                               HorizontalAlignment="Center"
+                               TextWrapping="Wrap"
+                               Text="This will move the membrane to the saved 100% stretch position." />
+                    <TextBlock Foreground="{DynamicResource SecondaryText}"
+                               HorizontalAlignment="Center"
+                               TextWrapping="Wrap"
+                               Text="Are you sure you want to continue?" />
+                </StackPanel>
+            </ui:ConfirmationOverlayView.Body>
+        </ui:ConfirmationOverlayView>
+
         <ui:ConfirmationOverlayView IsOpen="{Binding SavedPoints.IsDeleteConfirmVisible}"
                                     Title="Delete saved point?"
                                     ConfirmText="Delete"

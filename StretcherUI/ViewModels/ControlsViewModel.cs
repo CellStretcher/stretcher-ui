@@ -23,6 +23,11 @@ public sealed class ControlsViewModel : ViewModelBase
     private bool _isHundredPercentConfirmVisible;
 
     /// <summary>
+    ///     Backing field for <see cref="IsGoToHundredPercentConfirmVisible"/>.
+    /// </summary>
+    private bool _isGoToHundredPercentConfirmVisible;
+
+    /// <summary>
     ///     Backing field for <see cref="StepSizeValue"/>.
     /// </summary>
     private double _stepSizeValue;
@@ -80,7 +85,9 @@ public sealed class ControlsViewModel : ViewModelBase
         handler.RegisterCommand<(float, float)>(InputAction.Move, DoMove);
         ConfirmSetHundredPercentCommand = new RelayCommand(ConfirmSetHundredPercent);
         CancelSetHundredPercentCommand = new RelayCommand(() => IsHundredPercentConfirmVisible = false);
-        GoToHundredPercentCommand = handler.RegisterCommand(InputAction.GoToOneHundred, GoToHundredPercent);
+        GoToHundredPercentCommand = handler.RegisterCommand(InputAction.GoToOneHundred, ShowGoToHundredPercentConfirm);
+        ConfirmGoToHundredPercentCommand = new RelayCommand(ConfirmGoToHundredPercent);
+        CancelGoToHundredPercentCommand = new RelayCommand(() => IsGoToHundredPercentConfirmVisible = false);
         SetStepSizeUnitCommand = new RelayCommand<string>(s => StepSizeUnit = Enum.Parse<DistanceUnit>(s!));
         SetSpeedUnitCommand = new RelayCommand<string>(s => SpeedUnit = Enum.Parse<TimeUnit>(s!));
     }
@@ -92,6 +99,15 @@ public sealed class ControlsViewModel : ViewModelBase
     {
         get => _isHundredPercentConfirmVisible;
         set => SetProperty(ref _isHundredPercentConfirmVisible, value);
+    }
+
+    /// <summary>
+    ///     Controls whether the "Go to 100%" confirmation overlay is shown.
+    /// </summary>
+    public bool IsGoToHundredPercentConfirmVisible
+    {
+        get => _isGoToHundredPercentConfirmVisible;
+        set => SetProperty(ref _isGoToHundredPercentConfirmVisible, value);
     }
 
     /// <summary>
@@ -406,9 +422,19 @@ public sealed class ControlsViewModel : ViewModelBase
     public IRelayCommand CancelSetHundredPercentCommand { get; }
 
     /// <summary>
-    ///     Moves the membrane to the saved 100% position.
+    ///     Shows the confirmation overlay before moving the membrane to the saved 100% position.
     /// </summary>
     public IRelayCommand GoToHundredPercentCommand { get; }
+
+    /// <summary>
+    ///     Confirms moving the membrane to the saved 100% position.
+    /// </summary>
+    public IRelayCommand ConfirmGoToHundredPercentCommand { get; }
+
+    /// <summary>
+    ///     Cancels the "Go to 100%" confirmation and dismisses the overlay.
+    /// </summary>
+    public IRelayCommand CancelGoToHundredPercentCommand { get; }
 
     /// <summary>
     ///     Changes the step size unit (invoked from the unit dropdown; parameter is a
@@ -591,11 +617,19 @@ public sealed class ControlsViewModel : ViewModelBase
     }
 
     /// <summary>
-    ///     Moves the membrane to the saved 100% position, stretching or contracting as needed.
-    ///     Uses balanced mode when <see cref="IsBalancedStretching"/> is enabled.
+    ///     Shows the confirmation overlay before moving the membrane to the saved 100% position.
     /// </summary>
-    private void GoToHundredPercent()
+    private void ShowGoToHundredPercentConfirm()
     {
+        IsGoToHundredPercentConfirmVisible = true;
+    }
+
+    /// <summary>
+    ///     Called when the user confirms moving to the saved 100% position.
+    /// </summary>
+    private void ConfirmGoToHundredPercent()
+    {
+        IsGoToHundredPercentConfirmVisible = false;
         _appContext.Stretcher.GoTo(100, Time.FromSpeedPercentage(100), IsBalancedStretching);
     }
 }

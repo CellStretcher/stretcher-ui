@@ -96,6 +96,7 @@ public sealed class HomeViewModel : ViewModelBase
     public bool IsAnyOverlayVisible =>
         Setup.IsOverlayVisible
         || Controls.IsHundredPercentConfirmVisible
+        || Controls.IsGoToHundredPercentConfirmVisible
         || SavedPoints.IsDeleteConfirmVisible
         || SavedPoints.IsMoveConfirmVisible
         || SavedPoints.IsRenameOverlayVisible
@@ -110,6 +111,7 @@ public sealed class HomeViewModel : ViewModelBase
     {
         if (e.PropertyName is nameof(SetupViewModel.IsOverlayVisible)
                            or nameof(ControlsViewModel.IsHundredPercentConfirmVisible)
+                           or nameof(ControlsViewModel.IsGoToHundredPercentConfirmVisible)
                            or nameof(SavedPointsViewModel.IsDeleteConfirmVisible)
                            or nameof(SavedPointsViewModel.IsMoveConfirmVisible)
                            or nameof(SavedPointsViewModel.IsRenameOverlayVisible)
