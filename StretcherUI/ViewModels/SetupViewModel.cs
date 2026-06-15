@@ -72,6 +72,11 @@ public sealed class SetupViewModel : ViewModelBase
     private int _membraneSliderValue = 50;
 
     /// <summary>
+    ///     Backing field for <see cref="IsReInitialize"/>.
+    /// </summary>
+    private bool _isReInitialize;
+
+    /// <summary>
     ///     Initializes commands and state for the setup wizard.
     /// </summary>
     /// <param name="appContext">Shared context providing access to the stretcher and serial manager.</param>
@@ -87,6 +92,7 @@ public sealed class SetupViewModel : ViewModelBase
         InitializeCommand = new RelayCommand(ShowInitializeWarning);
         ConfirmInitializeCommand = new AsyncRelayCommand(ConfirmInitializeAsync);
         CancelInitializeCommand = new RelayCommand(CancelInitialize);
+        ConfirmReAlignCommand = new AsyncRelayCommand(ConfirmReAlignAsync);
         GoHomeCommand = new RelayCommand(GoHome);
         AlignContinueCommand = new RelayCommand(AlignContinue);
         StretchCommand = new RelayCommand(Stretch);
@@ -121,6 +127,7 @@ public sealed class SetupViewModel : ViewModelBase
             OnPropertyChanged(nameof(IsConnectStepVisible));
             OnPropertyChanged(nameof(IsInitializeStepVisible));
             OnPropertyChanged(nameof(IsWarningStepVisible));
+            OnPropertyChanged(nameof(IsAlignWarningVisible));
             OnPropertyChanged(nameof(IsAlignReadyVisible));
             OnPropertyChanged(nameof(IsRemoveAlignmentToolsWarningVisible));
             OnPropertyChanged(nameof(IsInsertMembraneVisible));
@@ -146,6 +153,12 @@ public sealed class SetupViewModel : ViewModelBase
     ///     True when the initialization warning / loading step is active.
     /// </summary>
     public bool IsWarningStepVisible => CurrentStep is SetupStep.InitializeWarning or SetupStep.Initializing;
+
+    /// <summary>
+    ///     True when the re-alignment warning step is active (entered via the navbar "Align device"
+    ///     action); the arms move back to the align position once the user confirms.
+    /// </summary>
+    public bool IsAlignWarningVisible => CurrentStep == SetupStep.AlignWarning;
 
     /// <summary>
     ///     True when the arms have reached the align position and the user can proceed.
@@ -243,6 +256,16 @@ public sealed class SetupViewModel : ViewModelBase
     }
 
     /// <summary>
+    ///     True when the warning step was entered via the navbar "Initialize device" action on an
+    ///     already-initialized device.
+    /// </summary>
+    public bool IsReInitialize
+    {
+        get => _isReInitialize;
+        private set => SetProperty(ref _isReInitialize, value);
+    }
+
+    /// <summary>
     ///     True when the user has acknowledged the warning and no operation is running.
     /// </summary>
     public bool CanConfirmInitialize => IsWarningAcknowledged && !IsBusy;
@@ -281,6 +304,12 @@ public sealed class SetupViewModel : ViewModelBase
     ///     Returns from the warning step to the initialize prompt.
     /// </summary>
     public IRelayCommand CancelInitializeCommand { get; }
+
+    /// <summary>
+    ///     Moves the arms back to the align position after the user acknowledges the re-alignment
+    ///     warning, then advances to the align-ready step.
+    /// </summary>
+    public IAsyncRelayCommand ConfirmReAlignCommand { get; }
 
     /// <summary>
     ///     Closes the setup overlay and returns to the home screen.
@@ -324,6 +353,44 @@ public sealed class SetupViewModel : ViewModelBase
     {
         CurrentStep = SetupStep.ConnectPort;
         await RefreshPortsAsync();
+    }
+
+    /// <summary>
+    ///     Disconnects the current device and reopens the port-selection step so the user can
+    ///     connect a different device. Invoked from the navbar hamburger menu.
+    /// </summary>
+    public async Task StartConnectNewDeviceAsync()
+    {
+        IsOverlayVisible = true;
+        CurrentStep = SetupStep.ConnectPort;
+
+        await Task.Run(() => _appContext.Stretcher.Disconnect());
+        await RefreshPortsAsync();
+    }
+
+    /// <summary>
+    ///     Reopens the initialization warning step so the user can re-run initialization.
+    ///     Suppresses the poller's auto-advance so an already-initialized device stays on the warning.
+    /// </summary>
+    public void StartReInitialize()
+    {
+        IsReInitialize = true;
+        IsWarningAcknowledged = false;
+        IsOverlayVisible = true;
+        CurrentStep = SetupStep.InitializeWarning;
+    }
+
+    /// <summary>
+    ///     Opens the re-alignment warning step so the user can confirm the device is clear before
+    ///     the arms move back to the align position. The move and transition to AlignReady happen
+    ///     once the user confirms via <see cref="ConfirmReAlignAsync"/>.
+    /// </summary>
+    public void StartReAlign()
+    {
+        IsWarningAcknowledged = false;
+        IsAlignmentToolsRemovedAcknowledged = false;
+        IsOverlayVisible = true;
+        CurrentStep = SetupStep.AlignWarning;
     }
 
     /// <summary>
@@ -427,7 +494,12 @@ public sealed class SetupViewModel : ViewModelBase
                 await Dispatcher.UIThread.InvokeAsync(() => CurrentStep = SetupStep.Initialize);
             
             if (_appContext.Stretcher.State.OperationalState == OperationalState.Initialized)
-                await Dispatcher.UIThread.InvokeAsync(() => CurrentStep = SetupStep.AlignReady);
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    _appContext.Stretcher.State.IsMembraneMounted = true;
+                    CurrentStep = SetupStep.None;
+                    IsOverlayVisible = false;
+                });
         }
         finally
         {
@@ -441,6 +513,7 @@ public sealed class SetupViewModel : ViewModelBase
     /// </summary>
     private void ShowInitializeWarning()
     {
+        IsReInitialize = false;
         IsWarningAcknowledged = false;
         CurrentStep = SetupStep.InitializeWarning;
     }
@@ -452,6 +525,7 @@ public sealed class SetupViewModel : ViewModelBase
     /// </summary>
     private async Task ConfirmInitializeAsync()
     {
+        IsReInitialize = false;
         IsBusy = true;
         CurrentStep = SetupStep.Initializing;
 
@@ -463,7 +537,40 @@ public sealed class SetupViewModel : ViewModelBase
     /// </summary>
     private void CancelInitialize()
     {
+        IsReInitialize = false;
         CurrentStep = SetupStep.Initialize;
+    }
+
+    /// <summary>
+    ///     Moves the arms back to the align position after the user acknowledges the re-alignment
+    ///     warning, waits for the move to complete, then advances to the align-ready step.
+    /// </summary>
+    private async Task ConfirmReAlignAsync()
+    {
+        IsBusy = true;
+
+        await MoveToAlignPositionAsync();
+        await WaitForMoveCompletionAsync();
+
+        IsBusy = false;
+        CurrentStep = SetupStep.AlignReady;
+    }
+
+    /// <summary>
+    ///     Waits for an issued move to engage and then complete by polling the operational state.
+    /// </summary>
+    private async Task WaitForMoveCompletionAsync()
+    {
+        const int pollIntervalMs = 50;
+        const int engageTimeoutMs = 1000;
+
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        while (_appContext.Stretcher.State.OperationalState != OperationalState.Moving
+               && stopwatch.ElapsedMilliseconds < engageTimeoutMs)
+            await Task.Delay(pollIntervalMs);
+
+        while (_appContext.Stretcher.State.OperationalState == OperationalState.Moving)
+            await Task.Delay(pollIntervalMs);
     }
 
     /// <summary>
@@ -471,6 +578,7 @@ public sealed class SetupViewModel : ViewModelBase
     /// </summary>
     private void GoHome()
     {
+        IsReInitialize = false;
         CurrentStep = SetupStep.None;
         IsOverlayVisible = false;
     }
@@ -596,13 +704,22 @@ public sealed class SetupViewModel : ViewModelBase
                     _ = MoveToAlignPositionAsync();
                     break;
 
-                // First Case: Initialization and alignment move completed
-                // Second Case: The status request returns that the stretcher is already initialized
+                // A fresh initialization and its alignment move have completed
                 case SetupStep.Initializing when _moveCommandSent && state is not OperationalState.Moving:
-                case SetupStep.Initialize or SetupStep.InitializeWarning when state is OperationalState.Initialized:
                     IsBusy = false;
                     _moveCommandSent = false;
                     CurrentStep = SetupStep.AlignReady;
+                    break;
+
+                // The status request reveals the device is already initialized
+                // Alignment stays reachable via the navbar "Align device" action.
+                case SetupStep.Initialize or SetupStep.InitializeWarning
+                    when state is OperationalState.Initialized && !IsReInitialize:
+                    IsBusy = false;
+                    _moveCommandSent = false;
+                    _appContext.Stretcher.State.IsMembraneMounted = true;
+                    CurrentStep = SetupStep.None;
+                    IsOverlayVisible = false;
                     break;
                 
                 // Alignment position reached

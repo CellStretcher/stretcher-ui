@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:StretcherUI.ViewModels"
+             xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
              x:DataType="vm:MainWindowViewModel"
              x:Class="StretcherUI.Views.Components.NavbarView">
     <Grid ColumnDefinitions="Auto,*">
@@ -27,15 +28,56 @@
             <Border Classes="NavbarBaselineContainer"
                     Classes.last-tab-active="{Binding IsLastTabActive}"/>
             <StackPanel Orientation="Horizontal" Spacing="8"
-                        IsVisible="{Binding ShowSettingsActions}"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Center" Margin="0,0,16,0">
-                <Button Classes="NavbarActionButton"
-                        Command="{Binding RestoreSettingsCommand}"
-                        Content="Restore" />
-                <Button Classes="NavbarActionButton save"
-                        Command="{Binding SaveSettingsCommand}"
-                        Content="Save" />
+                <StackPanel Orientation="Horizontal" Spacing="8"
+                            IsVisible="{Binding ShowSettingsActions}">
+                    <Button Classes="NavbarActionButton"
+                            Command="{Binding RestoreSettingsCommand}"
+                            Content="Restore" />
+                    <Button Classes="NavbarActionButton save"
+                            Command="{Binding SaveSettingsCommand}"
+                            Content="Save" />
+                </StackPanel>
+                <Button Classes="NavbarActionButton" Padding="9,6"
+                        Cursor="Hand" ToolTip.Tip="Menu">
+                    <iconPacks:PackIconMaterial Kind="Menu" Width="18" Height="18"
+                                                Foreground="{DynamicResource PrimaryText}" />
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight" VerticalOffset="6"
+                                    FlyoutPresenterClasses="flush">
+                            <MenuItem Header="Connect new device" Cursor="Hand"
+                                      Command="{Binding ConnectNewDeviceCommand}">
+                                <MenuItem.Icon>
+                                    <iconPacks:PackIconMaterial Kind="Connection"
+                                            Foreground="{DynamicResource PrimaryText}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Initialize device" Cursor="Hand"
+                                      Command="{Binding ReInitializeDeviceCommand}">
+                                <MenuItem.Icon>
+                                    <iconPacks:PackIconMaterial Kind="Wrench"
+                                            Foreground="{DynamicResource PrimaryText}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Align device" Cursor="Hand"
+                                      Command="{Binding ReAlignDeviceCommand}">
+                                <MenuItem.Icon>
+                                    <iconPacks:PackIconMaterial Kind="Target"
+                                            Foreground="{DynamicResource PrimaryText}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <Separator Margin="0" Padding="0" HorizontalAlignment="Stretch" />
+                            <MenuItem Header="Quit" Classes="destructive" Cursor="Hand"
+                                      Command="{Binding QuitCommand}">
+                                <MenuItem.Icon>
+                                    <iconPacks:PackIconMaterial Kind="ExitToApp"
+                                            Foreground="{DynamicResource Destructive}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
             </StackPanel>
         </Grid>
     </Grid>

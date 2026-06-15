@@ -32,8 +32,15 @@ public enum SetupStep
     Initializing,
 
     /// <summary>
+    ///     Displays the re-alignment warning and waits for the user to acknowledge the device is
+    ///     clear before the arms move back to the alignment position. Only reached via the navbar
+    ///     "Align device" action on an already-initialized device.
+    /// </summary>
+    AlignWarning,
+
+    /// <summary>
     ///     The arms have reached the alignment position; the user can align or close.
-    /// </summary>w
+    /// </summary>
     AlignReady,
 
     /// <summary>
