@@ -17,6 +17,7 @@ public class SharedContext
     public SharedContext()
     {
         ConfigManager = new Services.ConfigManager();
+        LogLevelControl.Switch.MinimumLevel = ConfigManager.Config.MinimumLogLevel;
         StretcherConfigManager =
             new ConfigManager(Path.Combine(AppPaths.ConfigsDirectory, "stretcher_api_config.json"));
         SerialManager = ConfigManager.Config.OperatingMode switch

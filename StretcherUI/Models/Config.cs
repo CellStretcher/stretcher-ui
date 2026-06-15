@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Avalonia.Input;
+using Serilog.Events;
 
 namespace StretcherUI.Models;
 
@@ -45,6 +46,11 @@ public class Config
     ///     Operating mode used for development and testing.
     /// </summary>
     public OperatingMode OperatingMode { get; set; } = OperatingMode.Normal;
+
+    /// <summary>
+    ///     Minimum Serilog level written to the console and log files.
+    /// </summary>
+    public LogEventLevel MinimumLogLevel { get; set; } = LogEventLevel.Verbose;
 
     /// <summary>
     ///     Keybind used to move left.
