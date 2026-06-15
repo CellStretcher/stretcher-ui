@@ -96,6 +96,7 @@
             </Grid>
         </Border>
         <editor:ProtocolGraphControl Margin="0,12,0,0"
-                                     Points="{Binding Points}" />
+                                     Points="{Binding Points}"
+                                     PlayheadTimeMs="{Binding PlayheadTimeMs}" />
     </DockPanel>
 </UserControl>
