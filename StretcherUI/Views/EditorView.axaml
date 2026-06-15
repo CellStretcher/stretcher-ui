@@ -21,7 +21,7 @@
                                 Content="Restore" />
                         <Button Classes="NavbarActionButton save"
                                 Command="{Binding ApplyCommand}"
-                                Content="Apply" />
+                                Content="Save Protocol" />
                     </StackPanel>
                 </Grid>
                 <editor:ProtocolEditorView DataContext="{Binding ProtocolEditorViewModel}" Margin="0 10 0 0"/>

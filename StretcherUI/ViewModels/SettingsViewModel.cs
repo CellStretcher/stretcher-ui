@@ -78,8 +78,8 @@ public sealed class SettingsViewModel : ViewModelBase
         StretcherSafeSettings =
         [
             MakeToggle(
-                "Always Stretch Balanced",
-                "Keeps both sides balanced during stretching.",
+                "Always Keep POI Centered",
+                "Default to the keeps POI centered setting during stretching.",
                 () => _tmpConfig.AlwaysStretchBalanced,
                 v => _tmpConfig.AlwaysStretchBalanced = v),
             MakeToggle(

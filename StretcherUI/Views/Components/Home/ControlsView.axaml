@@ -62,9 +62,9 @@
                         Margin="24,0,0,0" Spacing="0">
                 <!-- Toggles -->
                 <StackPanel Spacing="10">
-                    <!-- Balanced Stretching -->
+                    <!-- POI remains centered -->
                     <Grid ColumnDefinitions="*,Auto" HorizontalAlignment="Stretch">
-                        <TextBlock Text="Balanced Stretching"
+                        <TextBlock Text="POI remains centered"
                                    VerticalAlignment="Center"
                                    FontSize="14" />
                         <ToggleSwitch Grid.Column="1" Classes="GeneralToggle"

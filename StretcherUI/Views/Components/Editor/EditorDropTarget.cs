@@ -96,7 +96,7 @@ internal static class EditorDropTarget
         }
         else if (payload.PaletteKind is { } kind)
         {
-            var step = CreateStep(kind);
+            var step = CreateStep(kind, host.Editor);
             var vm = StepItemViewModel.Create(step, host.Editor);
             host.InsertAt(placeholderIndex, vm);
         }
@@ -180,13 +180,14 @@ internal static class EditorDropTarget
     ///     Builds a fresh <see cref="ProtocolStep"/> with sensible defaults for the given
     ///     palette <paramref name="kind"/>.
     /// </summary>
-    private static ProtocolStep CreateStep(StepKind kind) => kind switch
+    private static ProtocolStep CreateStep(StepKind kind, EditorViewModel editor) => kind switch
     {
         StepKind.Stretch => new StretchStep
         {
             Amount = 100,
             DurationValue = 1000,
-            DurationKind = DurationKind.Time
+            DurationKind = DurationKind.Time,
+            IsBalancedStretching = editor.AppContext.ConfigManager.Config.AlwaysStretchBalanced
         },
         StepKind.Wait => new WaitStep { Duration = 500 },
         StepKind.Loop => new LoopStep { Iterations = 2, Children = [] },
