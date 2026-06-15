@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:StretcherUI.ViewModels"
              xmlns:ui="clr-namespace:StretcherUI.Views.Components.UI"
+             xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
              mc:Ignorable="d"
              d:DesignWidth="1240"
              d:DesignHeight="720"
@@ -116,10 +117,20 @@
                                                        Text="{Binding Name}" />
                                             <TextBlock Grid.Row="1" Grid.Column="0" Classes="ShortcutDescription"
                                                        Text="{Binding Description}" />
-                                            <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
-                                                    Classes="ShortcutKeyPicker"
-                                                    Click="ShortcutBindButton_OnClick"
-                                                    Content="{Binding KeyName}" />
+                                            <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
+                                                        Orientation="Horizontal"
+                                                        VerticalAlignment="Center">
+                                                <Button Classes="ShortcutKeyPicker"
+                                                        Click="ShortcutBindButton_OnClick"
+                                                        Content="{Binding KeyName}" />
+                                                <Button Classes="ShortcutClearButton"
+                                                        Margin="6,0,0,0"
+                                                        IsEnabled="{Binding HasKey}"
+                                                        Command="{Binding ClearCommand}"
+                                                        ToolTip.Tip="Clear shortcut">
+                                                    <iconPacks:PackIconMaterial Kind="Broom" Width="14" Height="14" />
+                                                </Button>
+                                            </StackPanel>
                                         </Grid>
                                     </StackPanel>
                                 </DataTemplate>

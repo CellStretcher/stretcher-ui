@@ -543,14 +543,12 @@ public sealed class ControlsViewModel : ViewModelBase
         var (distance, time) = data is float magnitude
             ? AnalogStretchParams(magnitude)
             : (GetEffectiveDistance(), EffectiveTime);
-        
-        Console.WriteLine($"Stretch command: distance={distance}, time={time}");
-        
+
         if (IsBalancedStretching)
             _appContext.Stretcher.StretchBalanced(distance, time);
         else
             _appContext.Stretcher.Stretch(distance, time);
-    }
+    } 
 
     /// <summary>
     ///     Contracts the membrane, using balanced mode when <see cref="IsBalancedStretching"/> is enabled.
