@@ -51,6 +51,11 @@ public class ConfigManager
     public Config Config { get; private set; }
 
     /// <summary>
+    ///     True when a config file existed at startup but was invalid; otherwise false.
+    /// </summary>
+    public bool DiscardedInvalidConfig { get; private set; }
+
+    /// <summary>
     ///     Saves the provided configuration to the configuration file.
     ///     Validates the configuration before saving.
     /// </summary>
@@ -127,6 +132,7 @@ public class ConfigManager
             Log.Warning("Invalid UI config file found at {Path}. Loading default configuration.",
                 _configFilePath);
 
+            DiscardedInvalidConfig = true;
             return defaultConfig;
         }
         catch (Exception e)
@@ -135,6 +141,7 @@ public class ConfigManager
                 _configFilePath);
         }
 
+        DiscardedInvalidConfig = true;
         return defaultConfig;
     }
 

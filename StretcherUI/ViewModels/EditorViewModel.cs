@@ -3,6 +3,7 @@ using Serilog;
 using System;
 using StretcherUI.Models;
 using StretcherUI.Models.Protocol;
+using StretcherUI.Util;
 
 namespace StretcherUI.ViewModels;
 
@@ -287,8 +288,12 @@ public sealed class EditorViewModel : ViewModelBase
     private void ConfirmDelete()
     {
         var target = _pendingDeleteTarget;
+        var name = target?.Name;
         CloseDeleteOverlay();
         target?.ConfirmDelete();
+
+        if (target is not null)
+            Toast.Success($"Protocol '{name}' deleted.");
     }
 
     /// <summary>
@@ -327,11 +332,13 @@ public sealed class EditorViewModel : ViewModelBase
         catch (ArgumentException e)
         {
             Log.Warning(e, "Failed to apply protocol edits for '{Name}'.", _activeProtocol.Name);
+            Toast.Error($"Could not save '{_activeProtocol.Name}': {e.Message}");
             return;
         }
 
         _activeProtocolSnapshot = _activeProtocol.Clone();
         HasUnsavedChanges = false;
+        Toast.Success($"Protocol '{_activeProtocol.Name}' saved.");
     }
 
     /// <summary>
@@ -346,6 +353,7 @@ public sealed class EditorViewModel : ViewModelBase
         HasUnsavedChanges = false;
         ProtocolEditorViewModel.RebuildFromActiveProtocol();
         NotifyActiveProtocolChanged();
+        Toast.Info($"Unsaved changes to '{_activeProtocol.Name}' discarded.");
     }
 
     /// <summary>

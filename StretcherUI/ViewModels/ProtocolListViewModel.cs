@@ -1,3 +1,4 @@
+using System;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -126,9 +127,20 @@ public partial class ProtocolListViewModel : ViewModelBase
             Name = $"New Protocol {number}"
         };
 
-        _appContext.ProtocolManager.SaveProtocol(protocol);
+        try
+        {
+            _appContext.ProtocolManager.SaveProtocol(protocol);
+        }
+        catch (ArgumentException e)
+        {
+            Log.Warning(e, "Failed to create protocol '{Name}'.", protocol.Name);
+            Toast.Error($"Could not create protocol '{protocol.Name}': {e.Message}");
+            return;
+        }
+
         _editorViewModel.ActiveProtocol = protocol;
         UpdateProtocols();
+        Toast.Success($"Protocol '{protocol.Name}' created.");
     }
 
     [GeneratedRegex(@"^New Protocol (\d+)$", RegexOptions.Compiled)]
@@ -184,6 +196,7 @@ public partial class ProtocolListViewModel : ViewModelBase
         catch (InvalidDataException e)
         {
             Log.Warning(e, "Failed to import protocol from {Path}.", path);
+            Toast.Error("Could not import protocol: the file is not a valid protocol.");
             return;
         }
 
@@ -192,6 +205,9 @@ public partial class ProtocolListViewModel : ViewModelBase
             var imported = _appContext.ProtocolManager.Protocols[countBefore];
             _appContext.ProtocolManager.SaveProtocol(imported);
             _editorViewModel.ActiveProtocol = imported;
+            UpdateProtocols();
+            Toast.Success($"Protocol '{imported.Name}' imported.");
+            return;
         }
 
         UpdateProtocols();

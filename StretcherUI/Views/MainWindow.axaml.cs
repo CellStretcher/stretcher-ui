@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Threading;
 using StretcherUI.ViewModels;
 
 namespace StretcherUI.Views;
@@ -19,6 +20,10 @@ public partial class MainWindow : Window
         // On losing activation (e.g. alt-tab) a key-up may never arrive, so all latched
         // inputs are cleared.
         Deactivated += (_, _) => (DataContext as MainWindowViewModel)?.ReleaseAllInputs();
+
+        Opened += (_, _) => Dispatcher.UIThread.Post(
+            () => (DataContext as MainWindowViewModel)?.NotifyStartupIssues(),
+            DispatcherPriority.Background);
     }
 
     /// <summary>

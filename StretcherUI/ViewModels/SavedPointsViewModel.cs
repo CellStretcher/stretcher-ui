@@ -1,7 +1,9 @@
+using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.Input;
+using Serilog;
 using StretcherUI.Models;
 using StretcherUI.Util;
 
@@ -244,7 +246,18 @@ public sealed partial class SavedPointsViewModel : ViewModelBase
     /// </summary>
     private void AddPoint()
     {
-        var (xRatio, yRatio) = _appContext.Stretcher.GetCurrentPositionRatio();
+        float xRatio, yRatio;
+        try
+        {
+            (xRatio, yRatio) = _appContext.Stretcher.GetCurrentPositionRatio();
+        }
+        catch (Exception e)
+        {
+            Log.Warning(e, "Failed to capture the current position for a new saved point.");
+            Toast.Error("Could not save point: the current device position is unavailable.");
+            return;
+        }
+
         var number = NameCounter.NextFreeNumber(DefaultNamePattern, Points.Select(p => p.Name));
         var point = new SavedPoint
         {
@@ -253,6 +266,7 @@ public sealed partial class SavedPointsViewModel : ViewModelBase
             YRatio = yRatio
         };
         Points.Add(new SavedPointItemModel(_appContext, _controls, this, point));
+        Toast.Success($"Point '{point.Name}' saved.");
     }
 
     /// <summary>
@@ -262,9 +276,13 @@ public sealed partial class SavedPointsViewModel : ViewModelBase
     {
         if (_pendingDelete is not null)
         {
+            var name = _pendingDelete.PointName;
             if (ReferenceEquals(_selected, _pendingDelete))
                 _selected = null;
             Points.Remove(_pendingDelete);
+            CloseOverlay();
+            Toast.Success($"Point '{name}' deleted.");
+            return;
         }
 
         CloseOverlay();

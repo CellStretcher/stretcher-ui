@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Stretcher.Models;
 using StretcherUI.Models;
+using StretcherUI.Util;
 
 namespace StretcherUI.ViewModels;
 
@@ -66,12 +67,18 @@ public class MainWindowViewModel : ViewModelBase
     {
         _appContext = appContext;
         var settingsViewModel = new SettingsViewModel(appContext);
-        _homeViewModel = new HomeViewModel(appContext, () => SelectTab(1));
+        var editorViewModel = new EditorViewModel(appContext);
+        _homeViewModel = new HomeViewModel(appContext, protocol =>
+        {
+            if (protocol != null)
+                editorViewModel.RequestActivate(protocol);
+            SelectTab(1);
+        });
 
         _tabContents =
         [
             _homeViewModel,
-            new EditorViewModel(appContext),
+            editorViewModel,
             settingsViewModel
         ];
 
@@ -240,6 +247,21 @@ public class MainWindowViewModel : ViewModelBase
     {
         get => _isQuitConfirmationOpen;
         private set => SetProperty(ref _isQuitConfirmationOpen, value);
+    }
+
+    /// <summary>
+    ///     Surfaces issues detected during startup (before the toast host existed) as warning toasts.
+    /// </summary>
+    public void NotifyStartupIssues()
+    {
+        if (_appContext.ConfigManager.DiscardedInvalidConfig)
+            Toast.Warning("Your saved settings were invalid and have been reset to defaults.");
+
+        var discarded = _appContext.ProtocolManager.DiscardedFiles;
+        if (discarded.Count == 1)
+            Toast.Warning($"Removed an invalid protocol file: {discarded[0]}.");
+        else if (discarded.Count > 1)
+            Toast.Warning($"Removed {discarded.Count} invalid protocol files.");
     }
 
     /// <summary>

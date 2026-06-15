@@ -13,12 +13,8 @@
                 <TextBlock Classes="SettingsBindingOverlayText"
                            HorizontalAlignment="Center"
                            Text="Device not connected" />
-                <TextBlock Foreground="{DynamicResource SecondaryText}"
-                           HorizontalAlignment="Center"
-                           TextAlignment="Center"
-                           Margin="0,4,0,24"
-                           Text="The stretcher is currently not connected nor initialized.&#x0a;To use this page the setup must be started." />
                 <Button Classes="NavbarActionButton save"
+                        Margin="0 4 0 0"
                         HorizontalAlignment="Center"
                         Command="{Binding StartSetupCommand}"
                         Content="Start setup" />
@@ -98,7 +94,7 @@
                            HorizontalAlignment="Center"
                            TextAlignment="Center"
                            Margin="0,4,0,24"
-                           Text="The stretcher is connected but needs to be initialized&#x0a;before it can be used." />
+                           Text="The stretcher is connected and needs to be initialized&#x0a;before it can be used." />
                 <Button Classes="NavbarActionButton save"
                         HorizontalAlignment="Center"
                         Command="{Binding InitializeCommand}"
@@ -115,7 +111,7 @@
                            HorizontalAlignment="Center"
                            TextAlignment="Center"
                            Margin="0,4,0,16"
-                           Text="Remove everything from the stretcher arms,&#x0a;otherwise permanent damage could occur." />
+                           Text="Remove everything from the stretcher arms,&#x0a;to prevent permanent damage." />
                 <ToggleSwitch Classes="GeneralToggle"
                               HorizontalAlignment="Center"
                               Margin="0,0,0,16"

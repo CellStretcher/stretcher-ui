@@ -5,9 +5,12 @@ using System.Globalization;
 using System.Linq;
 using Avalonia.Input;
 using CommunityToolkit.Mvvm.Input;
+using Serilog;
+using Serilog.Events;
 using Stretcher.Manager;
 using Stretcher.Models;
 using StretcherUI.Models;
+using StretcherUI.Util;
 
 namespace StretcherUI.ViewModels;
 
@@ -78,8 +81,8 @@ public sealed class SettingsViewModel : ViewModelBase
         StretcherSafeSettings =
         [
             MakeToggle(
-                "Always Stretch Balanced",
-                "Keeps both sides balanced during stretching.",
+                "Always Keep POI Centered",
+                "Default to the keeps POI centered setting during stretching.",
                 () => _tmpConfig.AlwaysStretchBalanced,
                 v => _tmpConfig.AlwaysStretchBalanced = v),
             MakeToggle(
@@ -240,7 +243,14 @@ public sealed class SettingsViewModel : ViewModelBase
                 }),
                 [nameof(OperatingMode.Normal), nameof(OperatingMode.Debug), nameof(OperatingMode.Mock)],
                 () => _tmpConfig.OperatingMode.ToString(),
-                value => _tmpConfig.OperatingMode = Enum.Parse<OperatingMode>(value))
+                value => _tmpConfig.OperatingMode = Enum.Parse<OperatingMode>(value)),
+            MakeDangerDropdown(
+                "Minimum Log Level",
+                "Controls how much detail is written to the log files.",
+                [nameof(LogEventLevel.Verbose), nameof(LogEventLevel.Debug), nameof(LogEventLevel.Information),
+                 nameof(LogEventLevel.Warning), nameof(LogEventLevel.Error), nameof(LogEventLevel.Fatal)],
+                () => _tmpConfig.MinimumLogLevel.ToString(),
+                value => _tmpConfig.MinimumLogLevel = Enum.Parse<LogEventLevel>(value))
         ];
 
         Shortcuts =
@@ -560,12 +570,26 @@ public sealed class SettingsViewModel : ViewModelBase
     {
         if (_tmpConfig.OperatingMode != _appContext.ConfigManager.Config.OperatingMode)
             HandleOperatingModeChange(_tmpConfig.OperatingMode);
-        
-        _appContext.ConfigManager.SaveConfig(_tmpConfig);
-        _appContext.StretcherConfigManager.SaveConfig(_tmpStretcherConfig);
+
+        if (_tmpConfig.MinimumLogLevel != _appContext.ConfigManager.Config.MinimumLogLevel)
+            LogLevelControl.Switch.MinimumLevel = _tmpConfig.MinimumLogLevel;
+
+        try
+        {
+            _appContext.ConfigManager.SaveConfig(_tmpConfig);
+            _appContext.StretcherConfigManager.SaveConfig(_tmpStretcherConfig);
+        }
+        catch (Exception e)
+        {
+            Log.Warning(e, "Failed to save settings.");
+            Toast.Error("Could not save settings. Please review your values and try again.");
+            return;
+        }
+
         _hasUnsavedChanges = false;
         _hasDangerUnsavedChanges = false;
         SaveCommand.NotifyCanExecuteChanged();
+        Toast.Success("Settings saved.");
     }
 
     /// <summary>
