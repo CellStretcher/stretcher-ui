@@ -55,6 +55,11 @@ public class MainWindowViewModel : ViewModelBase
     private bool _showSettingsActions;
 
     /// <summary>
+    ///     Backing field for <see cref="IsQuitConfirmationOpen"/>.
+    /// </summary>
+    private bool _isQuitConfirmationOpen;
+
+    /// <summary>
     ///     Initializes tab metadata and selects the initial tab.
     /// </summary>
     public MainWindowViewModel(SharedContext appContext)
@@ -90,7 +95,9 @@ public class MainWindowViewModel : ViewModelBase
         ConnectNewDeviceCommand = new AsyncRelayCommand(ConnectNewDeviceAsync);
         ReInitializeDeviceCommand = new RelayCommand(ReInitializeDevice, CanReInitializeDevice);
         ReAlignDeviceCommand = new RelayCommand(ReAlignDevice, CanReAlignDevice);
-        QuitCommand = new RelayCommand(Quit);
+        QuitCommand = new RelayCommand(() => IsQuitConfirmationOpen = true);
+        ConfirmQuitCommand = new RelayCommand(Quit);
+        CancelQuitCommand = new RelayCommand(() => IsQuitConfirmationOpen = false);
 
         FooterViewModel = new FooterViewModel(appContext);
 
@@ -211,9 +218,29 @@ public class MainWindowViewModel : ViewModelBase
     public IRelayCommand ReAlignDeviceCommand { get; }
 
     /// <summary>
-    ///     Shuts down the application.
+    ///     Opens the quit confirmation overlay; the actual shutdown is deferred to
+    ///     <see cref="ConfirmQuitCommand"/>.
     /// </summary>
     public IRelayCommand QuitCommand { get; }
+
+    /// <summary>
+    ///     Shuts down the application after the user confirms the quit prompt.
+    /// </summary>
+    public IRelayCommand ConfirmQuitCommand { get; }
+
+    /// <summary>
+    ///     Dismisses the quit confirmation overlay without shutting down.
+    /// </summary>
+    public IRelayCommand CancelQuitCommand { get; }
+
+    /// <summary>
+    ///     Controls visibility of the quit confirmation overlay.
+    /// </summary>
+    public bool IsQuitConfirmationOpen
+    {
+        get => _isQuitConfirmationOpen;
+        private set => SetProperty(ref _isQuitConfirmationOpen, value);
+    }
 
     /// <summary>
     ///     Routes a key state change to the Home tab's shortcut dispatch.
