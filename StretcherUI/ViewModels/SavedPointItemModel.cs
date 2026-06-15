@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Input;
 using StretcherUI.Models;
+using StretcherUI.Util;
 
 namespace StretcherUI.ViewModels;
 
@@ -169,8 +170,12 @@ public class SavedPointItemModel : ViewModelBase
     /// </summary>
     private void ApplyEdit(string name, string description)
     {
+        var changed = _point.Name != name || _point.Description != description;
         Name = name;
         Description = description;
+
+        if (changed)
+            Toast.Success($"Point '{name}' updated.");
     }
 
     /// <summary>
@@ -180,6 +185,11 @@ public class SavedPointItemModel : ViewModelBase
     /// </summary>
     internal void ExecuteMove()
     {
-        _appContext.Stretcher.GoTo(_point.XRatio, _point.YRatio, _controls.EffectiveTime);
+        var result = _appContext.Stretcher.GoTo(_point.XRatio, _point.YRatio, _controls.EffectiveTime);
+
+        if (MovementFeedback.TryGetRejection(result, out var reason))
+            Toast.Warning($"Cannot move to '{_point.Name}': it {reason}.");
+        else
+            Toast.Info($"Moving to '{_point.Name}'.");
     }
 }

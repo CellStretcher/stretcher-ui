@@ -5,9 +5,11 @@ using System.Globalization;
 using System.Linq;
 using Avalonia.Input;
 using CommunityToolkit.Mvvm.Input;
+using Serilog;
 using Stretcher.Manager;
 using Stretcher.Models;
 using StretcherUI.Models;
+using StretcherUI.Util;
 
 namespace StretcherUI.ViewModels;
 
@@ -560,12 +562,23 @@ public sealed class SettingsViewModel : ViewModelBase
     {
         if (_tmpConfig.OperatingMode != _appContext.ConfigManager.Config.OperatingMode)
             HandleOperatingModeChange(_tmpConfig.OperatingMode);
-        
-        _appContext.ConfigManager.SaveConfig(_tmpConfig);
-        _appContext.StretcherConfigManager.SaveConfig(_tmpStretcherConfig);
+
+        try
+        {
+            _appContext.ConfigManager.SaveConfig(_tmpConfig);
+            _appContext.StretcherConfigManager.SaveConfig(_tmpStretcherConfig);
+        }
+        catch (Exception e)
+        {
+            Log.Warning(e, "Failed to save settings.");
+            Toast.Error("Could not save settings. Please review your values and try again.");
+            return;
+        }
+
         _hasUnsavedChanges = false;
         _hasDangerUnsavedChanges = false;
         SaveCommand.NotifyCanExecuteChanged();
+        Toast.Success("Settings saved.");
     }
 
     /// <summary>

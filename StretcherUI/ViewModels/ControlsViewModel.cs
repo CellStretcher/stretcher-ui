@@ -464,12 +464,38 @@ public sealed class ControlsViewModel : ViewModelBase
     }
 
     /// <summary>
+    ///     Returns true when a movement request must be rejected because the stretcher is still
+    ///     executing its previous movement, surfacing a warning toast that explains why.
+    /// </summary>
+    /// <param name="silent">When true, suppresses the warning toast (used by analog input paths).</param>
+    private bool RejectIfMoving(bool silent = false)
+    {
+        if (_appContext.Stretcher.State.OperationalState is not OperationalState.Moving)
+            return false;
+
+        if (!silent)
+            Toast.Warning("Please wait - the stretcher is still completing its previous movement.");
+        return true;
+    }
+
+    /// <summary>
+    ///     Surfaces a warning toast when the device rejected a movement command, explaining the
+    ///     reason. No-op when the movement was accepted.
+    /// </summary>
+    /// <param name="result">The result returned by the stretcher movement command.</param>
+    private static void ReportMovement(MovementResult result)
+    {
+        if (MovementFeedback.TryGetRejection(result, out var reason))
+            Toast.Warning($"Movement not possible: it {reason}.");
+    }
+
+    /// <summary>
     ///     Moves the stretcher according to a stick vector.
     /// </summary>
     /// <param name="stick">The (x, y) stick deflection, each component normalized to [-1, 1].</param>
     private void DoMove((float stickX, float stickY) stick)
     {
-        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
+        if (RejectIfMoving(silent: true)) return;
 
         var (stickX, stickY) = stick;
 
@@ -522,8 +548,8 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     private void DoMoveLeft()
     {
-        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
-        _appContext.Stretcher.MoveLeft(GetEffectiveDistance(), EffectiveTime);
+        if (RejectIfMoving()) return;
+        ReportMovement(_appContext.Stretcher.MoveLeft(GetEffectiveDistance(), EffectiveTime));
     }
 
     /// <summary>
@@ -531,8 +557,8 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     private void DoMoveRight()
     {
-        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
-        _appContext.Stretcher.MoveRight(GetEffectiveDistance(), EffectiveTime);
+        if (RejectIfMoving()) return;
+        ReportMovement(_appContext.Stretcher.MoveRight(GetEffectiveDistance(), EffectiveTime));
     }
 
     /// <summary>
@@ -540,8 +566,8 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     private void DoMoveForward()
     {
-        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
-        _appContext.Stretcher.MoveForward(GetEffectiveDistance(), EffectiveTime);
+        if (RejectIfMoving()) return;
+        ReportMovement(_appContext.Stretcher.MoveForward(GetEffectiveDistance(), EffectiveTime));
     }
 
     /// <summary>
@@ -549,8 +575,8 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     private void DoMoveBackward()
     {
-        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
-        _appContext.Stretcher.MoveBackward(GetEffectiveDistance(), EffectiveTime);
+        if (RejectIfMoving()) return;
+        ReportMovement(_appContext.Stretcher.MoveBackward(GetEffectiveDistance(), EffectiveTime));
     }
 
     /// <summary>
@@ -564,17 +590,19 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </param>
     private void ControlsStretch(object? data)
     {
-        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
+        if (RejectIfMoving(silent: data is float)) return;
 
         var (distance, time) = data is float magnitude
             ? AnalogStretchParams(magnitude)
             : (GetEffectiveDistance(), EffectiveTime);
 
-        if (IsBalancedStretching)
-            _appContext.Stretcher.StretchBalanced(distance, time);
-        else
-            _appContext.Stretcher.Stretch(distance, time);
-    } 
+        var result = IsBalancedStretching
+            ? _appContext.Stretcher.StretchBalanced(distance, time)
+            : _appContext.Stretcher.Stretch(distance, time);
+
+        if (data is not float)
+            ReportMovement(result);
+    }
 
     /// <summary>
     ///     Contracts the membrane, using balanced mode when <see cref="IsBalancedStretching"/> is enabled.
@@ -587,16 +615,19 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </param>
     private void ControlsContract(object? data)
     {
-        if (_appContext.Stretcher.State.OperationalState is OperationalState.Moving) return;
+        if (RejectIfMoving(silent: data is float)) return;
 
         var (distance, time) = data is float magnitude
             ? AnalogStretchParams(magnitude)
             : (GetEffectiveDistance(), EffectiveTime);
 
-        if (IsBalancedStretching)
-            _appContext.Stretcher.ContractBalanced(distance, time);
-        else
-            _appContext.Stretcher.Contract(distance, time);
+        var result = IsBalancedStretching
+            ? _appContext.Stretcher.ContractBalanced(distance, time)
+            : _appContext.Stretcher.Contract(distance, time);
+
+        // Analog (trigger) input fires continuously, so only the discrete button/key path reports.
+        if (data is not float)
+            ReportMovement(result);
     }
 
     /// <summary>
@@ -614,6 +645,7 @@ public sealed class ControlsViewModel : ViewModelBase
     {
         IsHundredPercentConfirmVisible = false;
         _appContext.Stretcher.SetHundredPercent();
+        Toast.Success("Current position set as the 100% reference.");
     }
 
     /// <summary>
@@ -630,6 +662,6 @@ public sealed class ControlsViewModel : ViewModelBase
     private void ConfirmGoToHundredPercent()
     {
         IsGoToHundredPercentConfirmVisible = false;
-        _appContext.Stretcher.GoTo(100, Time.FromSpeedPercentage(100), IsBalancedStretching);
+        ReportMovement(_appContext.Stretcher.GoTo(100, Time.FromSpeedPercentage(100), IsBalancedStretching));
     }
 }

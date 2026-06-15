@@ -50,7 +50,14 @@ public class SharedContext
     /// <summary>
     ///     The serial manager used for device communication.
     /// </summary>
-    public ISerialManager SerialManager { get; }
+    private ISerialManager SerialManager { get; }
+
+    /// <summary>
+    ///     One-shot latch set by the connect-new-device flow before it intentionally disconnects the
+    ///     device, so the footer can suppress the "device disconnected" toast for that one expected
+    ///     transition.
+    /// </summary>
+    public bool SuppressNextDisconnectNotification { get; set; }
 
     /// <summary>
     ///     The stretcher device controller instance.

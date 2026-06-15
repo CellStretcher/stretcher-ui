@@ -678,20 +678,7 @@ public sealed class ProtocolsViewModel : ViewModelBase
     /// </summary>
     /// <param name="error">The validation error reported by the stretcher.</param>
     /// <returns>A clause that completes the sentence "Stretch to X% &lt;clause&gt;.".</returns>
-    private static string ValidationErrorText(ValidationError error) => error switch
-    {
-        ValidationError.MinPositionExceeded => "would contract beyond the minimum position",
-        ValidationError.MaxPositionExceeded => "would stretch beyond the maximum position",
-        ValidationError.MaxTimeExceeded => "would take longer than the device allows",
-        ValidationError.MinSpeedExceeded => "would exceed the minimum speed",
-        ValidationError.MaxSpeedExceeded => "would exceed the maximum speed",
-        ValidationError.MinDistanceExceeded => "would bring the arms too close together",
-        ValidationError.ForbiddenAsymmetricCompletion => "cannot complete both axes symmetrically",
-        ValidationError.PositionNotReachable => "is not reachable from the current position",
-        ValidationError.StretcherAlreadyInUse => "cannot run while the stretcher is busy",
-        ValidationError.NotConnectedOrNotInitialized => "cannot run while the stretcher is not initialized",
-        _ => "was rejected"
-    };
+    private static string ValidationErrorText(ValidationError error) => MovementFeedback.Describe(error);
 
     /// <summary>
     ///     Rebuilds <see cref="Points"/> from <see cref="ActiveProtocol"/>. Sets <c>null</c>

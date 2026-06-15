@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -5,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.Input;
+using Serilog;
 using StretcherUI.Models;
 using StretcherUI.Models.Protocol;
 using StretcherUI.Util;
@@ -155,12 +157,15 @@ public class ProtocolItemModel : ViewModelBase
     /// <param name="newName">The new name. Must be unique within the protocol manager.</param>
     /// <param name="newDescription">The new description (can be empty).</param>
     /// <exception cref="ArgumentException">Propagated from the protocol manager when <paramref name="newName" /> clashes.</exception>
-    public void ApplyRename(string newName, string newDescription)
+    private void ApplyRename(string newName, string newDescription)
     {
+        var changed = false;
+
         if (_protocol.Name != newName)
         {
             _appContext.ProtocolManager.RenameProtocol(_protocol, newName);
             OnPropertyChanged(nameof(Name));
+            changed = true;
         }
 
         if (_protocol.Description != newDescription)
@@ -169,9 +174,13 @@ public class ProtocolItemModel : ViewModelBase
             _appContext.ProtocolManager.SaveProtocol(_protocol);
             OnPropertyChanged(nameof(Description));
             OnPropertyChanged(nameof(DescriptionOrPlaceholder));
+            changed = true;
         }
 
         _editorViewModel.NotifyActiveProtocolChanged();
+
+        if (changed)
+            Toast.Success($"Protocol '{_protocol.Name}' updated.");
     }
 
     /// <summary>
@@ -218,6 +227,7 @@ public class ProtocolItemModel : ViewModelBase
         _appContext.ProtocolManager.SaveProtocol(newProtocol);
         _editorViewModel.ActiveProtocol = newProtocol;
         _editorViewModel.ProtocolList.UpdateProtocols();
+        Toast.Success($"Protocol duplicated as '{newProtocol.Name}'.");
     }
 
     /// <summary>
@@ -243,6 +253,17 @@ public class ProtocolItemModel : ViewModelBase
 
         if (file is null) return;
 
-        _appContext.ProtocolManager.SaveProtocol(_protocol, file.Path.LocalPath);
+        try
+        {
+            _appContext.ProtocolManager.SaveProtocol(_protocol, file.Path.LocalPath);
+        }
+        catch (Exception e)
+        {
+            Log.Warning(e, "Failed to export protocol '{Name}' to {Path}.", _protocol.Name, file.Path.LocalPath);
+            Toast.Error($"Could not export '{_protocol.Name}'. Please choose a different location and try again.");
+            return;
+        }
+
+        Toast.Success($"Protocol '{_protocol.Name}' exported.");
     }
 }

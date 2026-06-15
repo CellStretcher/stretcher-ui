@@ -51,6 +51,18 @@ public class ProtocolManager
     private readonly string _path;
 
     /// <summary>
+    ///     File names of protocols deleted during the constructor's bulk load because they failed to
+    ///     parse or validate. Backs <see cref="DiscardedFiles" />.
+    /// </summary>
+    private readonly List<string> _discardedFiles = [];
+
+    /// <summary>
+    ///     File names of invalid protocol files removed during startup. Surfaced to the user as a
+    ///     warning once the UI is ready so a silent deletion is not missed.
+    /// </summary>
+    public IReadOnlyList<string> DiscardedFiles => _discardedFiles;
+
+    /// <summary>
     ///     Initializes a new <see cref="ProtocolManager" /> and eagerly loads every <c>*.json</c> file
     ///     in the protocols directory into <see cref="Protocols" />. Files that fail schema validation
     ///     are deleted; files that fail to load for any other reason are logged and skipped so that one
@@ -119,6 +131,7 @@ public class ProtocolManager
         {
             if (!isInternal) throw;
             Log.Warning(e, "Protocol at '{Path}' could not be parsed. Deleting.", path);
+            _discardedFiles.Add(Path.GetFileName(path));
             File.Delete(path);
             return;
         }
@@ -132,6 +145,7 @@ public class ProtocolManager
 
             Log.Warning(
                 "Protocol at '{Path}' failed schema validation: {Errors}. Deleting.", path, message);
+            _discardedFiles.Add(Path.GetFileName(path));
             File.Delete(path);
             return;
         }
@@ -145,6 +159,7 @@ public class ProtocolManager
         {
             if (!isInternal) throw;
             Log.Warning(e, "Protocol at '{Path}' failed to deserialize. Deleting.", path);
+            _discardedFiles.Add(Path.GetFileName(path));
             File.Delete(path);
             return;
         }

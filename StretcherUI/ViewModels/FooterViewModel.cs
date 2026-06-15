@@ -3,6 +3,7 @@ using System.Reflection;
 using Avalonia.Threading;
 using Stretcher.Models;
 using StretcherUI.Models;
+using StretcherUI.Util;
 
 namespace StretcherUI.ViewModels;
 
@@ -69,10 +70,21 @@ public class FooterViewModel : ViewModelBase
     {
         if (_operationalState == value) return;
 
+        var wasConnected = _operationalState >= OperationalState.Connected;
+
         _operationalState = value;
         OnPropertyChanged(nameof(IsDisconnected));
         OnPropertyChanged(nameof(IsConnected));
         OnPropertyChanged(nameof(IsInitialized));
+
+        if (!wasConnected || value is not OperationalState.Disconnected) 
+            return;
+        
+        // The connect-new-device flow disconnects on purpose; consume its latch and stay quiet.
+        if (_appContext.SuppressNextDisconnectNotification)
+            _appContext.SuppressNextDisconnectNotification = false;
+        else
+            Toast.Error("Device disconnected.");
     }
 
     /// <summary>

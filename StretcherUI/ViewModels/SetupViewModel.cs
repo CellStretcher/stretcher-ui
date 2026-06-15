@@ -364,6 +364,7 @@ public sealed class SetupViewModel : ViewModelBase
         IsOverlayVisible = true;
         CurrentStep = SetupStep.ConnectPort;
 
+        _appContext.SuppressNextDisconnectNotification = true;
         await Task.Run(() => _appContext.Stretcher.Disconnect());
         await RefreshPortsAsync();
     }
