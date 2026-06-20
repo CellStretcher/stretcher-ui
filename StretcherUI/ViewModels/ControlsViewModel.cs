@@ -530,7 +530,7 @@ public sealed class ControlsViewModel : ViewModelBase
     private static (int steps, double speed) StepsFromMagnitude(float magnitude, int minSteps)
     {
         var speed = SpeedFromMagnitude(MathF.Min(magnitude, 1f));
-        var steps = (int)Math.Ceiling(400.0 / (100.0 / speed));
+        var steps = (int)Math.Ceiling(200.0 / (100.0 / speed));
         return (steps < minSteps ? minSteps : steps, speed);
     }
 
