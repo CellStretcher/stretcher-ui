@@ -4,7 +4,6 @@ using System.Threading;
 using Avalonia.Threading;
 using SDL3;
 using Serilog;
-using StretcherUI.Models;
 using StretcherUI.Models.GamePad;
 using StretcherUI.Util;
 
@@ -452,6 +451,7 @@ public class GamePadManager : IDisposable
     /// </summary>
     public void Dispose()
     {
+        GC.SuppressFinalize(this);
         _running = false;
         _thread.Join();
     }

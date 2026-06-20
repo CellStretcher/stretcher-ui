@@ -2,7 +2,6 @@ using System;
 using Avalonia.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using StretcherUI.Models;
 using StretcherUI.Models.GamePad;
 
 namespace StretcherUI.ViewModels;
