@@ -108,6 +108,16 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="0,0,16,0">
                         <TextBlock Classes="Header">Shortcuts</TextBlock>
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,16,0,0">
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Border Width="110">
+                                    <TextBlock Classes="ShortcutColumnHeader" Text="Keyboard" />
+                                </Border>
+                                <Border Width="110">
+                                    <TextBlock Classes="ShortcutColumnHeader" Text="Controller" />
+                                </Border>
+                            </StackPanel>
+                        </Grid>
                         <ItemsControl ItemsSource="{Binding Shortcuts}" Margin="0,16,0,0">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:ShortcutItemViewModel">
@@ -122,6 +132,7 @@
                                                         VerticalAlignment="Center">
                                                 <Border Width="110">
                                                     <Button Classes="ShortcutKeyPicker"
+                                                            HorizontalAlignment="Center"
                                                             HorizontalContentAlignment="Stretch"
                                                             Click="ShortcutBindButton_OnClick"
                                                             IsVisible="{Binding SupportsKeyboard}">
@@ -146,7 +157,7 @@
                                                 <!-- Controller column -->
                                                 <Border Width="110">
                                                     <Button Classes="ShortcutKeyPicker"
-                                                            HorizontalAlignment="Right"
+                                                            HorizontalAlignment="Center"
                                                             HorizontalContentAlignment="Stretch"
                                                             Click="ControllerBindButton_OnClick"
                                                             IsVisible="{Binding SupportsController}">
