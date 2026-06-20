@@ -112,24 +112,62 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:ShortcutItemViewModel">
                                     <StackPanel Margin="0,0,0,16">
-                                        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+                                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                                             <TextBlock Grid.Row="0" Grid.Column="0" Classes="ShortcutName"
                                                        Text="{Binding Name}" />
                                             <TextBlock Grid.Row="1" Grid.Column="0" Classes="ShortcutDescription"
                                                        Text="{Binding Description}" />
-                                            <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
+                                            <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="1"
                                                         Orientation="Horizontal"
                                                         VerticalAlignment="Center">
-                                                <Button Classes="ShortcutKeyPicker"
-                                                        Click="ShortcutBindButton_OnClick"
-                                                        Content="{Binding KeyName}" />
-                                                <Button Classes="ShortcutClearButton"
-                                                        Margin="6,0,0,0"
-                                                        IsEnabled="{Binding HasKey}"
-                                                        Command="{Binding ClearCommand}"
-                                                        ToolTip.Tip="Clear shortcut">
-                                                    <iconPacks:PackIconMaterial Kind="Broom" Width="14" Height="14" />
-                                                </Button>
+                                                <Border Width="110">
+                                                    <Button Classes="ShortcutKeyPicker"
+                                                            HorizontalContentAlignment="Stretch"
+                                                            Click="ShortcutBindButton_OnClick"
+                                                            IsVisible="{Binding SupportsKeyboard}">
+                                                        <Grid ColumnDefinitions="*,Auto">
+                                                            <TextBlock Grid.Column="0"
+                                                                       Text="{Binding KeyName}"
+                                                                       HorizontalAlignment="Center"
+                                                                       VerticalAlignment="Center" />
+                                                            <Button Grid.Column="1"
+                                                                    Classes="ShortcutSweepIcon"
+                                                                    HorizontalAlignment="Right"
+                                                                    VerticalAlignment="Center"
+                                                                    IsVisible="{Binding HasKey}"
+                                                                    Command="{Binding ClearKeyCommand}"
+                                                                    Click="ShortcutClearButton_OnClick"
+                                                                    ToolTip.Tip="Clear keyboard shortcut">
+                                                                <iconPacks:PackIconMaterial Kind="Broom" Width="10" Height="10" />
+                                                            </Button>
+                                                        </Grid>
+                                                    </Button>
+                                                </Border>
+                                                <!-- Controller column -->
+                                                <Border Width="110">
+                                                    <Button Classes="ShortcutKeyPicker"
+                                                            HorizontalAlignment="Right"
+                                                            HorizontalContentAlignment="Stretch"
+                                                            Click="ControllerBindButton_OnClick"
+                                                            IsVisible="{Binding SupportsController}">
+                                                        <Grid ColumnDefinitions="*,Auto">
+                                                            <TextBlock Grid.Column="0"
+                                                                       Text="{Binding ControllerDisplay}"
+                                                                       HorizontalAlignment="Center"
+                                                                       VerticalAlignment="Center" />
+                                                            <Button Grid.Column="1"
+                                                                    Classes="ShortcutSweepIcon"
+                                                                    HorizontalAlignment="Right"
+                                                                    VerticalAlignment="Center"
+                                                                    IsVisible="{Binding HasController}"
+                                                                    Command="{Binding ClearControllerCommand}"
+                                                                    Click="ShortcutClearButton_OnClick"
+                                                                    ToolTip.Tip="Clear controller shortcut">
+                                                                <iconPacks:PackIconMaterial Kind="Broom" Width="10" Height="10" />
+                                                            </Button>
+                                                        </Grid>
+                                                    </Button>
+                                                </Border>
                                             </StackPanel>
                                         </Grid>
                                     </StackPanel>
@@ -171,8 +209,10 @@
                 <TextBlock Classes="SettingsBindingOverlayText"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"
-                           Text="Press any Key" />
-                <TextBlock Foreground="{DynamicResource SecondaryText}">Press any key to select it for the shortcut (ESC to exit)</TextBlock>
+                           Text="{Binding BindingPromptTitle}" />
+                <TextBlock Foreground="{DynamicResource SecondaryText}"
+                           HorizontalAlignment="Center"
+                           Text="{Binding BindingPromptHint}" />
             </StackPanel>
         </Border>
     </Grid>

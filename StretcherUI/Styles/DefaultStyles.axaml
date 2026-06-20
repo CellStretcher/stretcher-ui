@@ -405,8 +405,8 @@
             <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="PrimaryText" />
             <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="PrimaryText" />
         </Style.Resources>
-        <Setter Property="Width" Value="90" />
-        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="Width" Value="96" />
+        <Setter Property="Padding" Value="10,6,4,6" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
@@ -422,32 +422,20 @@
         <Setter Property="Cursor" Value="Hand" />
     </Style>
 
-    <Style Selector="Button.ShortcutClearButton">
-        <Style.Resources>
-            <SolidColorBrush x:Key="ButtonBackgroundPointerOver">#1FFFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="ButtonBackgroundPressed">#28FFFFFF</SolidColorBrush>
-            <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="Accent" />
-            <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="Accent" />
-        </Style.Resources>
-        <Setter Property="Width" Value="32" />
-        <Setter Property="Height" Value="32" />
-        <Setter Property="Padding" Value="0" />
+    <Style Selector="Button.ShortcutSweepIcon">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="4" />
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryText}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="2" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
         <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="CornerRadius" Value="2" />
     </Style>
 
-    <Style Selector="Button.ShortcutClearButton:pointerover">
+    <Style Selector="Button.ShortcutSweepIcon:pointerover">
         <Setter Property="Cursor" Value="Hand" />
-    </Style>
-
-    <Style Selector="Button.ShortcutClearButton:disabled">
-        <Setter Property="Opacity" Value="0.35" />
+        <Setter Property="Background" Value="#1FFFFFFF" />
     </Style>
 
     <Style Selector="Border.SettingsBindingOverlay">

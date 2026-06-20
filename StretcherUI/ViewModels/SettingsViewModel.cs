@@ -10,6 +10,8 @@ using Serilog.Events;
 using Stretcher.Manager;
 using Stretcher.Models;
 using StretcherUI.Models;
+using StretcherUI.Models.GamePad;
+using StretcherUI.Services;
 using StretcherUI.Util;
 
 namespace StretcherUI.ViewModels;
@@ -58,6 +60,16 @@ public sealed class SettingsViewModel : ViewModelBase
     ///     Tracks whether keybind capture mode is active.
     /// </summary>
     private bool _isBindingInProgress;
+
+    /// <summary>
+    ///     The input source the capture overlay is currently listening to.
+    /// </summary>
+    private BindingMode _bindingMode = BindingMode.None;
+
+    /// <summary>
+    ///     Provides controller capture for binding controller shortcuts.
+    /// </summary>
+    private readonly GamePadManager _gamePadManager;
 
     /// <summary>
     ///     Working copy of the UI config that accumulates unsaved edits.
@@ -256,30 +268,53 @@ public sealed class SettingsViewModel : ViewModelBase
         Shortcuts =
         [
             MakeShortcut("Move Left", "Moves the stretcher to the left.",
-                () => _tmpConfig.KeybindMoveLeft, v => _tmpConfig.KeybindMoveLeft = v),
+                () => _tmpConfig.KeybindMoveLeft, v => _tmpConfig.KeybindMoveLeft = v,
+                () => _tmpConfig.ControllerMoveLeft, v => _tmpConfig.ControllerMoveLeft = v),
             MakeShortcut("Move Right", "Moves the stretcher to the right.",
-                () => _tmpConfig.KeybindMoveRight, v => _tmpConfig.KeybindMoveRight = v),
+                () => _tmpConfig.KeybindMoveRight, v => _tmpConfig.KeybindMoveRight = v,
+                () => _tmpConfig.ControllerMoveRight, v => _tmpConfig.ControllerMoveRight = v),
             MakeShortcut("Move Forward", "Moves the stretcher forward.",
-                () => _tmpConfig.KeybindMoveForward, v => _tmpConfig.KeybindMoveForward = v),
+                () => _tmpConfig.KeybindMoveForward, v => _tmpConfig.KeybindMoveForward = v,
+                () => _tmpConfig.ControllerMoveForward, v => _tmpConfig.ControllerMoveForward = v),
             MakeShortcut("Move Backward", "Moves the stretcher backward.",
-                () => _tmpConfig.KeybindMoveBackward, v => _tmpConfig.KeybindMoveBackward = v),
+                () => _tmpConfig.KeybindMoveBackward, v => _tmpConfig.KeybindMoveBackward = v,
+                () => _tmpConfig.ControllerMoveBackward, v => _tmpConfig.ControllerMoveBackward = v),
+            MakeStickShortcut("Move (Stick)", "Move the stretcher freely using the stick.",
+                () => _tmpConfig.ControllerMoveStick, v => _tmpConfig.ControllerMoveStick = v),
             MakeShortcut("Stretch", "Starts the stretching process.",
-                () => _tmpConfig.KeybindStretch, v => _tmpConfig.KeybindStretch = v),
+                () => _tmpConfig.KeybindStretch, v => _tmpConfig.KeybindStretch = v,
+                () => _tmpConfig.ControllerStretch, v => _tmpConfig.ControllerStretch = v),
             MakeShortcut("Contract", "Starts the contraction process.",
-                () => _tmpConfig.KeybindContract, v => _tmpConfig.KeybindContract = v),
+                () => _tmpConfig.KeybindContract, v => _tmpConfig.KeybindContract = v,
+                () => _tmpConfig.ControllerContract, v => _tmpConfig.ControllerContract = v),
+            MakeTriggerShortcut("Stretch (Trigger)", "Stretch while the trigger is pulled.",
+                () => _tmpConfig.ControllerStretchTrigger, v => _tmpConfig.ControllerStretchTrigger = v),
+            MakeTriggerShortcut("Contract (Trigger)", "Contract while the trigger is pulled.",
+                () => _tmpConfig.ControllerContractTrigger, v => _tmpConfig.ControllerContractTrigger = v),
             MakeShortcut("Create Point", "Create a new point at the current position.",
-                () => _tmpConfig.KeybindCreatePoint, v => _tmpConfig.KeybindCreatePoint = v),
+                () => _tmpConfig.KeybindCreatePoint, v => _tmpConfig.KeybindCreatePoint = v,
+                () => _tmpConfig.ControllerCreatePoint, v => _tmpConfig.ControllerCreatePoint = v),
             MakeShortcut("Pause/Resume the active Protocol", "Pause or resume the running protocol.",
-                () => _tmpConfig.KeybindPauseResume, v => _tmpConfig.KeybindPauseResume = v),
+                () => _tmpConfig.KeybindPauseResume, v => _tmpConfig.KeybindPauseResume = v,
+                () => _tmpConfig.ControllerPauseResume, v => _tmpConfig.ControllerPauseResume = v),
             MakeShortcut("Cancel the active Protocol", "Cancel the running protocol after the current step.",
-                () => _tmpConfig.KeybindCancelProtocol, v => _tmpConfig.KeybindCancelProtocol = v),
+                () => _tmpConfig.KeybindCancelProtocol, v => _tmpConfig.KeybindCancelProtocol = v,
+                () => _tmpConfig.ControllerCancelProtocol, v => _tmpConfig.ControllerCancelProtocol = v),
             MakeShortcut("Set 100%", "Set the current gap as 100%.",
-                () => _tmpConfig.KeybindSetOneHundred, v => _tmpConfig.KeybindSetOneHundred = v),
+                () => _tmpConfig.KeybindSetOneHundred, v => _tmpConfig.KeybindSetOneHundred = v,
+                () => _tmpConfig.ControllerSetOneHundred, v => _tmpConfig.ControllerSetOneHundred = v),
             MakeShortcut("Go to 100%", "Go to the set gap of 100%",
-                () => _tmpConfig.KeybindGoToOneHundred, v => _tmpConfig.KeybindGoToOneHundred = v),
-            MakeShortcut("Stop", "Stops the stretcher instantly. May requires a re-initialization afterwards.",
-                () => _tmpConfig.KeybindStop, v => _tmpConfig.KeybindStop = v),
+                () => _tmpConfig.KeybindGoToOneHundred, v => _tmpConfig.KeybindGoToOneHundred = v,
+                () => _tmpConfig.ControllerGoToOneHundred, v => _tmpConfig.ControllerGoToOneHundred = v),
+            MakeShortcut("Stop", "Stops the stretcher instantly.\nReinitialization may be required afterwards.",
+                () => _tmpConfig.KeybindStop, v => _tmpConfig.KeybindStop = v,
+                () => _tmpConfig.ControllerStop, v => _tmpConfig.ControllerStop = v),
         ];
+
+        _gamePadManager = appContext.GamePadManager;
+        _gamePadManager.ButtonCaptured += OnControllerButtonCaptured;
+        _gamePadManager.StickCaptured += OnControllerStickCaptured;
+        _gamePadManager.TriggerCaptured += OnControllerTriggerCaptured;
 
         foreach (var item in StretcherSafeSettings.Concat(StretcherDangerSettings))
             item.PropertyChanged += (_, e) =>
@@ -379,7 +414,32 @@ public sealed class SettingsViewModel : ViewModelBase
     }
 
     /// <summary>
-    ///     Starts shortcut capture for the selected entry.
+    ///     Title shown on the capture overlay, reflecting the current capture source.
+    /// </summary>
+    public string BindingPromptTitle => _bindingMode switch
+    {
+        BindingMode.Keyboard => "Press any Key",
+        BindingMode.Controller => ActiveShortcut?.Controller switch
+        {
+            ControllerInputType.Stick => "Move a Stick",
+            ControllerInputType.Trigger => "Pull a Trigger",
+            _ => "Press a Button"
+        },
+        _ => string.Empty
+    };
+
+    /// <summary>
+    ///     Hint shown on the capture overlay, reflecting the current capture source.
+    /// </summary>
+    public string BindingPromptHint => _bindingMode switch
+    {
+        BindingMode.Keyboard => "Press any key to select it for the shortcut (ESC to exit)",
+        BindingMode.Controller => "Use your controller to select it for the shortcut (ESC to exit)",
+        _ => string.Empty
+    };
+
+    /// <summary>
+    ///     Starts keyboard shortcut capture for the selected entry.
     /// </summary>
     /// <param name="shortcut">The shortcut entry that should receive the next key press.</param>
     public void BeginShortcutBinding(ShortcutItemViewModel shortcut)
@@ -387,7 +447,34 @@ public sealed class SettingsViewModel : ViewModelBase
         ArgumentNullException.ThrowIfNull(shortcut);
 
         ActiveShortcut = shortcut;
+        _bindingMode = BindingMode.Keyboard;
         IsBindingInProgress = true;
+        RaiseBindingPrompt();
+    }
+
+    /// <summary>
+    ///     Starts controller shortcut capture for the selected entry. Does nothing and warns when no
+    ///     controller is connected.
+    /// </summary>
+    /// <param name="shortcut">The shortcut entry that should receive the next controller input.</param>
+    public void BeginControllerBinding(ShortcutItemViewModel shortcut)
+    {
+        ArgumentNullException.ThrowIfNull(shortcut);
+
+        if (!shortcut.SupportsController)
+            return;
+
+        if (!_gamePadManager.IsConnected)
+        {
+            Toast.Warning("Connect a controller to bind this shortcut.");
+            return;
+        }
+
+        ActiveShortcut = shortcut;
+        _bindingMode = BindingMode.Controller;
+        IsBindingInProgress = true;
+        _gamePadManager.BeginCapture(shortcut.Controller);
+        RaiseBindingPrompt();
     }
 
     /// <summary>
@@ -395,18 +482,20 @@ public sealed class SettingsViewModel : ViewModelBase
     /// </summary>
     public void CancelShortcutBinding()
     {
+        _gamePadManager.EndCapture();
         ActiveShortcut = null;
+        _bindingMode = BindingMode.None;
         IsBindingInProgress = false;
     }
 
     /// <summary>
-    ///     Applies the next captured key to the active shortcut entry.
+    ///     Applies the next captured key to the active shortcut entry, when capturing the keyboard.
     /// </summary>
     /// <param name="key">The key captured from the keyboard.</param>
     /// <returns><c>true</c> if the binding was applied; otherwise, <c>false</c>.</returns>
     public bool ApplyShortcutBinding(Key key)
     {
-        if (!IsBindingInProgress || ActiveShortcut is null)
+        if (!IsBindingInProgress || _bindingMode != BindingMode.Keyboard || ActiveShortcut is null)
             return false;
 
         if (!ActiveShortcut.TrySetCapturedKey(key))
@@ -414,6 +503,51 @@ public sealed class SettingsViewModel : ViewModelBase
 
         CancelShortcutBinding();
         return true;
+    }
+
+    /// <summary>
+    ///     Applies a captured controller button to the active entry while capturing the controller.
+    /// </summary>
+    private void OnControllerButtonCaptured(ControllerButton button)
+    {
+        if (!IsBindingInProgress || _bindingMode != BindingMode.Controller || ActiveShortcut is null)
+            return;
+
+        if (ActiveShortcut.TrySetCapturedButton(button))
+            CancelShortcutBinding();
+    }
+
+    /// <summary>
+    ///     Applies a captured controller stick to the active entry while capturing the controller.
+    /// </summary>
+    private void OnControllerStickCaptured(ControllerStick stick)
+    {
+        if (!IsBindingInProgress || _bindingMode != BindingMode.Controller || ActiveShortcut is null)
+            return;
+
+        if (ActiveShortcut.TrySetCapturedStick(stick))
+            CancelShortcutBinding();
+    }
+
+    /// <summary>
+    ///     Applies a captured controller trigger to the active entry while capturing the controller.
+    /// </summary>
+    private void OnControllerTriggerCaptured(ControllerTrigger trigger)
+    {
+        if (!IsBindingInProgress || _bindingMode != BindingMode.Controller || ActiveShortcut is null)
+            return;
+
+        if (ActiveShortcut.TrySetCapturedTrigger(trigger))
+            CancelShortcutBinding();
+    }
+
+    /// <summary>
+    ///     Notifies the capture overlay prompt text bindings to refresh.
+    /// </summary>
+    private void RaiseBindingPrompt()
+    {
+        OnPropertyChanged(nameof(BindingPromptTitle));
+        OnPropertyChanged(nameof(BindingPromptHint));
     }
 
     /// <summary>
@@ -503,20 +637,82 @@ public sealed class SettingsViewModel : ViewModelBase
     }
 
     /// <summary>
-    ///     Creates a shortcut settings item and registers a reset action for it.
+    ///     Creates a shortcut row bound to a keyboard key and a controller button, registering reset
+    ///     actions for both sides.
     /// </summary>
     /// <param name="name">Display name shown in the shortcuts list.</param>
     /// <param name="description">Short description shown below the name.</param>
     /// <param name="getKey">Returns the current key binding from the working config copy.</param>
     /// <param name="applyKey">Applies a new key binding to the working config copy.</param>
-    private ShortcutItemViewModel MakeShortcut(string name, string description, Func<Key> getKey, Action<Key> applyKey)
+    /// <param name="getButton">Returns the current controller button binding from the working config copy.</param>
+    /// <param name="applyButton">Applies a new controller button binding to the working config copy.</param>
+    private ShortcutItemViewModel MakeShortcut(string name, string description,
+        Func<Key> getKey, Action<Key> applyKey,
+        Func<ControllerButton> getButton, Action<ControllerButton> applyButton)
     {
-        var item = new ShortcutItemViewModel(name, description, getKey(), v =>
+        var item = new ShortcutItemViewModel(name, description,
+            controller: ControllerInputType.Button,
+            key: getKey(),
+            applyKey: v =>
+            {
+                applyKey(v);
+                MarkDirty();
+            },
+            button: getButton(),
+            applyButton: v =>
+            {
+                applyButton(v);
+                MarkDirty();
+            });
+        _resetActions.Add(() =>
         {
-            applyKey(v);
-            MarkDirty();
+            item.ResetKey(getKey());
+            item.ResetButton(getButton());
         });
-        _resetActions.Add(() => item.Reset(getKey()));
+        return item;
+    }
+
+    /// <summary>
+    ///     Creates a controller-only shortcut row bound to a stick, registering a reset action.
+    /// </summary>
+    /// <param name="name">Display name shown in the shortcuts list.</param>
+    /// <param name="description">Short description shown below the name.</param>
+    /// <param name="getStick">Returns the current stick binding from the working config copy.</param>
+    /// <param name="applyStick">Applies a new stick binding to the working config copy.</param>
+    private ShortcutItemViewModel MakeStickShortcut(string name, string description,
+        Func<ControllerStick> getStick, Action<ControllerStick> applyStick)
+    {
+        var item = new ShortcutItemViewModel(name, description,
+            controller: ControllerInputType.Stick,
+            stick: getStick(),
+            applyStick: v =>
+            {
+                applyStick(v);
+                MarkDirty();
+            });
+        _resetActions.Add(() => item.ResetStick(getStick()));
+        return item;
+    }
+
+    /// <summary>
+    ///     Creates a controller-only shortcut row bound to a trigger, registering a reset action.
+    /// </summary>
+    /// <param name="name">Display name shown in the shortcuts list.</param>
+    /// <param name="description">Short description shown below the name.</param>
+    /// <param name="getTrigger">Returns the current trigger binding from the working config copy.</param>
+    /// <param name="applyTrigger">Applies a new trigger binding to the working config copy.</param>
+    private ShortcutItemViewModel MakeTriggerShortcut(string name, string description,
+        Func<ControllerTrigger> getTrigger, Action<ControllerTrigger> applyTrigger)
+    {
+        var item = new ShortcutItemViewModel(name, description,
+            controller: ControllerInputType.Trigger,
+            trigger: getTrigger(),
+            applyTrigger: v =>
+            {
+                applyTrigger(v);
+                MarkDirty();
+            });
+        _resetActions.Add(() => item.ResetTrigger(getTrigger()));
         return item;
     }
 
