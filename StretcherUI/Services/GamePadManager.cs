@@ -6,6 +6,7 @@ using SDL3;
 using Serilog;
 using StretcherUI.Models;
 using StretcherUI.Models.GamePad;
+using StretcherUI.Util;
 
 namespace StretcherUI.Services;
 
@@ -145,18 +146,6 @@ public class GamePadManager : IDisposable
     ///     Whether a controller is currently connected.
     /// </summary>
     public bool IsConnected => _gamepad != IntPtr.Zero;
-
-    /// <summary>
-    ///     Raised when a controller is connected, carrying its name. Raised on the background
-    ///     polling thread — marshal to the UI thread before touching the UI.
-    /// </summary>
-    public event EventHandler<string?>? Connected;
-
-    /// <summary>
-    ///     Raised when the active controller is disconnected. Raised on the background
-    ///     polling thread — marshal to the UI thread before touching the UI.
-    /// </summary>
-    public event EventHandler? Disconnected;
 
     /// <summary>
     ///     Raised on the UI thread with the next pressed button while capturing a button binding.
@@ -420,7 +409,8 @@ public class GamePadManager : IDisposable
         _gamepadId = instanceId;
         Name = SDL.GetGamepadName(handle);
         Log.Information("Controller connected: {Name} (id {Id}).", Name, instanceId);
-        Connected?.Invoke(this, Name);
+        var name = Name;
+        Dispatcher.UIThread.Post(() => Toast.Success($"Controller connected: {name}"));
     }
 
     /// <summary>
@@ -439,8 +429,9 @@ public class GamePadManager : IDisposable
         SDL.CloseGamepad(_gamepad);
         _gamepad = IntPtr.Zero;
         _gamepadId = 0;
+        var name = Name;
         Name = null;
-        Disconnected?.Invoke(this, EventArgs.Empty);
+        Dispatcher.UIThread.Post(() => Toast.Info($"Controller disconnected: {name}"));
     }
 
     /// <summary>
