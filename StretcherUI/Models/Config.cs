@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Avalonia.Input;
 using Serilog.Events;
+using StretcherUI.Models.GamePad;
 
 namespace StretcherUI.Models;
 
@@ -111,6 +112,81 @@ public class Config
     ///     Keybind used to go to 100%.
     /// </summary>
     public Key KeybindGoToOneHundred { get; set; } = Key.Z;
+
+    /// <summary>
+    ///     Controller button used to move left.
+    /// </summary>
+    public ControllerButton ControllerMoveLeft { get; set; } = ControllerButton.Left;
+
+    /// <summary>
+    ///     Controller button used to move right.
+    /// </summary>
+    public ControllerButton ControllerMoveRight { get; set; } = ControllerButton.Right;
+
+    /// <summary>
+    ///     Controller button used to move forward.
+    /// </summary>
+    public ControllerButton ControllerMoveForward { get; set; } = ControllerButton.Up;
+
+    /// <summary>
+    ///     Controller button used to move backward.
+    /// </summary>
+    public ControllerButton ControllerMoveBackward { get; set; } = ControllerButton.Down;
+
+    /// <summary>
+    ///     Controller button used to start stretching.
+    /// </summary>
+    public ControllerButton ControllerStretch { get; set; } = ControllerButton.LB;
+
+    /// <summary>
+    ///     Controller button used to start contraction.
+    /// </summary>
+    public ControllerButton ControllerContract { get; set; } = ControllerButton.RB;
+
+    /// <summary>
+    ///     Controller button used to create a point at the current position.
+    /// </summary>
+    public ControllerButton ControllerCreatePoint { get; set; } = ControllerButton.A;
+
+    /// <summary>
+    ///     Controller button used to pause or resume the running protocol.
+    /// </summary>
+    public ControllerButton ControllerPauseResume { get; set; } = ControllerButton.None;
+
+    /// <summary>
+    ///     Controller button used to cancel the running protocol after the current step.
+    /// </summary>
+    public ControllerButton ControllerCancelProtocol { get; set; } = ControllerButton.None;
+
+    /// <summary>
+    ///     Controller button used to set the current gap as 100%.
+    /// </summary>
+    public ControllerButton ControllerSetOneHundred { get; set; } = ControllerButton.Y;
+
+    /// <summary>
+    ///     Controller button used to go to 100%.
+    /// </summary>
+    public ControllerButton ControllerGoToOneHundred { get; set; } = ControllerButton.X;
+
+    /// <summary>
+    ///     Controller button used to stop the current action.
+    /// </summary>
+    public ControllerButton ControllerStop { get; set; } = ControllerButton.B;
+
+    /// <summary>
+    ///     Controller stick used for free movement.
+    /// </summary>
+    public ControllerStick ControllerMoveStick { get; set; } = ControllerStick.LS;
+
+    /// <summary>
+    ///     Controller trigger used to start stretching.
+    /// </summary>
+    public ControllerTrigger ControllerStretchTrigger { get; set; } = ControllerTrigger.LT;
+
+    /// <summary>
+    ///     Controller trigger used to start contraction.
+    /// </summary>
+    public ControllerTrigger ControllerContractTrigger { get; set; } = ControllerTrigger.RT;
 
     /// <summary>
     ///     Returns a shallow copy of this instance.

@@ -5,15 +5,17 @@ using Avalonia.Threading;
 using SDL3;
 using Serilog;
 using StretcherUI.Models;
+using StretcherUI.Models.GamePad;
 
 namespace StretcherUI.Services;
 
 /// <summary>
 ///     Wraps SDL3 game-controller input. Detects controller connect/disconnect
 ///     via SDL events and polls the sticks, triggers and buttons each tick,
-///     forwarding them to the <see cref="InputHandler" /> as logical actions.
+///     resolving them against the live configuration and forwarding the resulting
+///     logical actions to the <see cref="InputHandler" />.
 /// </summary>
-public sealed class GamePadManager : IDisposable
+public class GamePadManager : IDisposable
 {
     /// <summary>
     ///     Handle to the currently-open controller, or <see cref="IntPtr.Zero" /> if none.
@@ -41,22 +43,46 @@ public sealed class GamePadManager : IDisposable
     private const int ButtonRepeatIntervalMs = 100;
 
     /// <summary>
-    ///     Maps gamepad buttons to the logical action they trigger.
+    ///     Maps each SDL gamepad button to the project-local <see cref="ControllerButton" /> it
+    ///     represents. Polled buttons are resolved against the configuration via these tokens, keeping
+    ///     SDL types contained to this class.
     /// </summary>
-    private static readonly Dictionary<SDL.GamepadButton, InputAction> Bindings =
-        new()
-        {
-            [SDL.GamepadButton.DPadLeft] = InputAction.MoveLeft,
-            [SDL.GamepadButton.DPadRight] = InputAction.MoveRight,
-            [SDL.GamepadButton.DPadUp] = InputAction.MoveForward,
-            [SDL.GamepadButton.DPadDown] = InputAction.MoveBackward,
-            [SDL.GamepadButton.LeftShoulder] = InputAction.Contract,
-            [SDL.GamepadButton.RightShoulder] = InputAction.Stretch,
-            [SDL.GamepadButton.South] = InputAction.CreatePoint,
-            [SDL.GamepadButton.North] = InputAction.SetOneHundred,
-            [SDL.GamepadButton.West] = InputAction.GoToOneHundred,
-            [SDL.GamepadButton.East] = InputAction.Stop
-        };
+    private static readonly (SDL.GamepadButton Sdl, ControllerButton Mapped)[] ButtonMap =
+    [
+        (SDL.GamepadButton.DPadLeft, ControllerButton.Left),
+        (SDL.GamepadButton.DPadRight, ControllerButton.Right),
+        (SDL.GamepadButton.DPadUp, ControllerButton.Up),
+        (SDL.GamepadButton.DPadDown, ControllerButton.Down),
+        (SDL.GamepadButton.LeftShoulder, ControllerButton.LB),
+        (SDL.GamepadButton.RightShoulder, ControllerButton.RB),
+        (SDL.GamepadButton.South, ControllerButton.A),
+        (SDL.GamepadButton.East, ControllerButton.B),
+        (SDL.GamepadButton.West, ControllerButton.X),
+        (SDL.GamepadButton.North, ControllerButton.Y),
+        (SDL.GamepadButton.Back, ControllerButton.Back),
+        (SDL.GamepadButton.Guide, ControllerButton.Guide),
+        (SDL.GamepadButton.Start, ControllerButton.Start),
+        (SDL.GamepadButton.LeftStick, ControllerButton.LSB),
+        (SDL.GamepadButton.RightStick, ControllerButton.RSB)
+    ];
+
+    /// <summary>
+    ///     Maps each project-local <see cref="ControllerStick" /> to its SDL x/y axis pair.
+    /// </summary>
+    private static readonly (ControllerStick Stick, SDL.GamepadAxis X, SDL.GamepadAxis Y)[] StickMap =
+    [
+        (ControllerStick.LS, SDL.GamepadAxis.LeftX, SDL.GamepadAxis.LeftY),
+        (ControllerStick.RS, SDL.GamepadAxis.RightX, SDL.GamepadAxis.RightY)
+    ];
+
+    /// <summary>
+    ///     Maps each project-local <see cref="ControllerTrigger" /> to its SDL axis.
+    /// </summary>
+    private static readonly (ControllerTrigger Trigger, SDL.GamepadAxis Axis)[] TriggerMap =
+    [
+        (ControllerTrigger.LT, SDL.GamepadAxis.LeftTrigger),
+        (ControllerTrigger.RT, SDL.GamepadAxis.RightTrigger)
+    ];
 
     /// <summary>
     ///     Per-button auto-repeat state for currently-held bound buttons: when the button went down and
@@ -77,21 +103,32 @@ public sealed class GamePadManager : IDisposable
     private const float TriggerDeadzone = 0.001f;
 
     /// <summary>
-    ///     Input handler to which button, stick and trigger actions are forwarded.
+    ///     Input handler that resolves controls to actions and to which button, stick and trigger
+    ///     actions are forwarded.
     /// </summary>
     private readonly InputHandler _inputTarget;
 
-    /// <summary>Background thread that initializes SDL and runs the polling loop.</summary>
+    /// <summary>
+    ///     Background thread that initializes SDL and runs the polling loop.
+    /// </summary>
     private readonly Thread _thread;
 
-    /// <summary>Signals the polling loop to stop; set by <see cref="Dispose" />.</summary>
-    private volatile bool _running = true;
+    /// <summary>
+    ///     Signals the polling loop to stop; set by <see cref="Dispose" />.
+    /// </summary>
+    private bool _running = true;
+
+    /// <summary>
+    ///     The control kind currently being captured for a binding, or <see cref="ControllerInputType.None" />
+    ///     when inputs should drive their bound actions normally.
+    /// </summary>
+    private ControllerInputType _controllerInputType = ControllerInputType.None;
 
     /// <summary>
     ///     Starts the background polling thread, which initializes SDL and then polls
     ///     at <see cref="PollHz" /> Hz.
     /// </summary>
-    /// <param name="inputTarget">The input handler to which button, stick and trigger actions are forwarded. </param>
+    /// <param name="inputTarget">The input handler used to resolve and forward controller actions. </param>
     public GamePadManager(InputHandler inputTarget)
     {
         _inputTarget = inputTarget;
@@ -105,6 +142,11 @@ public sealed class GamePadManager : IDisposable
     private string? Name { get; set; }
 
     /// <summary>
+    ///     Whether a controller is currently connected.
+    /// </summary>
+    public bool IsConnected => _gamepad != IntPtr.Zero;
+
+    /// <summary>
     ///     Raised when a controller is connected, carrying its name. Raised on the background
     ///     polling thread — marshal to the UI thread before touching the UI.
     /// </summary>
@@ -115,6 +157,32 @@ public sealed class GamePadManager : IDisposable
     ///     polling thread — marshal to the UI thread before touching the UI.
     /// </summary>
     public event EventHandler? Disconnected;
+
+    /// <summary>
+    ///     Raised on the UI thread with the next pressed button while capturing a button binding.
+    /// </summary>
+    public event Action<ControllerButton>? ButtonCaptured;
+
+    /// <summary>
+    ///     Raised on the UI thread with the next deflected stick while capturing a stick binding.
+    /// </summary>
+    public event Action<ControllerStick>? StickCaptured;
+
+    /// <summary>
+    ///     Raised on the UI thread with the next pulled trigger while capturing a trigger binding.
+    /// </summary>
+    public event Action<ControllerTrigger>? TriggerCaptured;
+
+    /// <summary>
+    ///     Begins capturing the next physical control of the given <paramref name="kind" />.
+    /// </summary>
+    /// <param name="kind">The control kind to capture.</param>
+    public void BeginCapture(ControllerInputType kind) => _controllerInputType = kind;
+
+    /// <summary>
+    ///     Ends any in-progress capture, restoring normal action forwarding.
+    /// </summary>
+    public void EndCapture() => _controllerInputType = ControllerInputType.None;
 
     /// <summary>
     ///     Background polling loop. SDL requires its event pump/polling to run on the same
@@ -137,9 +205,9 @@ public sealed class GamePadManager : IDisposable
             Thread.Sleep(interval);
         }
 
-        if (_gamepad != IntPtr.Zero) 
+        if (_gamepad != IntPtr.Zero)
             SDL.CloseGamepad(_gamepad);
-        
+
         SDL.Quit();
     }
 
@@ -168,29 +236,87 @@ public sealed class GamePadManager : IDisposable
         if (_gamepad == IntPtr.Zero)
             return;
 
-        var leftX = SDL.GetGamepadAxis(_gamepad, SDL.GamepadAxis.LeftX);
-        var leftY = SDL.GetGamepadAxis(_gamepad, SDL.GamepadAxis.LeftY);
-        var leftTrigger = SDL.GetGamepadAxis(_gamepad, SDL.GamepadAxis.LeftTrigger);
-        var rightTrigger = SDL.GetGamepadAxis(_gamepad, SDL.GamepadAxis.RightTrigger);
+        // While capturing a binding, swallow inputs and report the raw control instead.
+        if (_controllerInputType != ControllerInputType.None)
+        {
+            PollCapture();
+            return;
+        }
 
-        ForwardStick(leftX, leftY, InputAction.Move);
-        ForwardTrigger(leftTrigger, InputAction.Stretch);
-        ForwardTrigger(rightTrigger, InputAction.Contract);
+        foreach (var (stick, x, y) in StickMap)
+            ForwardStick(stick, x, y);
+        foreach (var (trigger, axis) in TriggerMap)
+            ForwardTrigger(trigger, axis);
         PollButtons();
     }
 
     /// <summary>
-    ///     Forwards a single trigger as <paramref name="action" /> if it is deflected past the deadzone,
+    ///     Reports the first matching physical control to the corresponding capture event
+    ///     (on the UI thread) and ends the capture.
+    /// </summary>
+    private void PollCapture()
+    {
+        switch (_controllerInputType)
+        {
+            case ControllerInputType.Button:
+                foreach (var (sdl, mapped) in ButtonMap)
+                {
+                    if (!SDL.GetGamepadButton(_gamepad, sdl))
+                        continue;
+                    EndCapture();
+                    Dispatcher.UIThread.Post(() => ButtonCaptured?.Invoke(mapped));
+                    return;
+                }
+
+                break;
+
+            case ControllerInputType.Stick:
+                const float stickDeadzone = SDL.JoystickAxisMax * StickDeadzone;
+                foreach (var (stick, x, y) in StickMap)
+                {
+                    float dx = SDL.GetGamepadAxis(_gamepad, x);
+                    float dy = SDL.GetGamepadAxis(_gamepad, y);
+                    if (MathF.Sqrt(dx * dx + dy * dy) < stickDeadzone)
+                        continue;
+                    EndCapture();
+                    Dispatcher.UIThread.Post(() => StickCaptured?.Invoke(stick));
+                    return;
+                }
+
+                break;
+
+            case ControllerInputType.Trigger:
+                const float triggerDeadzone = SDL.JoystickAxisMax * TriggerDeadzone;
+                foreach (var (trigger, axis) in TriggerMap)
+                {
+                    if (SDL.GetGamepadAxis(_gamepad, axis) < triggerDeadzone)
+                        continue;
+                    EndCapture();
+                    Dispatcher.UIThread.Post(() => TriggerCaptured?.Invoke(trigger));
+                    return;
+                }
+
+                break;
+        }
+    }
+
+    /// <summary>
+    ///     Forwards a single trigger as its configured action if it is deflected past the deadzone,
     ///     rescaling [deadzone, max] onto a [0, 1] magnitude so the action starts cleanly from zero.
     /// </summary>
-    private void ForwardTrigger(float raw, InputAction action)
+    private void ForwardTrigger(ControllerTrigger trigger, SDL.GamepadAxis axis)
     {
+        var action = _inputTarget.ResolveTrigger(trigger);
+        if (action is null)
+            return;
+
+        float raw = SDL.GetGamepadAxis(_gamepad, axis);
         const float deadzone = SDL.JoystickAxisMax * TriggerDeadzone;
         if (raw < deadzone)
             return;
 
         var magnitude = (raw - deadzone) / (SDL.JoystickAxisMax - deadzone);
-        _inputTarget.TryTrigger(action, true, magnitude);
+        _inputTarget.TryTrigger(action.Value, true, magnitude);
     }
 
     /// <summary>
@@ -201,56 +327,69 @@ public sealed class GamePadManager : IDisposable
     private void PollButtons()
     {
         var now = Environment.TickCount64;
-        foreach (var (button, action) in Bindings)
+        foreach (var (sdlButton, mapped) in ButtonMap)
         {
-            var pressed = SDL.GetGamepadButton(_gamepad, button);
-            var wasPressed = _pressedButtons.TryGetValue(button, out var state);
-            
+            var pressed = SDL.GetGamepadButton(_gamepad, sdlButton);
+            var wasPressed = _pressedButtons.TryGetValue(sdlButton, out var state);
+
             // rising edge: fire and start the repeat clock
             if (pressed && !wasPressed)
             {
-                Trigger(action, true);
-                _pressedButtons[button] = (now, now);
+                TriggerButton(mapped, true);
+                _pressedButtons[sdlButton] = (now, now);
             }
             // still held: fire on the auto-repeat interval
             else if (pressed)
             {
                 if (now - state.downAt < ButtonRepeatDelayMs ||
-                    now - state.lastFired < ButtonRepeatIntervalMs) 
+                    now - state.lastFired < ButtonRepeatIntervalMs)
                     continue;
-                
-                Trigger(action, true);
-                _pressedButtons[button] = (state.downAt, now);
+
+                TriggerButton(mapped, true);
+                _pressedButtons[sdlButton] = (state.downAt, now);
             }
             // falling edge: report release and remove held state
             else if (wasPressed)
             {
-                Trigger(action, false);
-                _pressedButtons.Remove(button);
+                TriggerButton(mapped, false);
+                _pressedButtons.Remove(sdlButton);
             }
         }
     }
 
     /// <summary>
-    ///     Forwards an input edge to the handler on the UI thread. Button-driven commands may touch
-    ///     bound UI state (e.g. showing the 100% overlay), therefore they are marshaled rather than run on the
-    ///     polling thread.
+    ///     Resolves a button to its configured action and forwards the edge to the handler on the UI
+    ///     thread. Button-driven commands may touch bound UI state (e.g. showing the 100% overlay),
+    ///     therefore they are marshaled rather than run on the polling thread. Unbound buttons are
+    ///     ignored.
     /// </summary>
-    private void Trigger(InputAction action, bool isPressed)
-        => Dispatcher.UIThread.Post(() => _inputTarget.TryTrigger(action, isPressed));
+    private void TriggerButton(ControllerButton button, bool isPressed)
+    {
+        var action = _inputTarget.ResolveButton(button);
+        if (action is null)
+            return;
+
+        Dispatcher.UIThread.Post(() => _inputTarget.TryTrigger(action.Value, isPressed));
+    }
 
     /// <summary>
-    ///     Forwards a stick as <paramref name="action" /> if it is deflected past the deadzone, carrying
+    ///     Forwards a stick as its configured action if it is deflected past the deadzone, carrying
     ///     the (rescaled) x, y axes as the payload.
     /// </summary>
-    private void ForwardStick(float x, float y, InputAction action)
+    private void ForwardStick(ControllerStick stick, SDL.GamepadAxis xAxis, SDL.GamepadAxis yAxis)
     {
+        var action = _inputTarget.ResolveStick(stick);
+        if (action is null)
+            return;
+
+        float x = SDL.GetGamepadAxis(_gamepad, xAxis);
+        float y = SDL.GetGamepadAxis(_gamepad, yAxis);
         const float deadzone = SDL.JoystickAxisMax * StickDeadzone;
 
         // Per-axis deadzone: snap a near-center axis to exactly zero so that single-axis movements stay clean
-        if (Math.Abs(x) < deadzone) 
+        if (Math.Abs(x) < deadzone)
             x = 0;
-        if (Math.Abs(y) < deadzone) 
+        if (Math.Abs(y) < deadzone)
             y = 0;
         if (x == 0 && y == 0)
             return;
@@ -262,7 +401,7 @@ public sealed class GamePadManager : IDisposable
         x *= scale;
         y *= scale;
 
-        _inputTarget.TryTrigger(action, true, (x, y));
+        _inputTarget.TryTrigger(action.Value, true, (x, y));
     }
 
     /// <summary>
@@ -294,7 +433,7 @@ public sealed class GamePadManager : IDisposable
         // Report a release for any button still held at disconnect so the
         // handler does not keep a fire-once action latched
         foreach (var button in _pressedButtons.Keys)
-            Trigger(Bindings[button], false);
+            TriggerButton(MapButton(button), false);
         _pressedButtons.Clear();
 
         SDL.CloseGamepad(_gamepad);
@@ -302,6 +441,19 @@ public sealed class GamePadManager : IDisposable
         _gamepadId = 0;
         Name = null;
         Disconnected?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    ///     Maps an SDL button back to its project-local <see cref="ControllerButton" />, or
+    ///     <see cref="ControllerButton.None" /> if it is not a tracked button.
+    /// </summary>
+    private static ControllerButton MapButton(SDL.GamepadButton button)
+    {
+        foreach (var (sdl, mapped) in ButtonMap)
+            if (sdl == button)
+                return mapped;
+
+        return ControllerButton.None;
     }
 
     /// <summary>
