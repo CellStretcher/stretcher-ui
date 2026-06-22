@@ -54,7 +54,7 @@ public partial class SettingsView : UserControl
 
     /// <summary>
     ///     Starts controller-binding capture for the shortcut row whose controller picker was clicked.
-    ///     The captured input is delivered to the view model by the gamepad manager;
+    ///     The captured input is delivered to the view model by the gamepad manager.
     /// </summary>
     /// <param name="sender">The picker button that triggered the event.</param>
     /// <param name="e">Routed click event data.</param>
