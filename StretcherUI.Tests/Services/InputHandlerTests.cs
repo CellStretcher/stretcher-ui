@@ -1,5 +1,6 @@
 using Avalonia.Input;
 using StretcherUI.Models;
+using StretcherUI.Models.GamePad;
 using StretcherUI.Services;
 using Xunit;
 
@@ -97,5 +98,96 @@ public class InputHandlerTests : IDisposable
 
         Assert.Equal(InputAction.MoveLeft, resolver.Resolve(Key.J));
         Assert.Null(resolver.Resolve(Key.A));
+    }
+
+    /// <summary>
+    ///     Each default controller button resolves to its expected logical action.
+    /// </summary>
+    [Theory]
+    [InlineData(ControllerButton.Left, InputAction.MoveLeft)]
+    [InlineData(ControllerButton.Right, InputAction.MoveRight)]
+    [InlineData(ControllerButton.Up, InputAction.MoveForward)]
+    [InlineData(ControllerButton.Down, InputAction.MoveBackward)]
+    [InlineData(ControllerButton.RB, InputAction.Contract)]
+    [InlineData(ControllerButton.LB, InputAction.Stretch)]
+    [InlineData(ControllerButton.A, InputAction.CreatePoint)]
+    [InlineData(ControllerButton.Y, InputAction.SetOneHundred)]
+    [InlineData(ControllerButton.X, InputAction.GoToOneHundred)]
+    [InlineData(ControllerButton.B, InputAction.Stop)]
+    public void ResolveButton_DefaultBinding_ReturnsExpectedAction(ControllerButton button, InputAction expected)
+    {
+        var resolver = new InputHandler(_configManager);
+
+        Assert.Equal(expected, resolver.ResolveButton(button));
+    }
+
+    /// <summary>
+    ///     A button that is not bound to anything resolves to null.
+    /// </summary>
+    [Theory]
+    [InlineData(ControllerButton.None)]
+    [InlineData(ControllerButton.Start)]
+    public void ResolveButton_UnboundButton_ReturnsNull(ControllerButton button)
+    {
+        var resolver = new InputHandler(_configManager);
+
+        Assert.Null(resolver.ResolveButton(button));
+    }
+
+    /// <summary>
+    ///     The default stick binding resolves to Move; an unbound stick resolves to null.
+    /// </summary>
+    [Fact]
+    public void ResolveStick_DefaultBinding_ReturnsMove()
+    {
+        var resolver = new InputHandler(_configManager);
+
+        Assert.Equal(InputAction.Move, resolver.ResolveStick(ControllerStick.LS));
+        Assert.Null(resolver.ResolveStick(ControllerStick.RS));
+        Assert.Null(resolver.ResolveStick(ControllerStick.None));
+    }
+
+    /// <summary>
+    ///     The default trigger bindings resolve to stretch and contract.
+    /// </summary>
+    [Theory]
+    [InlineData(ControllerTrigger.LT, InputAction.Stretch)]
+    [InlineData(ControllerTrigger.RT, InputAction.Contract)]
+    public void ResolveTrigger_DefaultBinding_ReturnsExpectedAction(ControllerTrigger trigger, InputAction expected)
+    {
+        var resolver = new InputHandler(_configManager);
+
+        Assert.Equal(expected, resolver.ResolveTrigger(trigger));
+    }
+
+    /// <summary>
+    ///     An unbound trigger resolves to null.
+    /// </summary>
+    [Fact]
+    public void ResolveTrigger_Unbound_ReturnsNull()
+    {
+        var resolver = new InputHandler(_configManager);
+
+        Assert.Null(resolver.ResolveTrigger(ControllerTrigger.None));
+    }
+
+    /// <summary>
+    ///     The controller resolver reads the manager's configuration live, so saving a new binding
+    ///     takes effect immediately without recreating the resolver.
+    /// </summary>
+    [Fact]
+    public void ResolveButton_AfterConfigSaved_ReflectsNewBinding()
+    {
+        var resolver = new InputHandler(_configManager);
+
+        Assert.Equal(InputAction.CreatePoint, resolver.ResolveButton(ControllerButton.A));
+        Assert.Null(resolver.ResolveButton(ControllerButton.Start));
+
+        var updated = _configManager.Config.Clone();
+        updated.ControllerCreatePoint = ControllerButton.Start;
+        _configManager.SaveConfig(updated);
+
+        Assert.Equal(InputAction.CreatePoint, resolver.ResolveButton(ControllerButton.Start));
+        Assert.Null(resolver.ResolveButton(ControllerButton.A));
     }
 }

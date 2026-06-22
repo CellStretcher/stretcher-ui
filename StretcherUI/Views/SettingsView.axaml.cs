@@ -38,6 +38,40 @@ public partial class SettingsView : UserControl
     }
 
     /// <summary>
+    ///     Handles clicks on a shortcut's clear button. Executes clear command
+    ///     and marks the event handled so it does not bubble up to the picker button
+    ///     and open the bind menu.
+    /// </summary>
+    /// <param name="sender">The clear button that was clicked.</param>
+    /// <param name="e">Routed click event data.</param>
+    private void ShortcutClearButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Command: { } command } button && command.CanExecute(button.CommandParameter))
+            command.Execute(button.CommandParameter);
+
+        e.Handled = true;
+    }
+
+    /// <summary>
+    ///     Starts controller-binding capture for the shortcut row whose controller picker was clicked.
+    ///     The captured input is delivered to the view model by the gamepad manager.
+    /// </summary>
+    /// <param name="sender">The picker button that triggered the event.</param>
+    /// <param name="e">Routed click event data.</param>
+    private void ControllerBindButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SettingsViewModel settingsViewModel || sender is not Control
+            {
+                DataContext: ShortcutItemViewModel shortcut
+            })
+            return;
+
+        settingsViewModel.BeginControllerBinding(shortcut);
+        FocusBindingOverlay();
+        e.Handled = true;
+    }
+
+    /// <summary>
     ///     Handles key input while the binding overlay is active.
     /// </summary>
     /// <param name="sender">The overlay receiving keyboard input.</param>

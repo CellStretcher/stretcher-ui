@@ -4,6 +4,7 @@ using Avalonia.Input;
 using CommunityToolkit.Mvvm.Input;
 using Serilog;
 using StretcherUI.Models;
+using StretcherUI.Models.GamePad;
 
 namespace StretcherUI.Services;
 
@@ -154,6 +155,73 @@ public sealed class InputHandler
         if (key == config.KeybindCancelProtocol) return InputAction.CancelProtocol;
         if (key == config.KeybindSetOneHundred) return InputAction.SetOneHundred;
         if (key == config.KeybindGoToOneHundred) return InputAction.GoToOneHundred;
+
+        return null;
+    }
+
+    /// <summary>
+    ///     Resolves a controller button to its configured <see cref="InputAction" />.
+    /// </summary>
+    /// <param name="button">The button that was pressed.</param>
+    /// <returns>
+    ///     The matching action, or <c>null</c> if the button is unbound.
+    /// </returns>
+    public InputAction? ResolveButton(ControllerButton button)
+    {
+        if (button == ControllerButton.None)
+            return null;
+
+        var config = _configManager.Config;
+
+        if (button == config.ControllerMoveLeft) return InputAction.MoveLeft;
+        if (button == config.ControllerMoveRight) return InputAction.MoveRight;
+        if (button == config.ControllerMoveForward) return InputAction.MoveForward;
+        if (button == config.ControllerMoveBackward) return InputAction.MoveBackward;
+        if (button == config.ControllerStretch) return InputAction.Stretch;
+        if (button == config.ControllerContract) return InputAction.Contract;
+        if (button == config.ControllerCreatePoint) return InputAction.CreatePoint;
+        if (button == config.ControllerPauseResume) return InputAction.PauseResumeProtocol;
+        if (button == config.ControllerCancelProtocol) return InputAction.CancelProtocol;
+        if (button == config.ControllerSetOneHundred) return InputAction.SetOneHundred;
+        if (button == config.ControllerGoToOneHundred) return InputAction.GoToOneHundred;
+        if (button == config.ControllerStop) return InputAction.Stop;
+
+        return null;
+    }
+
+    /// <summary>
+    ///     Resolves a controller stick to its configured <see cref="InputAction" />.
+    /// </summary>
+    /// <param name="stick">The stick that was deflected.</param>
+    /// <returns>
+    ///     The matching action, or <c>null</c> if the stick is unbound.
+    /// </returns>
+    public InputAction? ResolveStick(ControllerStick stick)
+    {
+        if (stick == ControllerStick.None)
+            return null;
+
+        return stick == _configManager.Config.ControllerMoveStick ? InputAction.Move : null;
+    }
+
+    /// <summary>
+    ///     Resolves a controller trigger to its configured <see cref="InputAction" />.
+    /// </summary>
+    /// <param name="trigger">The trigger that was pulled.</param>
+    /// <returns>
+    ///     The matching action, or <c>null</c> if the trigger is unbound.
+    /// </returns>
+    public InputAction? ResolveTrigger(ControllerTrigger trigger)
+    {
+        if (trigger == ControllerTrigger.None)
+            return null;
+
+        var config = _configManager.Config;
+
+        if (trigger == config.ControllerStretchTrigger) 
+            return InputAction.Stretch;
+        if (trigger == config.ControllerContractTrigger) 
+            return InputAction.Contract;
 
         return null;
     }
