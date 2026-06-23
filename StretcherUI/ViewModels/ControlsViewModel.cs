@@ -501,7 +501,7 @@ public sealed class ControlsViewModel : ViewModelBase
 
         var magnitude = MathF.Sqrt(stickX * stickX + stickY * stickY);
         var angle = MathF.Atan2(stickY, stickX);
-        var (steps, speed) = StepsFromMagnitude(magnitude, 2);
+        var (steps, speed) = StepsFromMagnitude(magnitude, 2, true);
 
         var xSteps = (int)Math.Round(steps * Math.Cos(angle));
         var ySteps = (int)Math.Round(steps * Math.Sin(angle));
@@ -516,10 +516,23 @@ public sealed class ControlsViewModel : ViewModelBase
     /// <summary>
     ///     Maps a normalized stick magnitude in [0, 1] to a speed percentage.
     /// </summary>
-    private static double SpeedFromMagnitude(double magnitude)
+    /// <param name="magnitude">The magnitude of the analog input.</param>
+    /// <param name="limit">Indicates whether the speed should be limited to the current setting.</param>
+    private double SpeedFromMagnitude(double magnitude, bool limit = false)
     {
-        const float param = 1560f;
-        return (1 / param * Math.Pow(param, magnitude) - 1 / param + 1 / param * magnitude) * 100;
+        var effectivePercentage = 100.0;
+
+        if (limit)
+        {
+            effectivePercentage = Math.Clamp(SpeedValue / SpeedSliderMax * 100.0, 0.01, 100);
+            
+            if (SpeedUnit != TimeUnit.SpeedPercent)
+                effectivePercentage = Math.Clamp(100 - effectivePercentage, 0.01, 100);
+            
+        }
+        
+        var param = effectivePercentage * 5;
+        return (1 / param * Math.Pow(param, magnitude) - 1 / param + 1 / param * magnitude) * effectivePercentage;
     }
 
     /// <summary>
@@ -527,9 +540,10 @@ public sealed class ControlsViewModel : ViewModelBase
     /// </summary>
     /// <param name="magnitude">The analog deflection in [0, 1].</param>
     /// <param name="minSteps">Floor for the returned step count.</param>
-    private static (int steps, double speed) StepsFromMagnitude(float magnitude, int minSteps)
+    /// <param name="limitSpeed">Indicates whether the speed should be limited to the current setting.</param>
+    private (int steps, double speed) StepsFromMagnitude(float magnitude, int minSteps, bool limitSpeed = false)
     {
-        var speed = SpeedFromMagnitude(MathF.Min(magnitude, 1f));
+        var speed = SpeedFromMagnitude(Math.Min(magnitude, 1f), limitSpeed);
         var steps = (int)Math.Ceiling(200.0 / (100.0 / speed));
         return (steps < minSteps ? minSteps : steps, speed);
     }
@@ -537,7 +551,7 @@ public sealed class ControlsViewModel : ViewModelBase
     /// <summary>
     ///     Converts an analog magnitude in [0, 1] into the distance and time for a stretch/contract.
     /// </summary>
-    private static (Distance distance, Time time) AnalogStretchParams(float magnitude)
+    private (Distance distance, Time time) AnalogStretchParams(float magnitude)
     {
         var (steps, speed) = StepsFromMagnitude(magnitude, 4);
         return (Distance.FromSteps(steps), Time.FromSpeedPercentage((float)speed));
