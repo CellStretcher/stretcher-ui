@@ -12,7 +12,8 @@
         x:DataType="vm:MainWindowViewModel"
         Title="StretcherUI">
 
-    <Panel>
+    <!-- Focusable so a click on blank space / ESC can move focus off a text field. -->
+    <Panel x:Name="RootPanel" Focusable="True">
         <Grid Background="{DynamicResource PrimaryBackground}" RowDefinitions="Auto,*,Auto">
             <components:NavbarView Grid.Row="0"/>
             <Panel Grid.Row="1">

@@ -1,7 +1,9 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using StretcherUI.ViewModels;
+using StretcherUI.Views.Components.Editor;
 
 namespace StretcherUI.Views;
 
@@ -16,6 +18,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+
+        // Tunnel so the window sees the press before a child control consumes it; lets a
+        // click on blank space release a focused text field.
+        AddHandler(PointerPressedEvent, OnWindowPointerPressed, RoutingStrategies.Tunnel);
 
         // On losing activation (e.g. alt-tab) a key-up may never arrive, so all latched
         // inputs are cleared.
@@ -38,6 +44,15 @@ public partial class MainWindow : Window
         // A control (e.g. a button or the Settings keybind overlay) already consumed the key.
         if (e.Handled) return;
 
+        // Escape leaves a focused text field so the user can resume keyboard
+        // shortcuts without reaching for the mouse.
+        if (e.Key == Key.Escape && FocusManager?.GetFocusedElement() is TextBox)
+        {
+            RootPanel.Focus();
+            e.Handled = true;
+            return;
+        }
+
         // Prevent stealing keys while the user is typing in a text field.
         if (FocusManager?.GetFocusedElement() is TextBox) return;
 
@@ -54,5 +69,22 @@ public partial class MainWindow : Window
         base.OnKeyUp(e);
         if (DataContext is MainWindowViewModel viewModel)
             viewModel.TryHandleKey(e.Key, isPressed: false);
+    }
+
+    /// <summary>
+    ///     Releases a focused text field when the user presses outside of any form control,
+    ///     so clicking blank space commits and leaves the field.
+    /// </summary>
+    /// <param name="sender">The event source (unused).</param>
+    /// <param name="e">Pointer event data.</param>
+    private void OnWindowPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (FocusManager?.GetFocusedElement() is not TextBox) 
+            return;
+        
+        if (StepDragHelper.IsInteractiveControl(e.Source)) 
+            return;
+
+        RootPanel.Focus();
     }
 }
