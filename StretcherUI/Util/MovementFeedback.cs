@@ -45,9 +45,18 @@ public static class MovementFeedback
             return false;
         }
 
-        reason = result.Errors.Count > 0
-            ? Describe(result.Errors[0].Error)
-            : "was rejected";
+        reason = DescribeRejection(result);
         return true;
     }
+
+    /// <summary>
+    ///     Returns the clause describing why <paramref name="result"/> was rejected, taken from its
+    ///     first validation error, or a generic fallback when no specific error is present.
+    /// </summary>
+    /// <param name="result">The movement result returned by a stretcher command.</param>
+    /// <returns>An explanatory clause such as "would stretch beyond the maximum position".</returns>
+    public static string DescribeRejection(MovementResult result) =>
+        result.Errors.Count > 0
+            ? Describe(result.Errors[0].Error)
+            : "was rejected";
 }
