@@ -110,6 +110,11 @@ public sealed class ProtocolsViewModel : ViewModelBase
     private bool _isCancelling;
 
     /// <summary>
+    ///     Backing field for <see cref="IsValidating"/>.
+    /// </summary>
+    private bool _isValidating;
+
+    /// <summary>
     ///     Controller for the protocol run currently in flight, or <c>null</c> when no protocol is
     ///     running. Drives pause/resume and the graceful cancellation signalled by <see cref="RequestStop"/>.
     /// </summary>
@@ -150,10 +155,10 @@ public sealed class ProtocolsViewModel : ViewModelBase
         _appContext = appContext;
         _navigateToEditor = navigateToEditor;
 
-        OpenSelectOverlayCommand = new RelayCommand(OpenSelectOverlay, () => !IsRunning);
+        OpenSelectOverlayCommand = new RelayCommand(OpenSelectOverlay, () => !IsRunning && !IsValidating);
         CancelSelectCommand = new RelayCommand(() => IsSelectOverlayVisible = false);
         GoToEditorCommand = new RelayCommand(GoToEditor);
-        PlayCommand = new RelayCommand(ValidateActiveProtocol, () => !IsRunning);
+        PlayCommand = new AsyncRelayCommand(ValidateActiveProtocolAsync, () => !IsRunning && !IsValidating);
         DismissValidationResultCommand = new RelayCommand(() => IsValidationResultVisible = false);
         GoToEditorFromValidationCommand = new RelayCommand(GoToEditorFromValidation);
         StartCommand = new AsyncRelayCommand(StartProtocolAsync, () => !IsRunning);
@@ -212,9 +217,9 @@ public sealed class ProtocolsViewModel : ViewModelBase
 
     /// <summary>
     ///     Validates the active protocol against the stretcher's current position and settings
-    ///     and shows the result dialog.
+    ///     and shows the result dialog. Disabled while a protocol is running or already validating.
     /// </summary>
-    public RelayCommand PlayCommand { get; }
+    public AsyncRelayCommand PlayCommand { get; }
 
     /// <summary>
     ///     Dismisses the validation result dialog.
@@ -286,6 +291,22 @@ public sealed class ProtocolsViewModel : ViewModelBase
         {
             if (SetProperty(ref _isCancelling, value))
                 CancelCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    /// <summary>
+    ///     Whether the active protocol is currently being validated.
+    /// </summary>
+    public bool IsValidating
+    {
+        get => _isValidating;
+        private set
+        {
+            if (!SetProperty(ref _isValidating, value)) 
+                return;
+            
+            PlayCommand.NotifyCanExecuteChanged();
+            OpenSelectOverlayCommand.NotifyCanExecuteChanged();
         }
     }
 
@@ -475,7 +496,7 @@ public sealed class ProtocolsViewModel : ViewModelBase
     ///     and reason; shows a success dialog when every step is valid. The real device is never
     ///     touched.
     /// </summary>
-    private void ValidateActiveProtocol()
+    private async Task ValidateActiveProtocolAsync()
     {
         if (_activeProtocol is null || _activeProtocol.Steps.Count == 0)
         {
@@ -494,31 +515,46 @@ public sealed class ProtocolsViewModel : ViewModelBase
             return;
         }
 
-        var simSerialManager = new SimulationSerialManager();
-        var validationStretcher = new Stretcher.Stretcher(simSerialManager, _appContext.StretcherConfigManager);
-        var config = _appContext.StretcherConfigManager.StretcherConfig with { AutoCorrectInvalidMovements = false };
-        simSerialManager.SetUpForValidation(validationStretcher, realStretcher.MotorPositions, config);
-        validationStretcher.SetHundredPercent(realStretcher.StepsInHundredPercent);
-        validationStretcher.Rotation = realStretcher.Rotation;
-        validationStretcher.State.IsMembraneMounted = realStretcher.State.IsMembraneMounted;
-
-        var result = ProtocolRunner.Run(validationStretcher, _activeProtocol, out var failedStep);
-
-        if (result is { Status: MovementResultStatus.Success, Errors.Count: 0 })
+        var protocol = _activeProtocol;
+        IsValidating = true;
+        try
         {
-            var totalMs = 0.0;
-            if (_points is { Count: > 0 })
-                totalMs = _points[^1].TimeMs;
+            // The simulation run is a blocking call, so it is performed off the UI thread to keep
+            // the spinner animating and the window responsive while validation is in flight.
+            var (result, failedStep) = await Task.Run(() =>
+            {
+                var simSerialManager = new SimulationSerialManager();
+                var validationStretcher = new Stretcher.Stretcher(simSerialManager, _appContext.StretcherConfigManager);
+                var config = _appContext.StretcherConfigManager.StretcherConfig with { AutoCorrectInvalidMovements = false };
+                simSerialManager.SetUpForValidation(validationStretcher, realStretcher.MotorPositions, config);
+                validationStretcher.SetHundredPercent(realStretcher.StepsInHundredPercent);
+                validationStretcher.Rotation = realStretcher.Rotation;
+                validationStretcher.State.IsMembraneMounted = realStretcher.State.IsMembraneMounted;
 
-            EstimatedExecutionTime = $"Estimated duration: {FormatDuration(totalMs)}";
-            ShowValidationResult("Protocol is valid", "All steps can be executed from the current position.",
-                showEditorLink: false);
-            IsValidationSuccess = true;
-            SetStartingPositionWarning(realStretcher);
-            return;
+                var runResult = ProtocolRunner.Run(validationStretcher, protocol, out var failed);
+                return (runResult, failed);
+            });
+
+            if (result is { Status: MovementResultStatus.Success, Errors.Count: 0 })
+            {
+                var totalMs = 0.0;
+                if (_points is { Count: > 0 })
+                    totalMs = _points[^1].TimeMs;
+
+                EstimatedExecutionTime = $"Estimated duration: {FormatDuration(totalMs)}";
+                ShowValidationResult("Protocol is valid", "All steps can be executed from the current position.",
+                    showEditorLink: false);
+                IsValidationSuccess = true;
+                SetStartingPositionWarning(realStretcher);
+                return;
+            }
+
+            ShowValidationResult("Validation failed", BuildFailureMessage(failedStep, result), showEditorLink: true);
         }
-
-        ShowValidationResult("Validation failed", BuildFailureMessage(failedStep, result), showEditorLink: true);
+        finally
+        {
+            IsValidating = false;
+        }
     }
 
     /// <summary>
