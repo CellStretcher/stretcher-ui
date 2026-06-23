@@ -171,6 +171,13 @@ public sealed class SettingsViewModel : ViewModelBase
                 value => TryApplyInt(value, parsed => parsed >= 0,
                     parsed => _tmpStretcherConfig.YMin = parsed)),
             MakeDangerText(
+                "Y Axis Max Speed",
+                "Percentage of the maximum speed allowed for Y axis movements.",
+                () => ToInvariantFloat(_tmpStretcherConfig.YAxisMaxSpeedPercentage),
+                value => TryApplyFloat(value, parsed => parsed is >= 0.01f and <= 100f,
+                    parsed => _tmpStretcherConfig.YAxisMaxSpeedPercentage = parsed),
+                "%"),
+            MakeDangerText(
                 "Min Distance Between Arm Mounts",
                 "Minimum allowed distance between both arm mounts.",
                 () => _tmpStretcherConfig.MinDistanceBetweenArmMounts.ToString(CultureInfo.InvariantCulture),
