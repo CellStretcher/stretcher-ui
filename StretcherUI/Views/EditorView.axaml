@@ -3,6 +3,7 @@
              xmlns:vm="clr-namespace:StretcherUI.ViewModels"
              xmlns:editor="clr-namespace:StretcherUI.Views.Components.Editor"
              xmlns:ui="clr-namespace:StretcherUI.Views.Components.UI"
+             xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
              x:Class="StretcherUI.Views.EditorView"
              x:DataType="vm:EditorViewModel">
     <Panel>
@@ -34,7 +35,23 @@
             <Grid Grid.Column="2" ColumnDefinitions="*" RowDefinitions="*,*" Margin="24,16">
                 <editor:ProtocolListView DataContext="{Binding ProtocolList}" />
                 <Grid Grid.Row="1" RowDefinitions="Auto,*" ColumnDefinitions="*">
-                    <TextBlock Grid.Row="0" Classes="Header" Text="Preview" />
+                    <Grid Grid.Row="0" ColumnDefinitions="Auto,*">
+                        <TextBlock Classes="Header" Text="Preview" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center"
+                                    Cursor="Hand"
+                                    IsVisible="{Binding Visualization.ShowSpeedReferenceWarning}"
+                                    ToolTip.ShowDelay="100"
+                                    ToolTip.Tip="This protocol defines steps by speed percentage, which can only be converted into a timeline once the 100% reference is set. Set it to see an accurate preview.">
+                            <iconPacks:PackIconMaterial Kind="Alert"
+                                                        Width="16" Height="16"
+                                                        VerticalAlignment="Center"
+                                                        Foreground="{DynamicResource Warning}" />
+                            <TextBlock Text="No reference set"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Warning}" />
+                        </StackPanel>
+                    </Grid>
                     <editor:ProtocolGraphControl Grid.Row="1"
                                                  Margin="0,12,0,0"
                                                  Points="{Binding Visualization.Points}" />
