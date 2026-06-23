@@ -659,6 +659,7 @@ public sealed class ControlsViewModel : ViewModelBase
     {
         IsHundredPercentConfirmVisible = false;
         _appContext.Stretcher.SetHundredPercent();
+        _appContext.NotifyHundredPercentReferenceChanged();
         Toast.Success("Current position set as the 100% reference.");
     }
 

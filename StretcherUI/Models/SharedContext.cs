@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using Stretcher.Manager;
 using StretcherUI.Services;
@@ -64,6 +65,18 @@ public class SharedContext
     ///     The stretcher device controller instance.
     /// </summary>
     public Stretcher.Stretcher Stretcher { get; }
+
+    /// <summary>
+    ///     Raised after the 100% stretch reference has been re-set on the device, signalling that
+    ///     any view derived from <see cref="Stretcher.Stretcher.StepsInHundredPercent"/> must recompute.
+    /// </summary>
+    public event Action? HundredPercentReferenceChanged;
+
+    /// <summary>
+    ///     Raises <see cref="HundredPercentReferenceChanged"/> to notify subscribers that the 100%
+    ///     reference moved and any value derived from it must be rebuilt.
+    /// </summary>
+    public void NotifyHundredPercentReferenceChanged() => HundredPercentReferenceChanged?.Invoke();
     
     /// <summary>
     ///     Central registry for commands and handler for keyboard/gamepad inputs.

@@ -38,6 +38,7 @@ public sealed class ProtocolVisualizationViewModel : ViewModelBase
             if (e.PropertyName == nameof(EditorViewModel.ActiveProtocol))
                 Rebuild();
         };
+        _editor.AppContext.HundredPercentReferenceChanged += Rebuild;
         Rebuild();
     }
 

@@ -163,6 +163,7 @@ public sealed class ProtocolsViewModel : ViewModelBase
             InputAction.CancelProtocol, CancelProtocol, () => !IsCancelling);
 
         appContext.ProtocolManager.ProtocolsChanged += OnProtocolsChanged;
+        appContext.HundredPercentReferenceChanged += RebuildPoints;
 
         _playheadTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
         _playheadTimer.Tick += OnPlayheadTick;

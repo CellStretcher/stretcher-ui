@@ -3,6 +3,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Threading;
 using LiveChartsCore.Defaults;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
@@ -37,6 +38,17 @@ public partial class ProtocolGraphControl : UserControl
     ///     Vertical progress line drawn over the chart at <see cref="PlayheadTimeMs" />.
     /// </summary>
     private RectangularSection? _playhead;
+
+    /// <summary>
+    ///     True while the chart (rather than the placeholder) is the visible content.
+    /// </summary>
+    private bool _chartShown;
+
+    /// <summary>
+    ///     True while a deferred chart refresh is already scheduled, so rapid successive updates
+    ///     queue at most one re-application instead of stacking dispatcher callbacks.
+    /// </summary>
+    private bool _deferredRefreshQueued;
 
     /// <summary>
     ///     Builds the control and paints the initial placeholder/chart state. Subsequent
@@ -104,8 +116,10 @@ public partial class ProtocolGraphControl : UserControl
             return;
         }
 
+        var wasShown = _chartShown;
         PlaceholderOverlay.IsVisible = false;
         Chart.Opacity = 1;
+        _chartShown = true;
 
         var primary = GetColor("PrimaryText", SKColors.White);
         var border = GetColor("Border", SKColors.Gray);
@@ -154,6 +168,26 @@ public partial class ProtocolGraphControl : UserControl
             if (e.PropertyName is nameof(Axis.MinLimit) or nameof(Axis.MaxLimit))
                 ApplyYLimitsForVisibleRange(xAxis, yAxis, points);
         };
+
+        if (!wasShown)
+            QueueDeferredRefresh();
+    }
+
+    /// <summary>
+    ///     Schedules a single <see cref="UpdateChart" /> on the next dispatcher cycle, re-applying
+    ///     the series so it paints after the chart has become visible.
+    /// </summary>
+    private void QueueDeferredRefresh()
+    {
+        if (_deferredRefreshQueued)
+            return;
+
+        _deferredRefreshQueued = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _deferredRefreshQueued = false;
+            UpdateChart();
+        }, DispatcherPriority.Background);
     }
 
     /// <summary>
@@ -244,6 +278,7 @@ public partial class ProtocolGraphControl : UserControl
     /// <param name="message">Text to display instead of the graph.</param>
     private void ShowPlaceholder(string message)
     {
+        _chartShown = false;
         PlaceholderOverlay.IsVisible = true;
         Chart.Opacity = 0;
         Placeholder.Text = message;
