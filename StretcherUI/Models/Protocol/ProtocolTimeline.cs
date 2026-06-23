@@ -112,6 +112,35 @@ public static class ProtocolTimeline
     }
 
     /// <summary>
+    ///     Returns whether <paramref name="protocol"/> contains any <see cref="StretchStep"/>
+    ///     whose duration is a <see cref="DurationKind.SpeedPercent"/>, searching recursively
+    ///     through nested <see cref="LoopStep"/> children.
+    /// </summary>
+    public static bool UsesSpeedPercent(Protocol? protocol)
+        => protocol is not null && AnyUsesSpeedPercent(protocol.Steps);
+
+    /// <summary>
+    ///     Recursively reports whether any step in <paramref name="steps"/> (or, for loops,
+    ///     their children) is a <see cref="StretchStep"/> using
+    ///     <see cref="DurationKind.SpeedPercent"/>.
+    /// </summary>
+    private static bool AnyUsesSpeedPercent(IReadOnlyList<ProtocolStep> steps)
+    {
+        foreach (var step in steps)
+        {
+            switch (step)
+            {
+                case StretchStep { DurationKind: DurationKind.SpeedPercent }:
+                    return true;
+                case LoopStep l when AnyUsesSpeedPercent(l.Children):
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     ///     Firmware context needed to convert a <see cref="DurationKind.SpeedPercent"/> step
     ///     into wall-clock milliseconds for the timeline preview.
     /// </summary>

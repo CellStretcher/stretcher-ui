@@ -25,6 +25,12 @@ public sealed class ProtocolVisualizationViewModel : ViewModelBase
     private IReadOnlyList<TimelinePoint>? _points;
 
     /// <summary>
+    ///     Backing field for <see cref="ShowSpeedReferenceWarning" />; recomputed on every
+    ///     rebuild from the active protocol and the device's 100 % reference state.
+    /// </summary>
+    private bool _showSpeedReferenceWarning;
+
+    /// <summary>
     ///     Subscribes to <paramref name="editor" />'s property changes so the timeline
     ///     stays in sync, and performs an initial build so bindings get a populated
     ///     <see cref="Points" /> list immediately.
@@ -38,6 +44,7 @@ public sealed class ProtocolVisualizationViewModel : ViewModelBase
             if (e.PropertyName == nameof(EditorViewModel.ActiveProtocol))
                 Rebuild();
         };
+        _editor.AppContext.HundredPercentReferenceChanged += Rebuild;
         Rebuild();
     }
 
@@ -55,6 +62,17 @@ public sealed class ProtocolVisualizationViewModel : ViewModelBase
     }
 
     /// <summary>
+    ///     Whether the active protocol uses speed-percentage durations while the device's
+    ///     100 % reference is not set, in which case those steps cannot be resolved to
+    ///     wall-clock time.
+    /// </summary>
+    public bool ShowSpeedReferenceWarning
+    {
+        get => _showSpeedReferenceWarning;
+        private set => SetProperty(ref _showSpeedReferenceWarning, value);
+    }
+
+    /// <summary>
     ///     Rebuilds <see cref="Points" /> from the editor's current active protocol. When
     ///     no protocol is loaded, <see cref="Points" /> is set to <c>null</c> so the graph
     ///     control can render the "no protocol" placeholder; otherwise the result of
@@ -67,8 +85,13 @@ public sealed class ProtocolVisualizationViewModel : ViewModelBase
         if (protocol is null)
         {
             Points = null;
+            ShowSpeedReferenceWarning = false;
             return;
         }
+
+        ShowSpeedReferenceWarning =
+            ProtocolTimeline.UsesSpeedPercent(protocol)
+            && _editor.AppContext.Stretcher.StepsInHundredPercent <= 0;
 
         var context = new ProtocolTimeline.SpeedPercentContext(
             _editor.AppContext.StretcherConfigManager.StretcherConfig,
