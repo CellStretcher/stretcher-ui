@@ -134,6 +134,8 @@ lint: # The lint stage checks for code quality issues in the codebase using rosl
     </dict>
     </plist>
     EOF
+  - tar -czf StretcherUI_macos.tar.gz -C ./macos .
+  - rm -rf ./macos
 
 # Dev builds — prefixed with dev_, expire after 1 week
 build-windows-dev:
@@ -155,7 +157,7 @@ build-macos-dev:
   artifacts:
     name: dev_StretcherUI_macos
     paths:
-      - macos/
+      - StretcherUI_macos.tar.gz
     expire_in: 1 week
   rules:
     - if: $CI_COMMIT_BRANCH == "dev"
@@ -181,7 +183,7 @@ build-macos-main:
   artifacts:
     name: StretcherUI_macos
     paths:
-      - macos/
+      - StretcherUI_macos.tar.gz
     expire_in: never
   rules:
     - if: $CI_COMMIT_BRANCH == "main"

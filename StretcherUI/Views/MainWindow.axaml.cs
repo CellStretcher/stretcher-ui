@@ -44,9 +44,9 @@ public partial class MainWindow : Window
         // A control (e.g. a button or the Settings keybind overlay) already consumed the key.
         if (e.Handled) return;
 
-        // Escape leaves a focused text field so the user can resume keyboard
-        // shortcuts without reaching for the mouse.
-        if (e.Key == Key.Escape && FocusManager?.GetFocusedElement() is TextBox)
+        // Escape or Enter leaves a focused text field so the user can commit the
+        // value and resume keyboard shortcuts without reaching for the mouse.
+        if (e.Key is Key.Escape or Key.Enter && FocusManager?.GetFocusedElement() is TextBox)
         {
             RootPanel.Focus();
             e.Handled = true;

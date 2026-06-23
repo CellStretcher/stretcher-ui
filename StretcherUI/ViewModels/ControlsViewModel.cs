@@ -13,9 +13,21 @@ namespace StretcherUI.ViewModels;
 public sealed class ControlsViewModel : ViewModelBase
 {
     /// <summary>
+    ///     How long after a movement-issuing click the "still moving" warning is suppressed, so a
+    ///     rapid burst of clicks that all hit the same in-progress movement does not spam the user.
+    /// </summary>
+    private static readonly TimeSpan MovementWarningSuppressWindow = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>
     ///     Shared application context providing access to the stretcher and serial manager.
     /// </summary>
     private readonly SharedContext _appContext;
+
+    /// <summary>
+    ///     When the most recent movement-issuing click was accepted, used to suppress the
+    ///     in-progress warning for clicks that closely follow it.
+    /// </summary>
+    private DateTime _lastMovementIssuedAt;
 
     /// <summary>
     ///     Backing field for <see cref="IsHundredPercentConfirmVisible"/>.
@@ -471,22 +483,36 @@ public sealed class ControlsViewModel : ViewModelBase
     private bool RejectIfMoving(bool silent = false)
     {
         if (_appContext.Stretcher.State.OperationalState is not OperationalState.Moving)
+        {
+            _lastMovementIssuedAt = DateTime.UtcNow;
             return false;
+        }
 
-        if (!silent)
+        var sincePrevious = DateTime.UtcNow - _lastMovementIssuedAt;
+        if (!silent && sincePrevious >= MovementWarningSuppressWindow)
             Toast.Warning("Please wait - the stretcher is still completing its previous movement.");
         return true;
     }
 
     /// <summary>
-    ///     Surfaces a warning toast when the device rejected a movement command, explaining the
-    ///     reason. No-op when the movement was accepted.
+    ///     Surfaces feedback for a movement command based on its result status: an error toast when
+    ///     the movement failed, a warning when it executed only after being corrected to stay within
+    ///     limits, and nothing on a clean success.
     /// </summary>
     /// <param name="result">The result returned by the stretcher movement command.</param>
     private static void ReportMovement(MovementResult result)
     {
-        if (MovementFeedback.TryGetRejection(result, out var reason))
-            Toast.Warning($"Movement not possible: it {reason}.");
+        switch (result.Status)
+        {
+            case MovementResultStatus.Success:
+                break;
+            case MovementResultStatus.SuccessAfterCorrection:
+                Toast.Warning("Movement was adjusted to stay within the device limits.");
+                break;
+            default:
+                Toast.Error($"Movement not possible: it {MovementFeedback.DescribeRejection(result)}.");
+                break;
+        }
     }
 
     /// <summary>
