@@ -32,8 +32,39 @@
                         IsVisible="{Binding !IsRunning}"
                         Command="{Binding PlayCommand}"
                         IsEnabled="{Binding ActiveProtocol, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <iconPacks:PackIconMaterial Kind="Play" Width="14" Height="14"
-                                                Foreground="#FFFFFF" />
+                    <Panel>
+                        <iconPacks:PackIconMaterial Kind="Play" Width="14" Height="14"
+                                                    Foreground="#FFFFFF"
+                                                    IsVisible="{Binding !IsValidating}" />
+                        <!-- Spinner shown while the protocol is being validated -->
+                        <Canvas IsVisible="{Binding IsValidating}"
+                                Width="14" Height="14"
+                                VerticalAlignment="Center" HorizontalAlignment="Center"
+                                RenderTransformOrigin="50%,50%">
+                            <Canvas.RenderTransform>
+                                <RotateTransform Angle="0" />
+                            </Canvas.RenderTransform>
+                            <Canvas.Styles>
+                                <Style Selector="Canvas">
+                                    <Style.Animations>
+                                        <Animation Duration="0:0:0.8"
+                                                   IterationCount="INFINITE"
+                                                   Easing="LinearEasing">
+                                            <KeyFrame Cue="0%">
+                                                <Setter Property="RotateTransform.Angle" Value="0" />
+                                            </KeyFrame>
+                                            <KeyFrame Cue="100%">
+                                                <Setter Property="RotateTransform.Angle" Value="360" />
+                                            </KeyFrame>
+                                        </Animation>
+                                    </Style.Animations>
+                                </Style>
+                            </Canvas.Styles>
+                            <!-- Arc: open circle spinner -->
+                            <Path Stroke="#FFFFFF" StrokeThickness="2"
+                                  Data="M 7,1 A 6,6 0 1 1 1,7" />
+                        </Canvas>
+                    </Panel>
                 </Button>
                 <StackPanel Grid.Column="1"
                             Orientation="Horizontal" Spacing="6"
