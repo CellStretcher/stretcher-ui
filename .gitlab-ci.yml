@@ -81,6 +81,7 @@ lint: # The lint stage checks for code quality issues in the codebase using rosl
   - mkdir -p ./macos/StretcherUI.app/Contents/Resources
   - cp -r ./macos-raw/. ./macos/StretcherUI.app/Contents/MacOS/
   - chmod +x ./macos/StretcherUI.app/Contents/MacOS/StretcherUI
+  - cp ./StretcherUI/Assets/AppIcon.icns ./macos/StretcherUI.app/Contents/Resources/AppIcon.icns
   - |
     cat > ./macos/StretcherUI.app/Contents/Info.plist << 'EOF'
     <?xml version="1.0" encoding="UTF-8"?>
@@ -93,6 +94,8 @@ lint: # The lint stage checks for code quality issues in the codebase using rosl
       <string>com.stretcher.stretcherui</string>
       <key>CFBundleName</key>
       <string>StretcherUI</string>
+      <key>CFBundleIconFile</key>
+      <string>AppIcon</string>
       <key>CFBundleVersion</key>
       <string>1.0</string>
       <key>CFBundlePackageType</key>
@@ -106,6 +109,7 @@ lint: # The lint stage checks for code quality issues in the codebase using rosl
   - mkdir -p ./macos/StretcherUI_console.app/Contents/Resources
   - cp -r ./macos-raw/. ./macos/StretcherUI_console.app/Contents/MacOS/
   - chmod +x ./macos/StretcherUI_console.app/Contents/MacOS/StretcherUI
+  - cp ./StretcherUI/Assets/AppIcon.icns ./macos/StretcherUI_console.app/Contents/Resources/AppIcon.icns
   - |
     cat > ./macos/StretcherUI_console.app/Contents/MacOS/StretcherUI_console << 'EOF'
     #!/bin/bash
@@ -125,6 +129,8 @@ lint: # The lint stage checks for code quality issues in the codebase using rosl
       <string>com.stretcher.stretcherui.console</string>
       <key>CFBundleName</key>
       <string>StretcherUI Console</string>
+      <key>CFBundleIconFile</key>
+      <string>AppIcon</string>
       <key>CFBundleVersion</key>
       <string>1.0</string>
       <key>CFBundlePackageType</key>
