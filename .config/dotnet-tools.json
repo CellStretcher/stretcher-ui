@@ -15,13 +15,6 @@
         "roslynator"
       ],
       "rollForward": false
-    },
-    "codequalitytogitlab": {
-      "version": "1.0.0",
-      "commands": [
-        "cq"
-      ],
-      "rollForward": true
     }
   }
 }

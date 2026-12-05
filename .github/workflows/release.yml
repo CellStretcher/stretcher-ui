@@ -1,0 +1,102 @@
+name: Release
+
+# Builds the Windows and macOS apps and publishes them as a GitHub release when a v* tag is pushed.
+# The tag must match the version in StretcherUI.csproj, e.g. v1.0.0 for <Version>1.0.0</Version>.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write # Needed to create the release.
+  packages: read # Needed to restore the Stretcher package from GitHub Packages.
+
+env:
+  NuGetPackageSourceCredentials_github: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 9.0.x
+      - name: Check that the tag matches the csproj version
+        run: |
+          tag_version="${GITHUB_REF_NAME#v}"
+          csproj_version="$(dotnet msbuild StretcherUI/StretcherUI.csproj -getProperty:Version)"
+          if [ "$tag_version" != "$csproj_version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the version in StretcherUI.csproj ($csproj_version)."
+            exit 1
+          fi
+          echo "VERSION=$csproj_version" >> "$GITHUB_ENV"
+
+      # Windows: StretcherUI.exe (no console window) and StretcherUI_console.exe (with console window).
+      - name: Build Windows
+        run: |
+          publish() {
+            dotnet publish ./StretcherUI/StretcherUI.csproj --configuration Release --output "$1" --self-contained true -r win-x64 \
+              -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:OutputType="$2" -p:AssemblyName=StretcherUI -p:DebugType=none
+          }
+          publish ./windows-console-tmp Exe
+          publish ./windows WinExe
+          # The app host is built on Linux, so the GUI subsystem flag has to be set in the PE header by hand.
+          python3 -c "import struct; f=open('./windows/StretcherUI.exe','r+b'); f.seek(0x3c); pe=struct.unpack('<I',f.read(4))[0]; f.seek(pe+4+20+68); f.write(struct.pack('<H',2)); f.close()"
+          cp ./windows-console-tmp/StretcherUI.exe ./windows/StretcherUI_console.exe
+          (cd ./windows && zip -r ../StretcherUI_windows.zip .)
+
+      # macOS: StretcherUI.app and StretcherUI_console.app, which starts the app from a terminal.
+      - name: Build macOS
+        run: |
+          dotnet publish ./StretcherUI/StretcherUI.csproj --configuration Release --output ./macos-raw --self-contained true -r osx-x64
+
+          bundle() { # bundle <app name> <executable> <bundle identifier> <display name>
+            local contents="./macos/$1.app/Contents"
+            mkdir -p "$contents/MacOS" "$contents/Resources"
+            cp -r ./macos-raw/. "$contents/MacOS/"
+            chmod +x "$contents/MacOS/StretcherUI"
+            cp ./StretcherUI/Assets/AppIcon.icns "$contents/Resources/AppIcon.icns"
+            cat > "$contents/Info.plist" << EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleExecutable</key>
+            <string>$2</string>
+            <key>CFBundleIdentifier</key>
+            <string>$3</string>
+            <key>CFBundleName</key>
+            <string>$4</string>
+            <key>CFBundleIconFile</key>
+            <string>AppIcon</string>
+            <key>CFBundleVersion</key>
+            <string>$VERSION</string>
+            <key>CFBundleShortVersionString</key>
+            <string>$VERSION</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>NSHighResolutionCapable</key>
+            <true/>
+          </dict>
+          </plist>
+          EOF
+          }
+
+          bundle StretcherUI StretcherUI com.stretcher.stretcherui "StretcherUI"
+          bundle StretcherUI_console StretcherUI_console com.stretcher.stretcherui.console "StretcherUI Console"
+
+          cat > ./macos/StretcherUI_console.app/Contents/MacOS/StretcherUI_console << 'EOF'
+          #!/bin/bash
+          DIR="$(cd "$(dirname "$0")" && pwd)"
+          osascript -e "tell application \"Terminal\" to do script \"'$DIR/StretcherUI' ; exit\""
+          EOF
+          chmod +x ./macos/StretcherUI_console.app/Contents/MacOS/StretcherUI_console
+
+          # A tarball keeps the executable bits, which a zip created here would not reliably do.
+          tar -czf StretcherUI_macos.tar.gz -C ./macos .
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" StretcherUI_windows.zip StretcherUI_macos.tar.gz --title "$GITHUB_REF_NAME" --generate-notes --verify-tag

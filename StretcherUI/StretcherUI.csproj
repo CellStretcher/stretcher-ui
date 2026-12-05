@@ -2,7 +2,7 @@
     <PropertyGroup>
         <OutputType>WinExe</OutputType>
         <TargetFramework>net9.0</TargetFramework>
-        <Version>0.1.0</Version>
+        <Version>1.0.0</Version>
         <Nullable>enable</Nullable>
         <ApplicationManifest>app.manifest</ApplicationManifest>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
@@ -35,6 +35,6 @@
         <PackageReference Include="Serilog.Sinks.File" Version="7.0.0"/>
         <PackageReference Include="Newtonsoft.Json" Version="13.0.4"/>
         <PackageReference Include="NJsonSchema.NewtonsoftJson" Version="11.1.0"/>
-        <PackageReference Include="Stretcher" Version="0.1.0"/>
+        <PackageReference Include="Stretcher" Version="1.0.0"/>
     </ItemGroup>
 </Project>
