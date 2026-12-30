@@ -1,3 +1,5 @@
+<div align="center">
+
 # StretcherUI
 
 [![CI](https://github.com/CellStretcher/stretcher-ui/actions/workflows/ci.yml/badge.svg?event=pull_request)](https://github.com/CellStretcher/stretcher-ui/actions/workflows/ci.yml)
@@ -7,6 +9,8 @@
 [![macOS](https://img.shields.io/badge/macOS-000000?logo=apple&logoColor=white)](https://github.com/CellStretcher/stretcher-ui/releases)
 
 Desktop app for controlling a cell stretcher, a device that stretches and contracts a membrane. Move the device by hand, or build protocols that run a stretch sequence automatically.
+
+</div>
 
 ## Features
 
@@ -66,3 +70,7 @@ dotnet test                        # run the tests
 ## Documentation
 
 Usage and technical details are covered in the [documentation](https://stretcher.pndl.net/).
+
+## License
+
+StretcherUI is licensed under the [GNU General Public License v3.0](LICENSE).
